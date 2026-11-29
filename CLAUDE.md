@@ -1,6 +1,6 @@
 # CLAUDE.md – Tellerplan
 
-Tellerplan ist eine selbst gehostete Kalorien- und Rezept-App für einen Nutzer.
+Tellerplan ist eine selbst gehostete Kalorien- und Rezept-App für einen Haushalt (Tagebuch und Ziele je Home-Assistant-Benutzer).
 Sie läuft als Home-Assistant-Add-on auf einem Raspberry Pi.
 Die vollständige Architektur steht in `docs/Architektur.md`. Lies sie vor jeder größeren Änderung.
 
@@ -53,7 +53,7 @@ tellerplan-ha/
         ├── files.py           Dateien atomar schreiben (Optionen, Tokens)
         ├── security.py        Zugriff je Port (Ingress nur vom Proxy, 8099: API mit Token)
         ├── ha_auth.py         Anmeldung über Home Assistant (OAuth mit PKCE)
-        ├── ha_users.py        Benutzer von Home Assistant erkennen (Erkundung für 0.6.0)
+        ├── ha_users.py        Benutzerliste von Home Assistant (Freigabe, Rollen)
         ├── web_sessions.py    Sitzungen der Vollbild-App
         ├── supervisor.py      Aufrufe an die Supervisor-API (nur im Add-on)
         ├── cookidoo.py        Aufrufe an Cookidoo („Meine Woche“), Anmeldung über Tokens
@@ -125,7 +125,7 @@ Lokale Konfiguration und Datenbank liegen in `dev/` (in `.gitignore`); Vorlage i
 4. **Importe:** BLS-Import (erledigt), Freitext-Import, Zeilenparser, Matching mit Alias-Lernen, Cookidoo-Sammlung am Rechner, Kurzbefehl an die API
 5. **Erweiterungen:** Chefkoch, Einfach Backen, Open-Food-Facts-Barcode, Gewicht per Kurzbefehl
 
-Stufen 1–3 laufen, Stufe 4 teilweise. Ab 0.5.0 gilt der **Versionsplan** in `docs/Versionsplan.md` (0.6.0 Mehrere Benutzer, 0.7.0 Kellerinventar mit Regalen, 0.8.0 Zugriff von außen, 0.9.0 Apple Health, 0.10.0 REWE-Warenkorb, 0.11.0 Chefkoch und Einfach Backen, 0.12.0 Barcode und Vorrat im Regal). In Arbeit: **0.6.0**.
+Stufen 1–3 laufen, Stufe 4 teilweise. Ab 0.5.0 gilt der **Versionsplan** in `docs/Versionsplan.md` (0.6.0 Mehrere Benutzer, 0.7.0 Kellerinventar mit Regalen, 0.8.0 Zugriff von außen, 0.9.0 Apple Health, 0.10.0 REWE-Warenkorb, 0.11.0 Chefkoch und Einfach Backen, 0.12.0 Barcode und Vorrat im Regal). 0.6.0 ist veröffentlicht (2026-11-29). Als Nächstes: **0.7.0**.
 
 ## Befunde
 

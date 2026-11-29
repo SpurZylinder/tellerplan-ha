@@ -1,5 +1,7 @@
 # Version 0.6.0
 
+**Veröffentlicht am 2026-11-29.** Test auf dem Pi bestanden (Punkt 8 als Risiko K28 nach [[Version-0.7.0]] verschoben), alle Befunde behoben oder per Entscheidung verschoben.
+
 Plan vom 2026-11-13. Rahmen und Regel für Befunde: [[Versionsplan]]. Aufbau wie bei [[Cookidoo-Sync]]: Jeder Schritt ist für sich lauffähig, mit Tests, und darf als **0.5.x** erscheinen. 0.6.0 wird erst gesetzt, wenn der Test auf dem Pi vollständig abgeschlossen ist.
 
 **Reihenfolge:** Zuerst Teil A, die offenen Befunde. Danach Teil B, mehrere Benutzer. Teil A räumt die Stellen auf, die Teil B anfasst (Optionen, Tagebuch-Snapshot, Einstellseite), und sichert die Daten vor der großen Migration.
@@ -222,7 +224,7 @@ Pi-Test bestanden am 2026-11-29 (Punkte 1–7 und 9). Offen vor dem Release nur 
 
 - [x] **Befund:** Legt man die Vollbild-App aus Safari auf den Home-Bildschirm, erscheint das Tellerplan-Symbol. Aus Firefox erscheint ein schwarzes Feld mit weißem „H“. Das ist der Ersatz von iOS ohne Symbol (erster Buchstabe von `homeassistant.local`). Ursache vermutlich: Firefox liest den Link `apple-touch-icon` der Seite nicht, sondern fragt nur die festen Adressen `/apple-touch-icon.png` und `/favicon.ico` ab, und die gab es nicht (404).
 - [x] **Behoben in 0.5.17:** `web/pages/icons.py` liefert `/apple-touch-icon.png`, `/apple-touch-icon-precomposed.png` und `/favicon.ico` ohne Anmeldung aus (wie `/static`). Das Manifest nennt zusätzlich das Symbol in 180 px, der Link in `base.html` hat `sizes="180x180"`. Tests: `tests/test_icons.py`.
-- [ ] Test am iPhone: Mit Firefox neu auf den Home-Bildschirm legen (vorher das alte Symbol löschen). Bleibt es beim „H“, unterstützt Firefox auf iOS eigene Symbole vermutlich nicht; dann mit Begründung schließen (Safari als Weg in `tellerplan/DOCS.md` nennen).
+- [x] Test am iPhone (0.5.17, 2026-11-29): Aus Firefox erscheint jetzt das Tellerplan-Logo. Im dunklen Erscheinungsbild des Home-Bildschirms färbt iOS den grünen Hintergrund schwarz; das macht iOS selbst, Web-Apps können kein eigenes dunkles Symbol angeben (kein Befund).
 
 Erst wenn alle Punkte erledigt sind: Doku und Release 0.6.0.
 

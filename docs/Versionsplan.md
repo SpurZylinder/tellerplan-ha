@@ -1,12 +1,12 @@
 # Versionsplan
 
-Festgelegt am 2026-11-13 nach Release 0.5.0 (Abgleich mit Cookidoo, siehe [[Cookidoo-Sync]]). Jede Version bekommt vor der Umsetzung eine eigene Planungsnotiz nach dem Muster von [[Cookidoo-Sync]] (Recherche, Entscheidungen, Schritte mit Tests, Test auf dem Pi). Zwischenstände erscheinen als Patch-Versionen der laufenden Version (auf dem Weg zu 0.6.0 also `0.5.x`); die nächste Minor-Version wird erst gesetzt, wenn der Test auf dem Pi vollständig abgeschlossen ist.
+Festgelegt am 2026-11-13 nach Release 0.5.0 (Abgleich mit Cookidoo, siehe [[Cookidoo-Sync]]). Jede Version bekommt vor der Umsetzung eine eigene Planungsnotiz nach dem Muster von [[Cookidoo-Sync]] (Recherche, Entscheidungen, Schritte mit Tests, Test auf dem Pi). Zwischenstände erscheinen als Patch-Versionen der laufenden Version (auf dem Weg zu 0.7.0 also `0.6.x`); die nächste Minor-Version wird erst gesetzt, wenn der Test auf dem Pi vollständig abgeschlossen ist.
 
 Geändert am 2026-11-29: Das Kellerinventar ist als neue **0.7.0** eingeschoben. Alle späteren Versionen rücken um eine Nummer nach (Zugriff von außen ist jetzt 0.8.0 … Barcode 0.12.0). Verweise in früheren Entscheidungen (z. B. K14) sind auf die neuen Nummern umgestellt.
 
 | Version | Ziel | Hängt ab von |
 | --- | --- | --- |
-| 0.6.0 | Mehrere Benutzer: Tagebuch und Ziele je HA-Benutzer, dazu alle offenen Befunde | – |
+| 0.6.0 ✓ | Mehrere Benutzer: Tagebuch und Ziele je HA-Benutzer, dazu alle offenen Befunde (veröffentlicht 2026-11-29) | – |
 | 0.7.0 | Kellerinventar: Kisten und Gegenstände finden, per QR-Etikett öffnen | – (fachlich); Rollen aus 0.6.0 |
 | 0.8.0 | Zugriff von außerhalb des Heimnetzes | 0.6.0 (Benutzer) |
 | 0.9.0 | Verbindung zu Apple Health | 0.6.0 (je Benutzer), 0.8.0 (unterwegs) |
@@ -28,7 +28,7 @@ Befunde sind Fehler, Lücken und Risiken aus Reviews, Tests auf dem Pi und dem A
 
 ## 0.6.0 – Mehrere Benutzer
 
-Ausgearbeitet in [[Version-0.6.0]] (2026-11-13): zuerst die Befunde, dann Benutzer und Rollen. Nutzung auch mit HA-Benutzern ohne Admin-Rechte.
+**Veröffentlicht am 2026-11-29.** Ausgearbeitet in [[Version-0.6.0]] (2026-11-13): zuerst die Befunde, dann Benutzer und Rollen. Nutzung auch mit HA-Benutzern ohne Admin-Rechte.
 
 **Ziel:** Mehrere Personen im Haushalt nutzen Tellerplan über ihren eigenen Home-Assistant-Benutzer. „Heute“ (Tagebuch) und die Ziele (kcal-Limit, Eiweiß, Fett, KH) gelten je Benutzer; Lebensmittel, Rezepte, Plan und Einkaufsliste bleiben gemeinsam.
 
@@ -67,7 +67,7 @@ Ausgearbeitet in [[Version-0.6.0]] (2026-11-13): zuerst die Befunde, dann Benutz
 | C-I | Kleinigkeiten (0 Portionen, `ShoppingItem.optional`, `options.py` vs. `/settings`) | – |
 | C-H | Kein CSRF-Schutz für POST-Formulare | Mit mehreren Benutzern und Rollen wichtiger |
 | K16 | Vollbild-App: Jeder HA-Benutzer darf nach der Anmeldung alles, auch Optionen und Cookidoo-Zugang (neu, 2026-11-13) | Wird mit den Rollen behoben |
-| K27 | App-Symbol fehlt, wenn die Vollbild-App aus Firefox auf den Home-Bildschirm gelegt wird (neu, 2026-11-29) | Behoben 0.5.17, Test am iPhone offen |
+| K27 | App-Symbol fehlt, wenn die Vollbild-App aus Firefox auf den Home-Bildschirm gelegt wird (neu, 2026-11-29) | Behoben 0.5.17, am iPhone bestätigt (2026-11-29) |
 | K28 | Entzug der Admin-Rolle nicht auf dem Pi getestet (neu, 2026-11-29) | Blockiert 0.6.0 nicht, als Risiko nach 0.7.0 (Entscheidung 2026-11-29) |
 | – | Braucht die Einstellseite `hassio_api`? | Beim Umbau der Einstellseite klären |
 

@@ -7,9 +7,9 @@ Einstieg in die Projektdoku. Dieser Ordner ist der sichtbare Teil des Obsidian-V
 - [[Architektur]] – Ziele, Module, Datenmodell, Abläufe, Ausbaustufen
 - [[Entwicklung]] – lokal einrichten, starten, prüfen, migrieren, veröffentlichen
 - [[Datenpflege]] – Rezepte (Cookidoo) und Produkte (REWE, Open Food Facts) aufbereiten und importieren
-- [[Version-0.6.0]] – Plan für 0.6.0: Befunde, dann mehrere Benutzer und Rollen
+- [[Version-0.6.0]] – 0.6.0 (veröffentlicht 2026-11-29): Befunde, dann mehrere Benutzer und Rollen
 - [[Version-0.7.0]] – Plan für 0.7.0: Kellerinventar (Kisten, Suche, QR-Etiketten)
-- [[Versionsplan]] – nächste Versionen 0.6.0 bis 0.12.0 und die Regel für Befunde
+- [[Versionsplan]] – nächste Versionen 0.7.0 bis 0.12.0 und die Regel für Befunde
 - [[Cookidoo-Sync]] – Abgleich mit dem Cookidoo-Kalender (0.5.0): Plan, Regeln, Tests, Sicherheitsprüfung
 - [[Cookidoo-API-Architektur]] – Aufbau und Datenströme der Bibliothek `cookidoo-api`
 - [[Obsidian]] – wie dieser Vault eingerichtet ist
@@ -17,7 +17,7 @@ Einstieg in die Projektdoku. Dieser Ordner ist der sichtbare Teil des Obsidian-V
 
 ## Stand
 
-Stand 0.5.0 (2026-11-13): Stufen 1–3 laufen auf dem Raspberry Pi, aus Stufe 4 sind BLS, Cookidoo-Sammlung und Zuordnen fertig, dazu der Abgleich mit Cookidoo. Offen in Stufe 4: Freitext-Import und Kurzbefehl an die API. Als Nächstes: 0.6.0 (mehrere Benutzer und alle offenen Befunde), siehe [[Versionsplan]].
+Stand 0.6.0 (2026-11-29): Stufen 1–3 laufen auf dem Raspberry Pi, aus Stufe 4 sind BLS, Cookidoo-Sammlung und Zuordnen fertig, dazu der Abgleich mit Cookidoo. Seit 0.6.0 nutzen mehrere Personen Tellerplan über ihren eigenen Home-Assistant-Benutzer, mit eigenem Tagebuch, eigenen Zielen und Rollen ([[Version-0.6.0]]). Offen in Stufe 4: Freitext-Import und Kurzbefehl an die API. Als Nächstes: 0.7.0 Kellerinventar ([[Version-0.7.0]]), siehe [[Versionsplan]].
 
 - [x] Repo-Gerüst, Home-Assistant-Add-on-Struktur
 - [x] FastAPI-App mit zentralen Einstellungen (`settings.py`)
@@ -42,4 +42,4 @@ Stand 0.5.0 (2026-11-13): Stufen 1–3 laufen auf dem Raspberry Pi, aus Stufe 4 
 - [x] Zuordnen (2026-10-29): Vorschläge statt Neuanlage, toleranter Namensvergleich, Grundzutaten zusammenführen
 - [x] Cookidoo-Kalender synchronisieren (0.5.0, [[Cookidoo-Sync]])
 - [x] REWE-Produktnummer an Lebensmitteln (0.4.14)
-- [ ] Heute und Ziele je HA-Benutzer (siehe [[Architektur#Wünsche vom 2026-10-28]])
+- [x] Heute und Ziele je HA-Benutzer, Rollen Verwalter/Benutzer (0.6.0, [[Version-0.6.0]])

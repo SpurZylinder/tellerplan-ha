@@ -363,7 +363,7 @@ Konzept, nach Gewicht:
 - [x] **K24 Rezept fälschlich unvollständig** (gefunden 2026-11-13, behoben 0.5.15: Gewürz mit Standardprodukt zählte doppelt, „10/9 Zutaten“).
 - [x] **K25 Offene Zutat hervorheben** (Wunsch 2026-11-13, umgesetzt 0.5.15: Zeile farbig hinterlegt).
 - [x] **K26 Geplantes Rezept beim Eintragen austauschbar** (gefunden 2026-11-13, behoben 0.5.16: nur Mahlzeit und Portionen wählbar).
-- [x] **K27 App-Symbol in Firefox auf dem iPhone** (gefunden 2026-11-29, behoben 0.5.17: Symbole auch unter `/apple-touch-icon.png` und `/favicon.ico`; Test am iPhone offen).
+- [x] **K27 App-Symbol in Firefox auf dem iPhone** (gefunden 2026-11-29, behoben 0.5.17: Symbole auch unter `/apple-touch-icon.png` und `/favicon.ico`; am iPhone bestätigt).
 - [ ] **K28 Entzug der Admin-Rolle nicht live getestet** (gefunden 2026-11-29): offenes Risiko, nach 0.7.0 verschoben ([[Version-0.7.0#Befunde]]).
 - [x] **K23 Plan springt nach dem Bearbeiten zum Tag** (gefunden 2026-11-13, behoben 0.5.8: Plan bleibt an der Stelle).
 - [x] **K22 Gesperrte Knöpfe sehen aktiv aus** (gefunden 2026-11-13, behoben 0.5.6).
