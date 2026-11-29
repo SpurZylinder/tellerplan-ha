@@ -1,0 +1,129 @@
+# Version 0.7.0 – Kellerinventar
+
+Plan vom 2026-11-29. Rahmen und Regel für Befunde: [[Versionsplan]]. Aufbau wie bei [[Version-0.6.0]]: Jeder Schritt ist für sich lauffähig, mit Tests, und darf als **0.6.x** erscheinen. 0.7.0 wird erst gesetzt, wenn der Test auf dem Pi vollständig abgeschlossen ist. Begonnen wird erst nach dem Release von 0.6.0.
+
+Grundlage ist das Starterpaket unter `lager/`: Anforderungen (`lager/docs/anforderungen.md`), Datenmodell (`lager/docs/datenmodell.md`), der bisherige Prototyp als Claude-Artifact (`lager/prototyp/kellerinventar-artifact.html`) und der Datenstand vom 2026-11-29 (8 Kisten, 153 Objekte, davon 43 in 7 Unterboxen, 11 Fotos). Die Architektur im Paket (`lager/docs/architektur.md`) entstand ohne das Tellerplan-Repo und ist nur „Plan B“. Es gilt der Aufbau von Tellerplan.
+
+## Ziel
+
+- Im Tellerplan gibt es einen Bereich **„Keller“**. Er zeigt alle Kisten mit ihren Gegenständen, verschachtelt nach Unterboxen.
+- Eine **Suche** findet sofort beim Tippen, in welcher Kiste und welcher Unterbox etwas liegt. Groß- und Kleinschreibung sowie Umlaute spielen keine Rolle (`kuhl` findet „Kühlakkus“), der Weg wird angezeigt (Kiste › Unterbox › Objekt).
+- Ein **QR-Etikett** an der Kiste öffnet direkt deren Ansicht.
+- Gegenstände und Kisten lassen sich **am Handy pflegen**, auch mit Foto.
+- Der Bestand aus dem Prototyp wird **einmal übernommen**. Ein Export dient als Sicherung.
+
+## Abgleich mit Tellerplan (statt „Plan B“ aus dem Paket)
+
+| Paket (Annahme) | Tellerplan (gilt) |
+| --- | --- |
+| Eigener Container oder Add-on | Teil des bestehenden Add-ons: ein Repo, eine App, eine Datenbank (Regel 7) |
+| Python 3.12, sqlite3/SQLModel | Python 3.14, SQLAlchemy 2, Alembic (jede Schemaänderung als Migration) |
+| Statisches Frontend nach Vorlage | Jinja und HTMX, Vanilla JS für die Suche, kein Frontend-Build; Design-Tokens aus `tokens.css` |
+| API `/api/keller/…` | Seiten unter `/keller/…`; JSON-API nur, wo nötig, unter `/api/v1/inventory/…` |
+| Tabellen `kiste`, `objekt` | Englische Bezeichner: `storage_box`, `storage_item` (Spalten englisch). Das Austauschformat `inventar.json` behält die deutschen Feldnamen. |
+| Konfiguration über Umgebungsvariablen | Über `settings.py` aus `options.json` (Regel 6), z. B. feste Adresse für QR-Etiketten, Fotogröße |
+| Auth: nur Heimnetz | Zugriff wie bei Tellerplan: Ingress, Vollbild-App mit Anmeldung über Home Assistant, Rollen aus 0.6.0 |
+| Multi-Arch-Image | Nur `aarch64` (Raspberry Pi), wie bisher |
+
+## Entscheidungen
+
+Punkte 2, 5 und 7 sind mit Fabian am 2026-11-29 entschieden. Die übrigen sind Vorschläge und werden vor dem jeweiligen Schritt bestätigt.
+
+1. **Modul** `modules/inventory`. Für Kisten und Gegenstände braucht es keine Abhängigkeit zu den Modulen für Essen. Regel 7 bekommt einen eigenen Zweig. Für Lebensmittel im Regal siehe Punkt 7.
+2. **Tab-Leiste (entschieden 2026-11-29):** „Keller“ wird der vierte Tab: Heute · Plan · Rezepte · Keller. Damit gilt die Festlegung vom 2026-10-25 (drei Einträge) nicht mehr.
+3. **IDs sind stabil:** `storage_box.id` ist der Text-Schlüssel aus dem Export (`k01` …) und lässt sich nicht ändern, denn er steht auf gedruckten Etiketten. Die Objekt-IDs (`k01-kuehlakkus`) bleiben als Text-Schlüssel erhalten (Upsert beim Import). Neue Objekte bekommen einen Slug aus dem Namen, bei Kollision mit Zähler.
+4. **Fotos** als Dateien unter `/data/inventory/photos/<objekt-id>.jpg` (von der HA-Sicherung mit `backup: cold` erfasst), lokal unter `dev/`. Beim Hochladen verkleinern (lange Seite höchstens N px, JPEG; Wert aus den Optionen). Neue Abhängigkeit: **Pillow**.
+5. **Rollen (entschieden 2026-11-29)** (Ergänzung zur Tabelle in [[Version-0.6.0#Wer darf was (entschieden 2026-11-13)]]):
+
+| Bereich | Benutzer | Verwalter |
+| --- | --- | --- |
+| Keller ansehen und suchen | ✅ | ✅ |
+| Objekte anlegen, bearbeiten, verschieben, Foto | ✅ | ✅ |
+| Objekte und Kisten löschen, Kisten anlegen | ❌ | ✅ |
+| Import, Export, QR-Etiketten drucken | ❌ | ✅ |
+
+6. **Privater Datenbestand:** Das Repo ist öffentlich ([[Sichtbarkeit]]). `lager/data/` (Export und Fotos) steht in `.gitignore` und kommt nie ins Repo. Der Import liest die Datei aus einem angegebenen Pfad oder über ein Hochladeformular. Die Doku und der Prototyp aus `lager/` wandern nach der Übernahme nach `docs/` bzw. werden entfernt.
+7. **Regale (entschieden 2026-11-29):** Außer den Kisten gibt es im Keller Regale.
+   - **Ein Regal hat mehrere Kisten.** Eine Kiste wird einem Regal zugeordnet, später und nicht zwingend: Die bestehenden Kisten aus dem Import haben zunächst kein Regal. Eigene Tabelle `storage_shelf` (`id` Text, stabil, `code`, `name`, `location`). Dazu kommt `storage_box.shelf_id`, leer bedeutet „keinem Regal zugeordnet“.
+   - Gegenstände können **direkt im Regal** stehen, ohne Kiste, vor allem Lebensmittel als Vorrat. Ein Gegenstand liegt also entweder in einer Kiste oder direkt in einem Regal, genau eins von beiden.
+   - Regale bekommen ebenfalls ein QR-Etikett. Die Regalansicht zeigt ihre Kisten und die Gegenstände, die direkt darin stehen.
+   - Wird eine Kiste einem anderen Regal zugeordnet, wandert ihr Inhalt mit, denn er hängt an der Kiste. Ein Regal lässt sich nur löschen, wenn es keine Kisten und keine Gegenstände mehr hat.
+8. **Vorrat (entschieden 2026-11-29):** Der Bestand im Regal zählt immer **Packungen** (die vorhandene Spalte `quantity`). Gramm werden nicht erfasst, ein MHD auch nicht, das wäre zu viel Pflegeaufwand.
+9. **Anbindung an Lebensmittel, Einkaufsliste und Bring (entschieden 2026-11-29):** nicht in 0.7.0, sondern in der letzten geplanten Version (0.12.0, siehe [[Versionsplan]]). 0.7.0 legt dafür nichts im Datenmodell an. Vorgesehene Richtung: `foods` ← `inventory` ← `shopping`. Die Einkaufsliste liest dann den Vorrat, `inventory` kennt die Einkaufsliste nicht.
+
+## Schritte
+
+### L1: Datenmodell (0.6.x)
+
+- [ ] Migration 0021: `storage_shelf` (`id` Text, `code` eindeutig, `name`, `location`), `storage_box` (`id` Text, `code` eindeutig, `name`, `location`, `shelf_id` leer = keinem Regal zugeordnet) und `storage_item` (`id` Text, `name`, `quantity` ≥ 1, im Regal = Packungen, `box_id` oder `shelf_id` (genau eins), `parent_id` leer = direkt in Kiste bzw. Regal, `link`, `note`, `important`, `needs_check`, `photo`, `created_at`, `updated_at`). Entscheidungen 7 und 8.
+- [ ] `modules/inventory/service.py` mit den Regeln aus `lager/docs/datenmodell.md`: Ein Behälter liegt in derselben Kiste. Es gibt keine Zyklen (ein Objekt liegt nicht in sich selbst oder einem eigenen Nachfahren). Wird eine Unterbox in eine andere Kiste verschoben, wandert ihr Inhalt mit. Eine Unterbox mit Inhalt und eine Kiste mit Inhalt lassen sich nicht löschen. `link` nur mit `https://`. Dazu die Regeln für Regale: Ein Gegenstand liegt in genau einer Kiste oder einem Regal. Eine Kiste lässt sich einem Regal zuordnen und wieder lösen. Ein Regal lässt sich nur löschen, wenn es leer ist.
+- [ ] Tests: Verschachtelung, Zyklen, Verschieben mit Inhalt, Löschen nur leer, Anzahl ≥ 1, Kiste einem Regal zuordnen, Gegenstand direkt im Regal, Gegenstand weder in Kiste noch Regal wird abgelehnt.
+
+### L2: Import und Export (0.6.x)
+
+- [ ] Import von `inventar.json` (`schema_version` 1) als Upsert per `id`, mehrfach ausführbar, inkl. Fotos. `bild_asset_id` wird ignoriert, `in = ""` wird zu `parent_id = NULL`. Zuerst als Skript (`scripts/import_inventory.py <json> <fotos>`), danach als Knopf in den Einstellungen (nur Verwalter).
+- [ ] Prüfung vor dem Schreiben: alle Referenzen (`kiste`, `in`, `foto`) gültig, sonst Abbruch mit Liste der Fehler, nichts geschrieben.
+- [ ] Export als ZIP (`inventar.json` im gleichen Format ohne `bild_asset_id`, dazu `fotos/`).
+- [ ] Tests: Erstimport mit einem kleinen, erfundenen Testbestand (nicht mit den echten Daten), zweiter Import ändert nichts, Export und Wieder-Import ergeben denselben Bestand, fehlerhafte Referenzen.
+
+### L3: Ansehen und Suchen (0.6.x)
+
+- [ ] Tab „Keller“ (siehe Entscheidung 2): Übersicht je Kiste mit Kürzel, Name, Standort, Anzahl der Objekte und Summe der Stückzahlen; Unterboxen eingerückt.
+- [ ] Suche oben, sofort beim Tippen (Vanilla JS über die geladene Liste, der Bestand ist klein): Name, Notiz, Kistenkürzel, Kistenname, Standort; Umlaute und Akzente egal; Treffer hervorgehoben; Weg bei Treffern in Unterboxen; Treffer auf eine Unterbox zeigt ihren Inhalt.
+- [ ] Regale: Übersicht nach Regal gruppiert (Kisten ohne Regal unter „Ohne Regal“), Regalansicht unter `/keller/regal/<id>` mit ihren Kisten und den Gegenständen direkt im Regal. Bei Treffern zeigt der Weg auch das Regal (Regal › Kiste › Unterbox › Objekt).
+- [ ] Filter-Chips je Kiste, Filter „Nur zu prüfen“.
+- [ ] Kistenansicht unter `/keller/kiste/<id>` und `/keller#<id>`. Markierungen: `wichtig` rot, `pruefen` dezent mit Fragezeichen.
+- [ ] Tests: Suche mit Umlauten (`kuhl`, `Kuehl`), Weg in Unterboxen, Kistenansicht, unbekannte Kiste (404).
+
+### L4: Pflegen (0.6.x)
+
+- [ ] Objekt anlegen, bearbeiten, löschen: Name, Anzahl, Kiste, „liegt in“ (nur Unterboxen derselben Kiste zur Auswahl), Link, Notiz, wichtig, prüfen („geprüft“ entfernt die Markierung).
+- [ ] Foto am Handy aufnehmen oder hochladen (`<input type="file" accept="image/*" capture>`), verkleinern, Vorschaubild in der Liste, groß beim Antippen. Größen- und Typgrenze beim Hochladen.
+- [ ] Kiste anlegen, bearbeiten, löschen (nur Verwalter, nur wenn leer). Kiste einem Regal zuordnen (alle Benutzer, wie Verschieben).
+- [ ] Regal anlegen, bearbeiten, löschen (nur Verwalter, nur wenn leer). Vorrat im Regal: Anzahl Packungen schnell ändern (+/−).
+- [ ] Rollen nach Entscheidung 5, auf dem Server geprüft. CSRF-Schutz wie bei den übrigen Formularen (C-H).
+- [ ] Tests: alle Regeln über die Seiten, Rollen (Benutzer, Verwalter, gefälschte Kopfzeilen auf Port 8099), Foto zu groß oder kein Bild.
+
+### L5: QR-Etiketten (0.6.x)
+
+Steht im Paket unter „Später“. Hier eingeplant, weil die gedruckten Etiketten heute auf das Claude-Artifact zeigen und nach dem Umzug neu gedruckt werden müssen.
+
+- [ ] Option für die feste Adresse der Etiketten (z. B. `inventory_public_url`). Die Ingress-Adresse taugt nicht, sie enthält ein wechselndes Token. Bis 0.8.0 (Zugriff von außen): lokale IP mit Port 8099 (Vollbild-App).
+- [ ] **Zuerst entscheiden: Wie wird gedruckt?** Noch offen (2026-11-29): normaler Drucker mit Etikettenbogen (z. B. A4 2×5 wie `drawLabel` im Prototyp) oder Thermodrucker mit selbstklebenden Etiketten von der Rolle. Davon hängen Format, Größe und Druckweg ab. Das Etikett deshalb unabhängig vom Drucker bauen (QR-Code, Kürzel, Name als ein Baustein), das Format aus den Optionen.
+- [ ] Druckseite im Browser für das gewählte Format, für einzelne Lagerorte und alle zusammen. Ein Thermodrucker braucht ggf. eine Seite je Etikett mit fester Größe. Ob er aus dem Browser druckt oder einen eigenen Weg braucht (Treiber, App), mit dem gewählten Gerät prüfen.
+- [ ] QR-Code ohne Frontend-Build: kleine Bibliothek als einzelne Datei unter `static/vendor` oder serverseitig erzeugt (zu prüfen).
+- [ ] Tests: Adresse im Etikett, Bogen bzw. Etiketten für alle Kisten und Regale.
+
+### L6: Doku (0.6.x)
+
+- [ ] [[Architektur]]: Modul `inventory`, Datenmodell, Regel 7, Tab-Leiste.
+- [ ] `DOCS.md`: Keller, Import, Etiketten, neue Optionen.
+- [ ] CLAUDE.md: Struktur und Regel 7. `lager/` aufräumen (Anforderungen nach `docs/`, Prototyp entfernen).
+
+## Test auf dem Pi
+
+1. [ ] Frischen Export aus dem Claude-Artifact holen und importieren. 8 Kisten, Objekte und Fotos sind vollständig da. Ein zweiter Import ändert nichts.
+2. [ ] Suche am iPhone: `kuhl` findet die Kühlakkus, Treffer in Unterboxen zeigen den Weg.
+3. [ ] Gegenstand mit Foto am iPhone im Keller anlegen, verschieben, bearbeiten.
+4. [ ] Unterbox in eine andere Kiste verschieben, der Inhalt geht mit.
+4a. [ ] Regal anlegen, Kisten zuordnen, Lebensmittel direkt ins Regal stellen und die Packungen ändern. Die Regalansicht zeigt beides.
+5. [ ] Nicht-Admin: kann suchen und Objekte pflegen, aber nichts löschen und nicht importieren.
+6. [ ] Etikett drucken, mit dem iPhone scannen, die Kiste öffnet sich (im Heimnetz).
+7. [ ] Sicherung über HA, wiederherstellen: Datenbank und Fotos sind da.
+8. [ ] Export als ZIP herunterladen und auf dem Rechner prüfen.
+
+Erst wenn alle Punkte erledigt sind: Doku und Release 0.7.0.
+
+## Offene Fragen
+
+- ~~Vierter Tab oder Zahnrad?~~ Vierter Tab (2026-11-29).
+- ~~Rollen?~~ Wie in Entscheidung 5 (2026-11-29).
+- ~~Adresse der Etiketten?~~ Bis 0.8.0 lokale IP mit Port 8099 (2026-11-29).
+- Drucker: normaler Drucker mit Etikettenbogen oder Thermodrucker mit selbstklebenden Etiketten (L5)? Welches Gerät, welche Etikettengröße? Wird später entschieden (2026-11-29), spätestens vor Schritt L5. Neu drucken erst mit 0.8.0, damit die Etiketten auch unterwegs funktionieren?
+- ~~Regale und Lebensmittel~~: Anbindung in 0.12.0, Bestand in Packungen, kein MHD (Entscheidungen 7–9, 2026-11-29).
+- Pflege bis zum Go-live weiter im Claude-Artifact? Annahme: ja, danach frischer Export und Import.
+- Eigene Etiketten für Unterboxen (z. B. K04-A) und mehrere Fotos je Objekt: Idee für später („Nicht eingeplant“ im [[Versionsplan]])?
+
+## Befunde
+
+Neue Befunde nach dem Release von 0.6.0 kommen hierher (Regel 1 in [[Versionsplan#Regel für Befunde]]).

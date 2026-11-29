@@ -30,3 +30,6 @@ Thumbs.db
 .coverage
 .coverage.*
 htmlcov/
+
+# Kellerinventar: privater Datenbestand (Export, Fotos) – niemals committen
+lager/data/

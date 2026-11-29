@@ -80,7 +80,7 @@ Nährwerte existieren nur an `food`, alles andere verweist darauf oder hält ein
 | `diary_entry` | Benutzer (HA-Benutzer-ID, seit Migration 0019; leer = von vor 0.5.12), Datum, Mahlzeit, food_id oder recipe_id, Menge + Einheit + Gramm bzw. gegessene Portionen, plan_entry_id, Bezeichnung und Nährwert-Snapshot (kcal, Eiweiß, Fett, KH; seit Migration 0017 auch Ballaststoffe, Zucker, Salz, leer = unbekannt), Vollständigkeit | Nur diese Einträge zählen für den Tag; jeder sieht nur seine eigenen |
 | `goal` | Benutzer (HA-Benutzer-ID), gültig ab, kcal, Eiweiß, Fett, KH (seit Migration 0020) | Eigene Tagesziele; für einen Tag gilt der letzte Eintrag bis dahin, ohne Eintrag die Vorgabe aus den Optionen |
 | `goal` *(geplant, 0.6.0 B4)* | Benutzer, gültig ab, kcal-Limit, Eiweiß-, Fett-, KH-Ziel | Historisiert, damit alte Tage gegen das damalige Ziel laufen. Bis dahin gelten die Ziele aus den Add-on-Optionen für alle Tage |
-| `weight` *(geplant, 0.8.0)* | Datum, kg, Quelle (manuell / Health) | Per Kurzbefehl aus Apple Health |
+| `weight` *(geplant, 0.9.0)* | Datum, kg, Quelle (manuell / Health) | Per Kurzbefehl aus Apple Health |
 | `import_job` *(nicht umgesetzt, Idee)* | Quelle, Eingabe (URL/ID), Status, Fehlertext | Nachvollziehbarer Massenimport; bisher nicht nötig, Importe laufen als Datei |
 
 Abgeleitete Werte werden nicht gespeichert, sondern berechnet: Nährwerte pro Rezept und Portion, Matching-Grad eines Rezepts (z. B. 9 von 11 Zutaten zugeordnet) und Tagessummen. Ein Rezept mit offenen Zutaten lässt sich planen; beim Loggen erscheint ein Hinweis, dass der Wert unvollständig ist.
@@ -297,7 +297,7 @@ Fünf Stufen, jede einzeln nutzbar. Die Reihenfolge wurde am 2026-10-24 umgestel
 2. **Rezepte und Plan:** Rezept-Datenmodell, Rezeptliste im Ranking-Look, Rezept anlegen mit Zutaten aus den Lebensmitteln, Nährwerte pro Portion, 1–2-Wochenplan als Tagesliste
 3. **Tagebuch:** vier Mahlzeiten, Tageslimit als Halbkreis und Makro-Balken, Übernahme aus dem Plan mit gegessenen Portionen
 4. **Importe:** BLS-Import, Zeilenparser, Matching mit Alias-Lernen und Cookidoo-Sammlung am Rechner (erledigt 2026-10-25); offen: Freitext-Import, Kurzbefehl an die API
-5. **Erweiterungen:** Chefkoch, Einfach Backen, Open-Food-Facts-Barcode, Gewicht per Kurzbefehl aus Apple Health (eingeplant als 0.10.0, 0.11.0 und 0.8.0, siehe [[Versionsplan]])
+5. **Erweiterungen:** Chefkoch, Einfach Backen, Open-Food-Facts-Barcode, Gewicht per Kurzbefehl aus Apple Health (eingeplant als 0.11.0, 0.12.0 und 0.9.0, siehe [[Versionsplan]])
 
 **Vor Stufe 4** (festgelegt am 2026-10-25)
 

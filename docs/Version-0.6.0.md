@@ -209,7 +209,7 @@ Ursprünglicher Plan für B2b:
 
 #### B5: API und Doku (0.5.x)
 
-- [ ] API auf Port 8099: bleibt in 0.6.0 beim einen `api_token` aus den Optionen. Sie liest heute nur (`GET /api/v1/recipes`, `/api/v1/health`) und kennt keine Benutzer. Ein Token je Benutzer wird erst nötig, wenn die API ins Tagebuch schreibt, also mit 0.8.0 (Apple Health); die Frage ist dorthin verschoben (2026-11-13).
+- [ ] API auf Port 8099: bleibt in 0.6.0 beim einen `api_token` aus den Optionen. Sie liest heute nur (`GET /api/v1/recipes`, `/api/v1/health`) und kennt keine Benutzer. Ein Token je Benutzer wird erst nötig, wenn die API ins Tagebuch schreibt, also mit 0.9.0 (Apple Health); die Frage ist dorthin verschoben (2026-11-13).
 - [x] `DOCS.md`: Benutzer anlegen (ohne Admin, „Nur lokal“), `allowed_users`, Rollen, Vollbild-App für Nicht-Admins (erledigt in 0.5.11).
 - [ ] [[Architektur]]: Datenmodell, Zugriff je Port, Regel 6 und 7.
 
@@ -235,7 +235,7 @@ Erst wenn alle Punkte erledigt sind: Doku und Release 0.6.0.
 4. Rollen: Tabelle „Wer darf was“ wie oben.
 5. Tagebuch: streng getrennt, auch für Verwalter.
 6. Ziele: Ohne eigene Änderung gelten die Vorgabewerte aus den Optionen.
-7. API: in 0.6.0 weiter der eine `api_token` (nur lesend); Token je Benutzer mit 0.8.0.
+7. API: in 0.6.0 weiter der eine `api_token` (nur lesend); Token je Benutzer mit 0.9.0.
 
 ## Zum Abschluss von 0.6.0 bewerten
 
