@@ -102,14 +102,22 @@ Punkte 2, 5 und 7 sind mit Fabian am 2026-11-29 entschieden. Die übrigen sind V
 - Fotos: Vorschaubild in der Liste, groß in einem neuen Tab (`/keller/fotos/<name>`, nur gültige Dateinamen). Neues Farb-Token `--danger` für „wichtig“.
 - Befund beim Probelauf mit echten Daten, vor dem Release behoben: Ein Gegenstand mit Foto brach die Seite (`url()` mit Parameter `name`); Test ergänzt.
 
-### L4: Pflegen (0.6.x)
+### L4: Pflegen (0.6.4)
 
-- [ ] Objekt anlegen, bearbeiten, löschen: Name, Anzahl, Kiste, „liegt in“ (nur Unterboxen derselben Kiste zur Auswahl), Link, Notiz, wichtig, prüfen („geprüft“ entfernt die Markierung).
-- [ ] Foto am Handy aufnehmen oder hochladen (`<input type="file" accept="image/*" capture>`), verkleinern, Vorschaubild in der Liste, groß beim Antippen. Größen- und Typgrenze beim Hochladen.
-- [ ] Kiste anlegen, bearbeiten, löschen (nur Verwalter, nur wenn leer). Kiste einem Regal zuordnen (alle Benutzer, wie Verschieben).
-- [ ] Regal anlegen, bearbeiten, löschen (nur Verwalter, nur wenn leer). Vorrat im Regal: Anzahl Packungen schnell ändern (+/−).
-- [ ] Rollen nach Entscheidung 5, auf dem Server geprüft. CSRF-Schutz wie bei den übrigen Formularen (C-H).
-- [ ] Tests: alle Regeln über die Seiten, Rollen (Benutzer, Verwalter, gefälschte Kopfzeilen auf Port 8099), Foto zu groß oder kein Bild.
+- [x] Objekt anlegen, bearbeiten, löschen: Name, Anzahl, Kiste, „liegt in“ (nur Unterboxen derselben Kiste zur Auswahl), Link, Notiz, wichtig, prüfen („geprüft“ entfernt die Markierung).
+- [x] Foto am Handy aufnehmen oder hochladen (`<input type="file" accept="image/*" capture>`), verkleinern, Vorschaubild in der Liste, groß beim Antippen. Größen- und Typgrenze beim Hochladen.
+- [x] Kiste anlegen, bearbeiten, löschen (nur Verwalter, nur wenn leer). Kiste einem Regal zuordnen (alle Benutzer, wie Verschieben).
+- [x] Regal anlegen, bearbeiten, löschen (nur Verwalter, nur wenn leer). Vorrat im Regal: Anzahl Packungen schnell ändern (+/−).
+- [x] Rollen nach Entscheidung 5, auf dem Server geprüft. CSRF-Schutz wie bei den übrigen Formularen (C-H).
+- [x] Tests: alle Regeln über die Seiten, Rollen (Benutzer, Verwalter, gefälschte Kopfzeilen auf Port 8099), Foto zu groß oder kein Bild.
+
+**Umgesetzt in 0.6.4 (2026-11-29):** `web/pages/inventory_edit.py` mit `templates/inventory/item_form.html`, `place_form.html`, `_container_options.html`; `modules/inventory/photos.py` (Pillow); Fachlogik ergänzt um `update_box`, `update_shelf`, `new_place_id`, `change_quantity`, `mark_checked`, `set_photo`; Option `inventory_photo_max_px` (Vorgabe 1600); Tests in `tests/test_inventory_edit.py`, Rollen in `tests/test_roles.py`. Probelauf mit einem echten Foto gegen die Wegwerf-Datenbank. Abweichungen und Ergänzungen zum Plan:
+
+- **Foto:** `accept="image/*"` ohne `capture`, damit das iPhone Kamera und Mediathek anbietet. Das Bild wird nach EXIF gedreht und ohne Metadaten (kein Ort, kein Gerät) als JPEG gespeichert, Dateiname `<id>.jpg`; höchstens 25 MB beim Hochladen, höchstens 80 Megapixel. Ein ungültiges Bild legt nichts an. Fotoadresse mit `?v=`, damit nach einem neuen Foto kein altes aus dem Cache kommt. „Foto entfernen“ und Löschen des Gegenstands löschen auch die Datei.
+- **„Liegt in“** bietet nur echte Unterboxen (Gegenstände, in denen schon etwas liegt) und den gewählten Behälter, nie den Gegenstand selbst oder seinen Inhalt; mit dem Wechsel des Orts lädt HTMX die Liste neu. Neue Unterboxen entstehen über „+ Gegenstand hinein“ auf der Seite des Gegenstands. Beim echten Bestand wären es sonst bis zu 23 Einträge je Kiste.
+- **Kisten bearbeiten** dürfen alle (Name, Standort, Regal); das Kürzel ändern nur Verwalter, die ID (Adresse des Etiketts) bleibt immer. Neue Kisten und Regale bekommen ihre ID aus dem Kürzel (`K09` → `k09`).
+- **Vorrat:** − und + direkt an Gegenständen im Regal; bei 1 ist „−“ gesperrt (leer heißt löschen). „✓ geprüft“ an jedem markierten Gegenstand, auch in der Liste „zu prüfen“.
+- Nach dem Speichern geht es dorthin zurück, wo man herkam (Übersicht, „zu prüfen“, Kiste, Regal).
 
 ### L5: QR-Etiketten (0.6.x)
 

@@ -1,5 +1,6 @@
 """Kellerinventar (0.7.0, L3): Übersicht, Suche ohne Akzente, Weg, Filter, Seiten, Fotos."""
 
+import re
 from pathlib import Path
 
 import pytest
@@ -190,7 +191,9 @@ def test_photo_opens_in_an_overlay(client: TestClient) -> None:
         page = client.get(path).text
         assert "data-photo-dialog" in page and "keller.js" in page
     page = client.get("/keller/kiste/k01").text
-    assert '<a href="/keller/fotos/k01-akkus.jpg" data-photo="Kühlakkus">' in page
+    assert re.search(
+        r'<a href="/keller/fotos/k01-akkus\.jpg\?v=\d{14}" data-photo="Kühlakkus">', page
+    )
     assert 'target="_blank" rel="noopener">\n        <img' not in page
 
 
@@ -239,7 +242,8 @@ def test_unknown_box_and_shelf(client: TestClient) -> None:
 def test_shelf_page(client: TestClient) -> None:
     page = client.get("/keller/regal/r01").text
 
-    assert "Direkt im Regal" in page and "Mehl Type 405" in page and "3×" in page
+    assert "Direkt im Regal" in page and "Mehl Type 405" in page
+    assert '<span class="qty" aria-label="3 Packungen">3</span>' in page  # Vorrat mit +/−
     assert "Küche &amp; Backen" in page
 
 
@@ -279,7 +283,7 @@ def test_item_with_photo_shows_a_thumbnail(client: TestClient) -> None:
     for path in ("/keller", "/keller/kiste/k01", "/keller/results?q=akkus"):
         page = client.get(path)
         assert page.status_code == 200
-        assert 'src="/keller/fotos/k01-akkus.jpg"' in page.text
+        assert 'src="/keller/fotos/k01-akkus.jpg?v=' in page.text
 
 
 @pytest.mark.parametrize("name", ["fehlt.jpg", "..%2Fapp.db", "app.db", "K01.jpg"])

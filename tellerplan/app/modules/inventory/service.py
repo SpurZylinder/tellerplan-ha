@@ -69,9 +69,24 @@ def create_shelf(
     if session.get(StorageShelf, shelf_id) is not None:
         raise InventoryError(f"Ein Regal mit der ID „{shelf_id}“ gibt es schon.")
     shelf = StorageShelf(
-        id=shelf_id, code=_free_code(session, StorageShelf, code), name=name, location=location
+        id=shelf_id,
+        code=_free_code(session, StorageShelf, code),
+        name=name.strip(),
+        location=location.strip(),
     )
     session.add(shelf)
+    session.flush()
+    return shelf
+
+
+def update_shelf(
+    session: Session, shelf_id: str, code: str, name: str = "", location: str = ""
+) -> StorageShelf:
+    """Ändert Kürzel, Name und Standort; die ID bleibt (sie steht auf dem Etikett)."""
+    shelf = _shelf(session, shelf_id)
+    shelf.code = _free_code(session, StorageShelf, code, keep=shelf_id)
+    shelf.name = name.strip()
+    shelf.location = location.strip()
     session.flush()
     return shelf
 
@@ -105,13 +120,42 @@ def create_box(
     box = StorageBox(
         id=box_id,
         code=_free_code(session, StorageBox, code),
-        name=name,
-        location=location,
+        name=name.strip(),
+        location=location.strip(),
         shelf_id=shelf_id,
     )
     session.add(box)
     session.flush()
     return box
+
+
+def update_box(
+    session: Session,
+    box_id: str,
+    code: str,
+    name: str = "",
+    location: str = "",
+    shelf_id: str | None = None,
+) -> StorageBox:
+    """Ändert Kürzel, Name, Standort und Regal; die ID bleibt (sie steht auf dem Etikett)."""
+    box = _box(session, box_id)
+    box.code = _free_code(session, StorageBox, code, keep=box_id)
+    box.name = name.strip()
+    box.location = location.strip()
+    assign_box(session, box_id, shelf_id)
+    return box
+
+
+def new_place_id(session: Session, model: type[StorageBox] | type[StorageShelf], code: str) -> str:
+    """Freie ID für eine neue Kiste bzw. ein neues Regal aus dem Kürzel („K09“ → „k09“)."""
+    base = slug(code)
+    if not base:
+        raise InventoryError("Das Kürzel braucht Buchstaben oder Ziffern.")
+    candidate, number = base, 2
+    while session.get(model, candidate) is not None:
+        candidate = f"{base}-{number}"
+        number += 1
+    return candidate
 
 
 def assign_box(session: Session, box_id: str, shelf_id: str | None) -> StorageBox:
@@ -167,6 +211,41 @@ def delete_item(session: Session, item_id: str) -> None:
         raise InventoryError(f"In „{item.name}“ liegt noch etwas. Erst leeren.")
     session.delete(item)
     session.flush()
+
+
+def change_quantity(session: Session, item_id: str, delta: int) -> StorageItem:
+    """Anzahl um `delta` ändern (Vorrat: +1/−1 Packung); nie unter 1."""
+    item = _item(session, item_id)
+    if item.quantity + delta < 1:
+        raise InventoryError(
+            "Die Anzahl muss mindestens 1 sein. Leer? Dann den Gegenstand löschen."
+        )
+    item.quantity += delta
+    item.updated_at = clock.now()
+    session.flush()
+    return item
+
+
+def mark_checked(session: Session, item_id: str) -> StorageItem:
+    """„Geprüft“: entfernt die Markierung „bitte prüfen“."""
+    item = _item(session, item_id)
+    item.needs_check = False
+    item.updated_at = clock.now()
+    session.flush()
+    return item
+
+
+def set_photo(session: Session, item_id: str, photo: str) -> StorageItem:
+    """Trägt den Dateinamen des Fotos ein (leer = kein Foto); die Datei legt der Aufrufer ab."""
+    item = _item(session, item_id)
+    item.photo = photo
+    item.updated_at = clock.now()
+    session.flush()
+    return item
+
+
+def get_item(session: Session, item_id: str) -> StorageItem:
+    return _item(session, item_id)
 
 
 def contents(session: Session, item_id: str) -> list[StorageItem]:
@@ -269,11 +348,20 @@ def _check_id(value: str) -> None:
         )
 
 
-def _free_code(session: Session, model: type[StorageBox] | type[StorageShelf], code: str) -> str:
+def _free_code(
+    session: Session,
+    model: type[StorageBox] | type[StorageShelf],
+    code: str,
+    keep: str | None = None,
+) -> str:
+    """Kürzel ohne Groß/klein eindeutig; `keep` ist die ID, die es schon tragen darf."""
     code = code.strip()
     if not code:
         raise InventoryError("Das Kürzel fehlt.")
-    if _count(session, func.lower(model.code) == code.lower(), model):
+    taken = func.lower(model.code) == code.lower()
+    if keep is not None:
+        taken = taken & (model.id != keep)
+    if _count(session, taken, model):
         raise InventoryError(f"Das Kürzel {code} ist schon vergeben.")
     return code
 

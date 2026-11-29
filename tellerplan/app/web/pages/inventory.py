@@ -36,7 +36,9 @@ def _context(inventory: Inventory, q: str, box: str, check: bool) -> dict[str, o
         "hits": find(inventory, q, box_id, check) if searching else [],
         "groups": [] if searching or box_id else overview(inventory),
         "single": inventory.summary(inventory.boxes[box_id]) if box_id and not searching else None,
-        "empty": not inventory.items and not inventory.boxes,
+        "empty": not inventory.items and not inventory.boxes and not inventory.shelves,
+        # Wohin es nach dem Bearbeiten eines Treffers zurückgeht
+        "back": "pruefen" if check else "",
     }
 
 

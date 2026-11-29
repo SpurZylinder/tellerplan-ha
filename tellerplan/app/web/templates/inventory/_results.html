@@ -13,8 +13,8 @@
                 {% if hit.box %}<a href="{{ url('box_page', box_id=hit.box.id) }}">{% endif %}{% for part in hit.path[:-1] %}{{ part|highlight(q) }}{% if not loop.last %} › {% endif %}{% endfor %}{% if hit.box %}</a>{% endif %}
               </div>
             {% endif %}
-            {{ item_row(hit.node.item, q) }}
-            {% if hit.node.children %}{{ tree(hit.node.children, q) }}{% endif %}
+            {{ item_row(hit.node.item, q, back) }}
+            {% if hit.node.children %}{{ tree(hit.node.children, q, back) }}{% endif %}
           </li>
         {% endfor %}
       </ul>
@@ -23,7 +23,7 @@
     <p class="empty" role="status">Nichts gefunden.</p>
   {% endif %}
 {% elif single %}
-  {{ box_card(single, open=True) }}
+  {{ box_card(single, open=True, back="kiste:" ~ single.box.id) }}
 {% else %}
   {% for group in groups %}
     {% if group.shelf or groups|length > 1 %}
@@ -34,9 +34,9 @@
     {% if group.items %}
       <section class="card">
         <h3>Direkt im Regal</h3>
-        {{ tree(group.items) }}
+        {{ tree(group.items, back="regal:" ~ group.shelf.id, stock=True) }}
       </section>
     {% endif %}
-    {% for summary in group.boxes %}{{ box_card(summary) }}{% endfor %}
+    {% for summary in group.boxes %}{{ box_card(summary, back="kiste:" ~ summary.box.id) }}{% endfor %}
   {% endfor %}
 {% endif %}

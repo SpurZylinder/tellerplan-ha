@@ -8,19 +8,29 @@
 {% endblock %}
 
 {% block content %}
-  <header>
+  {% set back = "regal:" ~ shelf.id %}
+  <header class="page-head">
+    <div>
     <a class="back" href="{{ url('inventory_page') }}">← Keller</a>
     <h1>Regal <span class="box-code">{{ shelf.code }}</span> {{ shelf.name }}</h1>
     <p class="lede"><span class="meta">{{ boxes|length }} Kiste{{ "n" if boxes|length != 1 }}{% if shelf.location %} · {{ shelf.location }}{% endif %}</span></p>
+    </div>
+    <div class="nums">
+      <a class="btn small" href="{{ url('item_new') }}?ort={{ back|urlencode }}&amp;zurueck={{ back|urlencode }}">+ Gegenstand</a>
+      {% if is_admin %}
+        <a class="btn ghost small" href="{{ url('box_new') }}?regal={{ shelf.id|urlencode }}">+ Kiste</a>
+        <a class="btn ghost small" href="{{ url('shelf_edit', shelf_id=shelf.id) }}">Bearbeiten</a>
+      {% endif %}
+    </div>
   </header>
 
   {% if items %}
     <section class="card">
       <h2>Direkt im Regal</h2>
-      {{ tree(items) }}
+      {{ tree(items, back=back, stock=True) }}
     </section>
   {% endif %}
-  {% for summary in boxes %}{{ box_card(summary) }}{% endfor %}
+  {% for summary in boxes %}{{ box_card(summary, back="kiste:" ~ summary.box.id) }}{% endfor %}
   {% if not items and not boxes %}<p class="empty">Das Regal ist leer.</p>{% endif %}
   {{ photo_dialog() }}
 {% endblock %}

@@ -1,28 +1,55 @@
-{# Ein Gegenstand: Foto, Name (rot bei „wichtig“, „?“ bei „prüfen“), Notiz, Link, Anzahl #}
-{% macro item_row(item, q="") %}
+{# Adresse des Fotos; `v` ändert sich mit jeder Änderung, damit kein altes Foto im Cache bleibt #}
+{% macro photo_url(item) -%}
+  {{ url('inventory_photo', photo=item.photo) }}?v={{ item.updated_at.strftime('%Y%m%d%H%M%S') }}
+{%- endmacro %}
+
+{# Ein Gegenstand: Foto, Name (rot bei „wichtig“, „?“ bei „prüfen“), Notiz, Link, Anzahl.
+   Der Name führt zum Bearbeiten; `back` sagt, wohin es danach zurückgeht.
+   `stock`: Vorrat im Regal mit +/− je Packung. #}
+{% macro item_row(item, q="", back="", stock=False) %}
   <div class="item-row{% if item.important %} important{% endif %}">
     {% if item.photo %}
       {# Mit JavaScript im Overlay (keller.js), ohne als eigene Seite #}
-      <a href="{{ url('inventory_photo', photo=item.photo) }}" data-photo="{{ item.name }}">
-        <img class="thumb" src="{{ url('inventory_photo', photo=item.photo) }}" alt="Foto: {{ item.name }}" loading="lazy">
+      <a href="{{ photo_url(item) }}" data-photo="{{ item.name }}">
+        <img class="thumb" src="{{ photo_url(item) }}" alt="Foto: {{ item.name }}" loading="lazy">
       </a>
     {% endif %}
     <div class="grow">
-      <span class="item-name">{{ item.name|highlight(q) }}{% if item.important %} <span class="sr-only">(wichtig)</span>{% endif %}{% if item.needs_check %} <span class="check-mark" title="Bitte prüfen">?</span><span class="sr-only">(bitte prüfen)</span>{% endif %}</span>
+      <a class="item-name" href="{{ url('item_edit', item_id=item.id) }}{% if back %}?zurueck={{ back|urlencode }}{% endif %}">{{ item.name|highlight(q) }}</a>{% if item.important %}<span class="sr-only"> (wichtig)</span>{% endif %}{% if item.needs_check %}<span class="check-mark" title="Bitte prüfen"> ?</span><span class="sr-only"> (bitte prüfen)</span>{% endif %}
       {% if item.note %}<span class="meta">{{ item.note|highlight(q) }}</span>{% endif %}
       {% if item.link %}<a class="meta" href="{{ item.link|external_url }}" target="_blank" rel="noopener">Link ↗</a>{% endif %}
     </div>
-    {% if item.quantity > 1 %}<span class="qty">{{ item.quantity }}×</span>{% endif %}
+    {% if item.needs_check %}
+      <form method="post" action="{{ url('item_checked', item_id=item.id) }}">
+        <input type="hidden" name="zurueck" value="{{ back }}">
+        <button class="btn ghost small" type="submit" title="Geprüft, Markierung entfernen">✓ geprüft</button>
+      </form>
+    {% endif %}
+    {% if stock %}
+      <div class="stock">
+        <form method="post" action="{{ url('item_quantity', item_id=item.id) }}">
+          <input type="hidden" name="zurueck" value="{{ back }}"><input type="hidden" name="delta" value="-1">
+          <button class="btn ghost small" type="submit" aria-label="Eine Packung weniger"{% if item.quantity <= 1 %} disabled{% endif %}>−</button>
+        </form>
+        <span class="qty" aria-label="{{ item.quantity }} Packungen">{{ item.quantity }}</span>
+        <form method="post" action="{{ url('item_quantity', item_id=item.id) }}">
+          <input type="hidden" name="zurueck" value="{{ back }}"><input type="hidden" name="delta" value="1">
+          <button class="btn ghost small" type="submit" aria-label="Eine Packung mehr">+</button>
+        </form>
+      </div>
+    {% elif item.quantity > 1 %}
+      <span class="qty">{{ item.quantity }}×</span>
+    {% endif %}
   </div>
 {% endmacro %}
 
 {# Gegenstände mit ihrem Inhalt, Unterboxen eingerückt #}
-{% macro tree(nodes, q="") %}
+{% macro tree(nodes, q="", back="", stock=False) %}
   <ul class="tree">
     {% for node in nodes %}
       <li>
-        {{ item_row(node.item, q) }}
-        {% if node.children %}{{ tree(node.children, q) }}{% endif %}
+        {{ item_row(node.item, q, back, stock) }}
+        {% if node.children %}{{ tree(node.children, q, back) }}{% endif %}
       </li>
     {% endfor %}
   </ul>
@@ -35,13 +62,13 @@
 {# Eine Kiste als aufklappbare Karte; der Name führt zur Kistenansicht.
    `open`: aufgeklappt (eine einzelne Kiste); sonst eingeklappt, keller.js merkt sich,
    welche aufgeklappt wurden. #}
-{% macro box_card(summary, open=False) %}
+{% macro box_card(summary, open=False, back="") %}
   <details class="card box-card" id="{{ summary.box.id }}" data-box-card{% if open %} open{% endif %}>
     <summary class="box-head">
       <h2><a href="{{ url('box_page', box_id=summary.box.id) }}"><span class="box-code">{{ summary.box.code }}</span> {{ summary.box.name }}</a></h2>
       {{ box_stats(summary) }}
     </summary>
-    {% if summary.tree %}{{ tree(summary.tree) }}{% else %}<p class="empty">Leer.</p>{% endif %}
+    {% if summary.tree %}{{ tree(summary.tree, back=back) }}{% else %}<p class="empty">Leer.</p>{% endif %}
   </details>
 {% endmacro %}
 

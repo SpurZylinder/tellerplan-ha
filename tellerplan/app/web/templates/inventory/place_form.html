@@ -1,0 +1,58 @@
+{% extends "base.html" %}
+{% from "_macros.html" import error_message %}
+
+{% set noun = "Kiste" if kind == "kiste" else "Regal" %}
+{% block title %}{{ (record.code ~ " bearbeiten") if record else ("Neue Kiste" if kind == "kiste" else "Neues Regal") }} · Keller · Tellerplan{% endblock %}
+
+{% block content %}
+  <header>
+    {% if record %}
+      <a class="back" href="{{ url('box_page', box_id=record.id) if kind == 'kiste' else url('shelf_page', shelf_id=record.id) }}">← {{ record.code }}</a>
+      <h1>{{ noun }} {{ record.code }} bearbeiten</h1>
+    {% else %}
+      <a class="back" href="{{ url('inventory_page') }}">← Keller</a>
+      <h1>{{ "Neue Kiste" if kind == "kiste" else "Neues Regal" }}</h1>
+      <p class="lede">Aus dem Kürzel entsteht die feste Adresse für das QR-Etikett.</p>
+    {% endif %}
+  </header>
+
+  {% if kind == "kiste" %}
+    {% set action = url('box_update', box_id=record.id) if record else url('box_create') %}
+  {% else %}
+    {% set action = url('shelf_update', shelf_id=record.id) if record else url('shelf_create') %}
+  {% endif %}
+  <form class="form card" method="post" action="{{ action }}">
+    {{ error_message(error) }}
+    <div class="field-row">
+      <label class="field">Kürzel <span class="meta">z. B. {{ "K09" if kind == "kiste" else "R01" }}</span>
+        <input class="input" name="code" value="{{ form.code }}" required maxlength="20"{% if record and not is_admin %} readonly{% endif %}>
+      </label>
+      <label class="field">Name
+        <input class="input" name="name" value="{{ form.name }}" maxlength="200">
+      </label>
+    </div>
+    <label class="field">Standort <span class="meta">optional</span>
+      <input class="input" name="ort" value="{{ form.location }}" maxlength="200">
+    </label>
+    {% if kind == "kiste" %}
+      <label class="field">Regal
+        <select class="input" name="regal">
+          <option value=""{% if not form.shelf_id %} selected{% endif %}>keinem Regal zugeordnet</option>
+          {% for shelf in shelves %}
+            <option value="{{ shelf.id }}"{% if shelf.id == form.shelf_id %} selected{% endif %}>{{ shelf.code }} {{ shelf.name }}</option>
+          {% endfor %}
+        </select>
+      </label>
+    {% endif %}
+    {% if record %}<p class="meta">Adresse für das Etikett bleibt: …/keller/{{ kind }}/{{ record.id }}</p>{% endif %}
+    <div class="form-actions"><button class="btn" type="submit">Speichern</button></div>
+  </form>
+
+  {% if record and is_admin %}
+    <form method="post" action="{{ url('box_delete', box_id=record.id) if kind == 'kiste' else url('shelf_delete', shelf_id=record.id) }}"
+          onsubmit='return confirm({{ (noun ~ " " ~ record.code ~ " wirklich löschen?")|tojson }})'>
+      <button class="btn danger small" type="submit">{{ noun }} löschen</button>
+      <span class="meta">nur wenn leer</span>
+    </form>
+  {% endif %}
+{% endblock %}

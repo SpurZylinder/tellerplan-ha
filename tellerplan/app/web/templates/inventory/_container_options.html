@@ -1,0 +1,4 @@
+<option value=""{% if not selected %} selected{% endif %}>direkt in Kiste bzw. Regal</option>
+{% for choice in choices %}
+  <option value="{{ choice.value }}"{% if choice.value == selected %} selected{% endif %}>{{ choice.label }}</option>
+{% endfor %}

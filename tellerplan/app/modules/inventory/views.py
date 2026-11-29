@@ -22,6 +22,8 @@ from modules.inventory.models import StorageBox, StorageItem, StorageShelf
 from modules.inventory.service import TRANSLITERATION
 
 PATH_SEPARATOR = " › "
+# Einrückung verschachtelter Behälter in einer Auswahlliste (Geviertleerzeichen)
+INDENT = "\u2003"
 
 
 @dataclass
@@ -180,6 +182,76 @@ def find(
             Hit(node=inventory.nodes[item_id], path=inventory.path(item), box=box, shelf=shelf)
         )
     return sorted(hits, key=lambda hit: [normalize(part) for part in hit.path])
+
+
+# --- Auswahllisten für Formulare -----------------------------------------------------
+
+BOX_KEY = "kiste"
+SHELF_KEY = "regal"
+
+
+@dataclass(frozen=True)
+class Choice:
+    value: str
+    label: str
+
+
+def place_key(box_id: str | None, shelf_id: str | None) -> str:
+    """Ort als ein Formularwert: „kiste:k01“ oder „regal:r01“."""
+    return f"{BOX_KEY}:{box_id}" if box_id else f"{SHELF_KEY}:{shelf_id}" if shelf_id else ""
+
+
+def parse_place_key(value: str) -> tuple[str | None, str | None]:
+    """(box_id, shelf_id) aus „kiste:k01“ bzw. „regal:r01“; sonst (None, None)."""
+    kind, _, record_id = value.partition(":")
+    if kind == BOX_KEY and record_id:
+        return record_id, None
+    if kind == SHELF_KEY and record_id:
+        return None, record_id
+    return None, None
+
+
+def place_choices(inventory: Inventory) -> tuple[list[Choice], list[Choice]]:
+    """Kisten und Regale für die Auswahl „Ort“, je nach Kürzel."""
+    boxes = [
+        Choice(place_key(box.id, None), _label(box.code, box.name))
+        for box in _by_code(list(inventory.boxes.values()))
+    ]
+    shelves = [
+        Choice(place_key(None, shelf.id), _label(shelf.code, shelf.name))
+        for shelf in _by_code(list(inventory.shelves.values()))
+    ]
+    return boxes, shelves
+
+
+def container_choices(
+    inventory: Inventory, place: str, exclude: str | None = None, keep: str | None = None
+) -> list[Choice]:
+    """Unterboxen an einem Ort, eingerückt nach Tiefe; ohne `exclude` und dessen Inhalt.
+
+    Angeboten werden nur Gegenstände, in denen schon etwas liegt, dazu `keep` (der
+    gewählte Behälter, z. B. bei „+ Gegenstand hinein“). Sonst wäre die Liste so lang
+    wie die Kiste.
+    """
+    box_id, shelf_id = parse_place_key(place)
+    if box_id is not None:
+        roots = inventory.roots_in_box(box_id)
+    elif shelf_id is not None:
+        roots = inventory.roots_on_shelf(shelf_id)
+    else:
+        return []
+    choices: list[Choice] = []
+
+    def walk(nodes: list[Node], depth: int) -> None:
+        for node in nodes:
+            if node.item.id == exclude:
+                continue  # weder er selbst noch sein Inhalt
+            if node.children or node.item.id == keep:
+                choices.append(Choice(node.item.id, INDENT * depth + node.item.name))
+                walk(node.children, depth + 1)
+
+    walk(roots, 0)
+    return choices
 
 
 # --- Vergleich ohne Akzente -----------------------------------------------------------

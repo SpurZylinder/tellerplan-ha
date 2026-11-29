@@ -86,5 +86,6 @@
   "allowed_users": [],
   "cookidoo_locale": "de-DE",
   "homeassistant_url": "",
+  "inventory_photo_max_px": 1600,
   "database_path": "app.db"
 }

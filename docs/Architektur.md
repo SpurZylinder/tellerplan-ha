@@ -241,6 +241,7 @@ Python mit FastAPI und SQLite, serverseitig gerendert, ohne Frontend-Build; Ver�
 | Datenbank | SQLite in `/data/app.db`; Lebensmittelsuche 체ber normalisierten Suchschl체ssel, FTS5 erst bei Bedarf |
 | Frontend | Jinja-Templates, HTMX f체r Formulare, Vanilla JS f체r Ranking und Plan |
 | Matching | `rapidfuzz` f체r Ranking und unscharfe Suche, eigener Zeilenparser f체r Menge/Einheit |
+| Fotos | `Pillow`: Fotos im Keller drehen (EXIF), verkleinern, als JPEG ohne Metadaten speichern (seit 0.6.4) |
 | Tests und Qualit채t | pytest, Ruff |
 | Betrieb | HA-Add-on mit Ingress; Port 8099 mit API-Token f체r Kurzbefehle |
 

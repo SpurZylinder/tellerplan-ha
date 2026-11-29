@@ -91,6 +91,8 @@ class Settings(BaseModel):
     # Adresse von Home Assistant aus Sicht des iPhones, z. B. http://homeassistant.local:8123;
     # leer = gleicher Host wie Tellerplan, Port 8123
     homeassistant_url: str = Field(pattern=HOMEASSISTANT_URL_PATTERN)
+    # Keller: Fotos werden beim Hochladen auf diese Kantenlänge verkleinert (Pixel)
+    inventory_photo_max_px: int = Field(default=1600, ge=400, le=4000)
     database_path: Path
 
     # Technische Ports, durch config.yaml des Add-ons festgelegt.

@@ -505,6 +505,11 @@ textarea.steps-input { min-height: 160px; }
 .check-mark { color: var(--star); font-weight: 800; }
 .qty { font-family: var(--mono); font-size: .8rem; color: var(--muted); white-space: nowrap; }
 .thumb { width: 44px; height: 44px; object-fit: cover; border-radius: 6px; flex: none; }
+.thumb.large { width: 120px; height: 120px; }
+.item-row a.item-name { color: inherit; text-decoration: none; }
+.item-row a.item-name:hover { text-decoration: underline; }
+.stock { display: flex; align-items: center; gap: 6px; flex: none; }
+.stock .qty { min-width: 1.6em; text-align: center; font-size: .9rem; color: var(--fg); }
 .hit-path { font-size: .76rem; color: var(--muted); }
 mark { background: var(--accent-soft); color: inherit; border-radius: 3px; padding: 0 1px; }
 .chips { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 2px; }

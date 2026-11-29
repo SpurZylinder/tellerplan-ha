@@ -10,6 +10,13 @@
 {% block content %}
   <header class="page-head">
     <h1>Keller</h1>
+    <div class="nums">
+      <a class="btn small" href="{{ url('item_new') }}{% if box_filter %}?ort=kiste:{{ box_filter|urlencode }}{% endif %}">+ Neu</a>
+      {% if is_admin %}
+        <a class="btn ghost small" href="{{ url('box_new') }}">+ Kiste</a>
+        <a class="btn ghost small" href="{{ url('shelf_new') }}">+ Regal</a>
+      {% endif %}
+    </div>
   </header>
 
   <form class="controls" method="get" action="{{ url('inventory_page') }}" role="search">

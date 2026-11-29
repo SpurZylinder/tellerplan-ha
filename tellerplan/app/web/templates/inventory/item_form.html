@@ -1,0 +1,95 @@
+{% extends "base.html" %}
+{% from "_macros.html" import error_message %}
+{% from "inventory/_macros.html" import tree, photo_dialog, photo_url with context %}
+
+{% block title %}{{ item.name if item else "Neuer Gegenstand" }} · Keller · Tellerplan{% endblock %}
+
+{% block head %}
+  <script src="{{ url('static', path='keller.js') }}" defer></script>
+{% endblock %}
+
+{% block content %}
+  <header>
+    <a class="back" href="{{ url('inventory_page') }}">← Keller</a>
+    <h1>{{ item.name if item else "Neuer Gegenstand" }}</h1>
+  </header>
+
+  <form class="form card" method="post" enctype="multipart/form-data"
+        action="{{ url('item_update', item_id=item.id) if item else url('item_create') }}">
+    {{ error_message(error) }}
+    <input type="hidden" name="zurueck" value="{{ back }}">
+
+    <label class="field">Name
+      <input class="input" name="name" value="{{ form.name }}" required{% if not item %} autofocus{% endif %}>
+    </label>
+
+    <div class="field-row wide">
+      <label class="field">Ort
+        <select class="input" name="ort" required
+                hx-get="{{ url('container_options') }}" hx-trigger="change" hx-target="#container-select"
+                hx-vals='{"objekt": "{{ item.id if item else '' }}"}'>
+          <option value=""{% if not form.place %} selected{% endif %} disabled>Bitte wählen</option>
+          {% if box_choices %}
+            <optgroup label="Kisten">
+              {% for choice in box_choices %}<option value="{{ choice.value }}"{% if choice.value == form.place %} selected{% endif %}>{{ choice.label }}</option>{% endfor %}
+            </optgroup>
+          {% endif %}
+          {% if shelf_choices %}
+            <optgroup label="Regale (direkt im Regal)">
+              {% for choice in shelf_choices %}<option value="{{ choice.value }}"{% if choice.value == form.place %} selected{% endif %}>{{ choice.label }}</option>{% endfor %}
+            </optgroup>
+          {% endif %}
+        </select>
+      </label>
+      <label class="field">Liegt in
+        <select class="input" name="in" id="container-select">
+          {% with choices=container_choices, selected=form.parent_id %}{% include "inventory/_container_options.html" %}{% endwith %}
+        </select>
+      </label>
+    </div>
+
+    <label class="field">Anzahl <span class="meta">im Regal: Packungen</span>
+      <input class="input" name="anzahl" value="{{ form.quantity }}" inputmode="numeric" pattern="[0-9]*" required>
+    </label>
+
+    <label class="field">Notiz <span class="meta">optional, z. B. Maße, Artikelnummer</span>
+      <textarea class="input" name="notiz">{{ form.note }}</textarea>
+    </label>
+    <label class="field">Link <span class="meta">optional, mit https://</span>
+      <input class="input" name="link" value="{{ form.link }}" type="url" inputmode="url">
+    </label>
+
+    <label class="check"><input type="checkbox" name="wichtig" value="true"{% if form.important %} checked{% endif %}> wichtig (rot hervorgehoben)</label>
+    <label class="check"><input type="checkbox" name="pruefen" value="true"{% if form.needs_check %} checked{% endif %}> bitte prüfen (?)</label>
+
+    <div class="field">Foto
+      {% if item and item.photo %}
+        <a href="{{ photo_url(item) }}" data-photo="{{ item.name }}"><img class="thumb large" src="{{ photo_url(item) }}" alt="Foto: {{ item.name }}"></a>
+        <label class="check"><input type="checkbox" name="foto_entfernen" value="true"> Foto entfernen</label>
+      {% endif %}
+      <input class="input" type="file" name="foto" accept="image/*">
+      <span class="meta">Aufnehmen oder aus der Mediathek wählen; wird verkleinert gespeichert.</span>
+    </div>
+
+    <div class="form-actions">
+      <button class="btn" type="submit">Speichern</button>
+      {% if item %}<a class="btn ghost" href="{{ url('item_new') }}?in={{ item.id|urlencode }}&amp;zurueck={{ back|urlencode }}">+ Gegenstand hinein</a>{% endif %}
+    </div>
+  </form>
+
+  {% if item and contents %}
+    <section class="card">
+      <h2>Darin</h2>
+      {{ tree(contents, back=back) }}
+    </section>
+  {% endif %}
+
+  {% if item and is_admin %}
+    <form method="post" action="{{ url('item_delete', item_id=item.id) }}"
+          onsubmit='return confirm({{ (item.name ~ " wirklich löschen?")|tojson }})'>
+      <input type="hidden" name="zurueck" value="{{ back }}">
+      <button class="btn danger small" type="submit">Gegenstand löschen</button>
+    </form>
+  {% endif %}
+  {{ photo_dialog() }}
+{% endblock %}

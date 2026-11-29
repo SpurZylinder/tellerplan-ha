@@ -28,6 +28,15 @@ ADMIN_ONLY = [
     ("get", "/settings/inventory"),
     ("get", "/settings/inventory/export"),
     ("post", "/settings/inventory"),
+    ("get", "/keller/neue-kiste"),
+    ("post", "/keller/neue-kiste"),
+    ("post", "/keller/kiste/k01/loeschen"),
+    ("get", "/keller/neues-regal"),
+    ("post", "/keller/neues-regal"),
+    ("get", "/keller/regal/r01/bearbeiten"),
+    ("post", "/keller/regal/r01/bearbeiten"),
+    ("post", "/keller/regal/r01/loeschen"),
+    ("post", "/keller/objekt/x/loeschen"),
     ("post", "/plan/shopping/check"),
     ("post", "/recipes/1/delete"),
     ("get", "/foods/1/delete"),
@@ -44,6 +53,7 @@ FOR_EVERYONE = [
     "/matching",
     "/keller",
     "/keller/results?q=x",
+    "/keller/neu",
 ]
 
 

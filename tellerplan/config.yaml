@@ -1,5 +1,5 @@
 name: Tellerplan
-version: "0.6.3"
+version: "0.6.4"
 slug: tellerplan
 description: Kalorien zählen, Rezepte verwalten und die Woche planen
 url: https://github.com/SpurZylinder/tellerplan-ha
@@ -88,6 +88,7 @@ options:
   homeassistant_url: ""
   api_token: ""
   allowed_users: []
+  inventory_photo_max_px: 1600
   database_path: /data/app.db
 schema:
   daily_kcal_limit: int(500,10000)
@@ -117,4 +118,5 @@ schema:
   api_token: password
   allowed_users:
     - str
+  inventory_photo_max_px: int(400,4000)
   database_path: str

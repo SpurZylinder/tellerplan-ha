@@ -9,6 +9,7 @@ from web.pages import (
     imports,
     inventory,
     inventory_admin,
+    inventory_edit,
     login,
     matching,
     plan,
@@ -35,6 +36,7 @@ for page in (
     foods,
     imports,
     inventory,
+    inventory_edit,
     inventory_admin,
     settings_page,
 ):
