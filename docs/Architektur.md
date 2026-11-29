@@ -50,7 +50,7 @@ Die Oberfläche läuft auf zwei Wegen: über Ingress im Rahmen von Home Assistan
 
 ## Module und Verantwortlichkeiten
 
-Acht Fachmodule (Abhängigkeiten siehe Regel 7 in `CLAUDE.md`) mit klaren Grenzen; nur `nutrition` rechnet Nährwerte, alle anderen fragen es. Netzwerkaufrufe (Supervisor, Cookidoo) liegen außerhalb der Fachmodule und werden hereingereicht.
+Neun Fachmodule (Abhängigkeiten siehe Regel 7 in `CLAUDE.md`) mit klaren Grenzen; nur `nutrition` rechnet Nährwerte, alle anderen fragen es. Netzwerkaufrufe (Supervisor, Cookidoo) liegen außerhalb der Fachmodule und werden hereingereicht.
 
 | Modul | Verantwortung | Nutzt |
 | --- | --- | --- |
@@ -62,6 +62,7 @@ Acht Fachmodule (Abhängigkeiten siehe Regel 7 in `CLAUDE.md`) mit klaren Grenze
 | `shopping` | Einkaufsliste aus dem Plan: Zutaten zusammenfassen, Vorratsartikel aussortieren, an Bring senden | `planner`, `recipes` |
 | `diary` | Tagebuch mit vier Mahlzeiten, Tageslimit als Halbkreis, Makro-Balken; Übernahme aus dem Plan mit gegessenen Portionen; je Benutzer getrennt | `nutrition`, `recipes`, `planner`, `users` |
 | `users` | Bekannte Benutzer aus Home Assistant (`app_user`), eigene Tagesziele je Benutzer mit „gültig ab“ (`goal`) | – |
+| `inventory` | Kellerinventar (seit 0.6.1, [[Version-0.7.0]]): Regale, Kisten, Gegenstände und Unterboxen mit ihren Regeln | – |
 
 Querschnitt: `settings` (zentrale Parameter aus `options.json`), `api` (JSON für UI und Kurzbefehle), `web` (Seiten und UI-Komponenten; `web/access.py` entscheidet, wer hereindarf und wer Verwalter ist), `security` (Zugriff je Port), `ha_users` (Benutzerliste von Home Assistant).
 
@@ -83,6 +84,9 @@ Nährwerte existieren nur an `food`, alles andere verweist darauf oder hält ein
 | `goal` | Benutzer (HA-Benutzer-ID), gültig ab, kcal, Eiweiß, Fett, KH (seit Migration 0020) | Eigene Tagesziele; für einen Tag gilt der letzte Eintrag bis dahin, ohne Eintrag die Vorgabe aus den Optionen |
 | `app_user` | HA-Benutzer-ID, Name, zuerst und zuletzt gesehen (seit Migration 0018) | Wird bei jedem Besuch angelegt bzw. aktualisiert; Rolle und Freigabe stehen nicht hier, sie kommen immer aus Home Assistant |
 | `web_session` | Hash des Cookie-Werts, Refresh-Token, `client_id`, Benutzer-ID, Name, Admin-Recht, letzte Prüfung (Migration 0009, Benutzer seit 0018) | Sitzung der Vollbild-App; alle 30 Minuten gegen Home Assistant geprüft, auch die Rolle |
+| `storage_shelf` | ID (Text, stabil, steht auf dem QR-Etikett), Kürzel (eindeutig), Name, Standort (Migration 0021) | Löschen nur, wenn keine Kisten und keine Gegenstände darin sind |
+| `storage_box` | ID (Text, stabil, z. B. `k01`), Kürzel (eindeutig), Name, Standort, Regal (leer = keinem zugeordnet) | Ein Regal hat mehrere Kisten; der Inhalt hängt an der Kiste. Löschen nur, wenn leer |
+| `storage_item` | ID (Text, aus dem Export oder dem Namen), Name, Anzahl (≥ 1, im Regal Packungen), Kiste oder Regal (genau eins, auch in der Datenbank geprüft), Unterbox (`parent_id`), Link (`https://`), Notiz, wichtig, prüfen, Foto, angelegt/geändert | Unterbox am selben Ort, keine Zyklen, Inhalt wandert mit; ohne Nährwerte und ohne Verbindung zu `food` (kommt mit 0.12.0) |
 | `weight` *(geplant, 0.9.0)* | Datum, kg, Quelle (manuell / Health) | Per Kurzbefehl aus Apple Health |
 | `import_job` *(nicht umgesetzt, Idee)* | Quelle, Eingabe (URL/ID), Status, Fehlertext | Nachvollziehbarer Massenimport; bisher nicht nötig, Importe laufen als Datei |
 

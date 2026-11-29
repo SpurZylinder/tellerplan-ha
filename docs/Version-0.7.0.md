@@ -53,11 +53,18 @@ Punkte 2, 5 und 7 sind mit Fabian am 2026-11-29 entschieden. Die übrigen sind V
 
 ## Schritte
 
-### L1: Datenmodell (0.6.x)
+### L1: Datenmodell (0.6.1)
 
-- [ ] Migration 0021: `storage_shelf` (`id` Text, `code` eindeutig, `name`, `location`), `storage_box` (`id` Text, `code` eindeutig, `name`, `location`, `shelf_id` leer = keinem Regal zugeordnet) und `storage_item` (`id` Text, `name`, `quantity` ≥ 1, im Regal = Packungen, `box_id` oder `shelf_id` (genau eins), `parent_id` leer = direkt in Kiste bzw. Regal, `link`, `note`, `important`, `needs_check`, `photo`, `created_at`, `updated_at`). Entscheidungen 7 und 8.
-- [ ] `modules/inventory/service.py` mit den Regeln aus `lager/docs/datenmodell.md`: Ein Behälter liegt in derselben Kiste. Es gibt keine Zyklen (ein Objekt liegt nicht in sich selbst oder einem eigenen Nachfahren). Wird eine Unterbox in eine andere Kiste verschoben, wandert ihr Inhalt mit. Eine Unterbox mit Inhalt und eine Kiste mit Inhalt lassen sich nicht löschen. `link` nur mit `https://`. Dazu die Regeln für Regale: Ein Gegenstand liegt in genau einer Kiste oder einem Regal. Eine Kiste lässt sich einem Regal zuordnen und wieder lösen. Ein Regal lässt sich nur löschen, wenn es leer ist.
-- [ ] Tests: Verschachtelung, Zyklen, Verschieben mit Inhalt, Löschen nur leer, Anzahl ≥ 1, Kiste einem Regal zuordnen, Gegenstand direkt im Regal, Gegenstand weder in Kiste noch Regal wird abgelehnt.
+- [x] Migration 0021: `storage_shelf` (`id` Text, `code` eindeutig, `name`, `location`), `storage_box` (`id` Text, `code` eindeutig, `name`, `location`, `shelf_id` leer = keinem Regal zugeordnet) und `storage_item` (`id` Text, `name`, `quantity` ≥ 1, im Regal = Packungen, `box_id` oder `shelf_id` (genau eins), `parent_id` leer = direkt in Kiste bzw. Regal, `link`, `note`, `important`, `needs_check`, `photo`, `created_at`, `updated_at`). Entscheidungen 7 und 8.
+- [x] `modules/inventory/service.py` mit den Regeln aus `lager/docs/datenmodell.md`: Ein Behälter liegt in derselben Kiste. Es gibt keine Zyklen (ein Objekt liegt nicht in sich selbst oder einem eigenen Nachfahren). Wird eine Unterbox in eine andere Kiste verschoben, wandert ihr Inhalt mit. Eine Unterbox mit Inhalt und eine Kiste mit Inhalt lassen sich nicht löschen. `link` nur mit `https://`. Dazu die Regeln für Regale: Ein Gegenstand liegt in genau einer Kiste oder einem Regal. Eine Kiste lässt sich einem Regal zuordnen und wieder lösen. Ein Regal lässt sich nur löschen, wenn es leer ist.
+- [x] Tests: Verschachtelung, Zyklen, Verschieben mit Inhalt, Löschen nur leer, Anzahl ≥ 1, Kiste einem Regal zuordnen, Gegenstand direkt im Regal, Gegenstand weder in Kiste noch Regal wird abgelehnt.
+
+**Umgesetzt in 0.6.1 (2026-11-29):** `modules/inventory` (`models.py`, `service.py`), Migration 0021, `tests/test_inventory.py` (29 Tests). Ergänzungen zum Plan:
+
+- Ein Gegenstand in einer Unterbox übernimmt deren Ort; ein abweichend angegebener Ort wird abgelehnt.
+- „Genau eine Kiste oder ein Regal“ prüft auch die Datenbank (`ck_storage_item_one_place`), ebenso „Anzahl ≥ 1“.
+- IDs: nur Kleinbuchstaben, Ziffern und Bindestrich. Neue IDs aus dem Namen mit Umschrift (`Kühlakkus` → `kuehlakkus`, bei Kollision `-2` …); IDs aus dem Export bleiben erhalten. Kürzel sind ohne Groß/klein eindeutig.
+- Die Oberfläche gibt es noch nicht (L3, L4); 0.6.1 legt nur die Tabellen an.
 
 ### L2: Import und Export (0.6.x)
 
