@@ -7,6 +7,7 @@ from web.pages import (
     foods,
     icons,
     imports,
+    inventory_admin,
     login,
     matching,
     plan,
@@ -24,6 +25,16 @@ router.include_router(icons.router)
 # Alle übrigen Seiten: auf dem Port der Vollbild-App nur mit Anmeldung über Home Assistant,
 # überall nur für freigegebene Benutzer; Verwalter-Seiten prüfen zusätzlich require_admin
 protected_pages = APIRouter(dependencies=[Depends(require_login), Depends(require_user)])
-for page in (today, shopping, plan, matching, recipes, foods, imports, settings_page):
+for page in (
+    today,
+    shopping,
+    plan,
+    matching,
+    recipes,
+    foods,
+    imports,
+    inventory_admin,
+    settings_page,
+):
     protected_pages.include_router(page.router)
 router.include_router(protected_pages)

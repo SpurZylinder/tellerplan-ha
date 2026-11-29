@@ -66,12 +66,22 @@ Punkte 2, 5 und 7 sind mit Fabian am 2026-11-29 entschieden. Die übrigen sind V
 - IDs: nur Kleinbuchstaben, Ziffern und Bindestrich. Neue IDs aus dem Namen mit Umschrift (`Kühlakkus` → `kuehlakkus`, bei Kollision `-2` …); IDs aus dem Export bleiben erhalten. Kürzel sind ohne Groß/klein eindeutig.
 - Die Oberfläche gibt es noch nicht (L3, L4); 0.6.1 legt nur die Tabellen an.
 
-### L2: Import und Export (0.6.x)
+### L2: Import und Export (0.6.1)
 
-- [ ] Import von `inventar.json` (`schema_version` 1) als Upsert per `id`, mehrfach ausführbar, inkl. Fotos. `bild_asset_id` wird ignoriert, `in = ""` wird zu `parent_id = NULL`. Zuerst als Skript (`scripts/import_inventory.py <json> <fotos>`), danach als Knopf in den Einstellungen (nur Verwalter).
-- [ ] Prüfung vor dem Schreiben: alle Referenzen (`kiste`, `in`, `foto`) gültig, sonst Abbruch mit Liste der Fehler, nichts geschrieben.
-- [ ] Export als ZIP (`inventar.json` im gleichen Format ohne `bild_asset_id`, dazu `fotos/`).
-- [ ] Tests: Erstimport mit einem kleinen, erfundenen Testbestand (nicht mit den echten Daten), zweiter Import ändert nichts, Export und Wieder-Import ergeben denselben Bestand, fehlerhafte Referenzen.
+- [x] Import von `inventar.json` (`schema_version` 1) als Upsert per `id`, mehrfach ausführbar, inkl. Fotos. `bild_asset_id` wird ignoriert, `in = ""` wird zu `parent_id = NULL`. Zuerst als Skript (`scripts/import_inventory.py <json> <fotos>`), danach als Knopf in den Einstellungen (nur Verwalter).
+- [x] Prüfung vor dem Schreiben: alle Referenzen (`kiste`, `in`, `foto`) gültig, sonst Abbruch mit Liste der Fehler, nichts geschrieben.
+- [x] Export als ZIP (`inventar.json` im gleichen Format ohne `bild_asset_id`, dazu `fotos/`).
+- [x] Tests: Erstimport mit einem kleinen, erfundenen Testbestand (nicht mit den echten Daten), zweiter Import ändert nichts, Export und Wieder-Import ergeben denselben Bestand, fehlerhafte Referenzen.
+
+**Umgesetzt in 0.6.1 (2026-11-29):** `modules/inventory/exchange.py` (Format lesen, prüfen, einspielen, ausgeben), `modules/inventory/archive.py` (ZIP mit Fotos), `scripts/import_inventory.py`, Seite Einstellungen → „Kellerinventar sichern“ (`web/pages/inventory_admin.py`, nur Verwalter), `tests/test_inventory_exchange.py`. Probelauf mit dem echten Export vom 2026-11-29 gegen eine Wegwerf-Datenbank: 8 Kisten, 153 Objekte, 11 Fotos; zweiter Lauf alles „gleich“. Ergänzungen zum Plan:
+
+- **Format 2** für den Export: zusätzlich `regale`, `kiste.regal` und `objekt.regal`. Format 1 (Claude-Artifact) wird weiter gelesen. Eine Datei im Format 1 lässt eine Regal-Zuordnung in Tellerplan unberührt.
+- Gelesen wird ein ZIP aus dem Export oder eine `inventar.json` (das Skript nimmt die Fotos aus `fotos/` daneben). Fotos, auf die die Datei zeigt, müssen im ZIP oder schon in Tellerplan liegen, sonst wird nichts eingespielt.
+- Ein leeres `foto` in der Datei lässt ein vorhandenes Foto stehen. Nichts wird gelöscht.
+- Kürzel aus der Datei dürfen nicht schon einer anderen Kiste bzw. einem anderen Regal gehören. Verweise auf Regale und Kisten dürfen auch auf Einträge zeigen, die schon in Tellerplan stehen.
+- Was nur in Tellerplan in einem importierten Behälter liegt, wandert mit, wenn der Behälter in der Datei den Ort wechselt.
+- Grenzen beim Lesen eines ZIP: höchstens 2000 Einträge und 200 MB entpackt, Fotos nur als JPEG mit gültigem Namen; Pfade aus dem Archiv werden nie zum Schreiben benutzt. Hochladen bis 100 MB.
+- Fotoordner: `inventory_photos/` neben der Datenbank (im Add-on `/data/inventory_photos`, Teil der HA-Sicherung), Pfad über `settings.inventory_photo_dir`.
 
 ### L3: Ansehen und Suchen (0.6.x)
 

@@ -31,6 +31,8 @@ TODO_ENTITY_PATTERN = r"^(todo\.\w+)?$"
 COOKIDOO_LOCALE_PATTERN = r"^[a-z]{2}-[A-Z]{2}$"
 # Datei mit den Cookidoo-Tokens, neben der Datenbank (Teil der HA-Backups)
 COOKIDOO_TOKEN_FILE = "cookidoo_token.json"
+# Fotos des Kellerinventars, neben der Datenbank (Teil der HA-Backups)
+INVENTORY_PHOTO_DIR = "inventory_photos"
 # Basis-URL ohne Pfad, z. B. „http://homeassistant.local:8123“; leer = automatisch
 HOMEASSISTANT_URL_PATTERN = r"^(https?://[^/\s]+)?$"
 
@@ -115,6 +117,10 @@ class Settings(BaseModel):
     @property
     def cookidoo_token_path(self) -> Path:
         return self.database_path.with_name(COOKIDOO_TOKEN_FILE)
+
+    @property
+    def inventory_photo_dir(self) -> Path:
+        return self.database_path.with_name(INVENTORY_PHOTO_DIR)
 
     @property
     def standard_unit_grams(self) -> dict[str, float]:

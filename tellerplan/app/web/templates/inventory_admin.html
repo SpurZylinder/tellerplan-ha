@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+
+{% block title %}Kellerinventar sichern · Tellerplan{% endblock %}
+
+{% block content %}
+  <header>
+    <a class="back" href="{{ url('settings_page') }}">← Einstellungen</a>
+    <h1>Kellerinventar sichern</h1>
+    <p class="lede">Regale, Kisten und Gegenstände samt Fotos als ZIP sichern oder einspielen.</p>
+  </header>
+
+  {% if result %}
+    <section class="card">
+      <h2>Eingespielt</h2>
+      <ul class="list" role="status">
+        {% for label, counts in [("Regale", result.shelves), ("Kisten", result.boxes), ("Gegenstände", result.items)] %}
+          <li><span class="grow">{{ label }}</span><span class="meta">{{ counts.created }} neu · {{ counts.updated }} geändert · {{ counts.unchanged }} gleich</span></li>
+        {% endfor %}
+      </ul>
+    </section>
+  {% endif %}
+
+  <section class="card">
+    <h2>Exportieren</h2>
+    <p class="meta">ZIP mit <code>inventar.json</code> und allen Fotos. Damit lässt sich der Bestand auch wieder einspielen.</p>
+    <div class="form-actions"><a class="btn" href="{{ url('inventory_export') }}" download>ZIP herunterladen</a></div>
+  </section>
+
+  <form class="form card" method="post" action="{{ url('inventory_import') }}" enctype="multipart/form-data">
+    <h2>Einspielen</h2>
+    {% if problems %}
+      <div class="error" role="alert">
+        <p>Nicht eingespielt, es wurde nichts geändert:</p>
+        <ul>{% for problem in problems %}<li>{{ problem }}</li>{% endfor %}</ul>
+      </div>
+    {% endif %}
+    <label class="field">Datei
+      <input class="input" type="file" name="file" accept=".zip,.json,application/zip,application/json" required>
+    </label>
+    <p class="meta">Ein ZIP aus dem Export oder eine <code>inventar.json</code>. Einträge werden an ihrer ID erkannt und aktualisiert, nichts wird gelöscht; ein erneuter Import ändert nichts. Fotos, auf die die Datei zeigt, müssen im ZIP liegen oder schon in Tellerplan sein.</p>
+    <div class="form-actions"><button class="btn" type="submit">Einspielen</button></div>
+  </form>
+{% endblock %}
