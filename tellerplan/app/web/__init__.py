@@ -7,6 +7,7 @@ from web.pages import (
     foods,
     icons,
     imports,
+    inventory,
     inventory_admin,
     login,
     matching,
@@ -33,6 +34,7 @@ for page in (
     recipes,
     foods,
     imports,
+    inventory,
     inventory_admin,
     settings_page,
 ):

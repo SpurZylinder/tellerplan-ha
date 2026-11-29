@@ -34,7 +34,17 @@ ADMIN_ONLY = [
     ("post", "/bases/1/merge"),
 ]
 # Seiten, die jeder freigegebene Benutzer erreicht
-FOR_EVERYONE = ["/", "/plan", "/plan/shopping", "/recipes", "/foods", "/settings", "/matching"]
+FOR_EVERYONE = [
+    "/",
+    "/plan",
+    "/plan/shopping",
+    "/recipes",
+    "/foods",
+    "/settings",
+    "/matching",
+    "/keller",
+    "/keller/results?q=x",
+]
 
 
 @pytest.fixture(autouse=True)

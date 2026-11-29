@@ -83,14 +83,24 @@ Punkte 2, 5 und 7 sind mit Fabian am 2026-11-29 entschieden. Die übrigen sind V
 - Grenzen beim Lesen eines ZIP: höchstens 2000 Einträge und 200 MB entpackt, Fotos nur als JPEG mit gültigem Namen; Pfade aus dem Archiv werden nie zum Schreiben benutzt. Hochladen bis 100 MB.
 - Fotoordner: `inventory_photos/` neben der Datenbank (im Add-on `/data/inventory_photos`, Teil der HA-Sicherung), Pfad über `settings.inventory_photo_dir`.
 
-### L3: Ansehen und Suchen (0.6.x)
+### L3: Ansehen und Suchen (0.6.2)
 
-- [ ] Tab „Keller“ (siehe Entscheidung 2): Übersicht je Kiste mit Kürzel, Name, Standort, Anzahl der Objekte und Summe der Stückzahlen; Unterboxen eingerückt.
-- [ ] Suche oben, sofort beim Tippen (Vanilla JS über die geladene Liste, der Bestand ist klein): Name, Notiz, Kistenkürzel, Kistenname, Standort; Umlaute und Akzente egal; Treffer hervorgehoben; Weg bei Treffern in Unterboxen; Treffer auf eine Unterbox zeigt ihren Inhalt.
-- [ ] Regale: Übersicht nach Regal gruppiert (Kisten ohne Regal unter „Ohne Regal“), Regalansicht unter `/keller/regal/<id>` mit ihren Kisten und den Gegenständen direkt im Regal. Bei Treffern zeigt der Weg auch das Regal (Regal › Kiste › Unterbox › Objekt).
-- [ ] Filter-Chips je Kiste, Filter „Nur zu prüfen“.
-- [ ] Kistenansicht unter `/keller/kiste/<id>` und `/keller#<id>`. Markierungen: `wichtig` rot, `pruefen` dezent mit Fragezeichen.
-- [ ] Tests: Suche mit Umlauten (`kuhl`, `Kuehl`), Weg in Unterboxen, Kistenansicht, unbekannte Kiste (404).
+- [x] Tab „Keller“ (siehe Entscheidung 2): Übersicht je Kiste mit Kürzel, Name, Standort, Anzahl der Objekte und Summe der Stückzahlen; Unterboxen eingerückt.
+- [x] Suche oben, sofort beim Tippen (Vanilla JS über die geladene Liste, der Bestand ist klein): Name, Notiz, Kistenkürzel, Kistenname, Standort; Umlaute und Akzente egal; Treffer hervorgehoben; Weg bei Treffern in Unterboxen; Treffer auf eine Unterbox zeigt ihren Inhalt.
+- [x] Regale: Übersicht nach Regal gruppiert (Kisten ohne Regal unter „Ohne Regal“), Regalansicht unter `/keller/regal/<id>` mit ihren Kisten und den Gegenständen direkt im Regal. Bei Treffern zeigt der Weg auch das Regal (Regal › Kiste › Unterbox › Objekt).
+- [x] Filter-Chips je Kiste, Filter „Nur zu prüfen“.
+- [x] Kistenansicht unter `/keller/kiste/<id>` und `/keller#<id>`. Markierungen: `wichtig` rot, `pruefen` dezent mit Fragezeichen.
+- [x] Tests: Suche mit Umlauten (`kuhl`, `Kuehl`), Weg in Unterboxen, Kistenansicht, unbekannte Kiste (404).
+
+**Umgesetzt in 0.6.2 (2026-11-29):** `modules/inventory/views.py` (Baum, Weg, Zahlen je Kiste, Suche), `web/pages/inventory.py` mit `templates/inventory/`, `static/keller.js`, Filter `highlight` in `web/templating.py`, Tests in `tests/test_inventory_views.py`. Probelauf mit dem echten Bestand: Übersicht mit 11 Fotos in rund 130 ms, Suche unter 20 ms. Abweichungen und Ergänzungen zum Plan:
+
+- **Suche auf dem Server statt Vanilla JS** (Entscheidung 2026-11-29): HTMX tauscht beim Tippen nur die Treffer aus, wie bei der Lebensmittelsuche. So gibt es die Suche (Akzente, Weg, Hervorhebung) nur einmal, sie ist mit pytest testbar und geht auch ohne JavaScript. Für den kleinen Bestand schnell genug.
+- Neben Akzenten zählt auch die Umschrift nicht: „kuehl“ findet „Kühlakkus“. Durchsucht werden auch Kürzel, Name und Standort der Regale.
+- Trifft die Suche eine Kiste oder ein Regal, erscheinen deren Gegenstände; liegt ein Treffer in einer Unterbox, die selbst trifft, erscheint er nur in deren Inhalt.
+- Die Filter-Chips sind Links: Ein Chip wechselt den Filter und setzt die Suche zurück; mit Suchbegriff wird innerhalb des Filters gesucht.
+- Alte Etiketten (`…#k01`): `keller.js` leitet von der Übersicht zur Kistenansicht weiter.
+- Fotos: Vorschaubild in der Liste, groß in einem neuen Tab (`/keller/fotos/<name>`, nur gültige Dateinamen). Neues Farb-Token `--danger` für „wichtig“.
+- Befund beim Probelauf mit echten Daten, vor dem Release behoben: Ein Gegenstand mit Foto brach die Seite (`url()` mit Parameter `name`); Test ergänzt.
 
 ### L4: Pflegen (0.6.x)
 

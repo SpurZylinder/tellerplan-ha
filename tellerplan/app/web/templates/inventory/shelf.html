@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% from "inventory/_macros.html" import tree, box_card with context %}
+
+{% block title %}Regal {{ shelf.code }} {{ shelf.name }} · Keller · Tellerplan{% endblock %}
+
+{% block content %}
+  <header>
+    <a class="back" href="{{ url('inventory_page') }}">← Keller</a>
+    <h1>Regal <span class="box-code">{{ shelf.code }}</span> {{ shelf.name }}</h1>
+    <p class="lede"><span class="meta">{{ boxes|length }} Kiste{{ "n" if boxes|length != 1 }}{% if shelf.location %} · {{ shelf.location }}{% endif %}</span></p>
+  </header>
+
+  {% if items %}
+    <section class="card">
+      <h2>Direkt im Regal</h2>
+      {{ tree(items) }}
+    </section>
+  {% endif %}
+  {% for summary in boxes %}{{ box_card(summary) }}{% endfor %}
+  {% if not items and not boxes %}<p class="empty">Das Regal ist leer.</p>{% endif %}
+{% endblock %}

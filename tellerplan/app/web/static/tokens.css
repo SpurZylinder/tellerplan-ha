@@ -21,6 +21,8 @@
   --kcal:        #b5652a;  /* Kalorien, Hinweise */
   --kcal-soft:   #f6e8dc;
   --star:        #c99a1a;  /* Favorit */
+  --danger:      #b3261e;  /* Keller: wichtig */
+  --danger-soft: #f9e3e1;
 
   /* Schriften */
   --display: "Bricolage Grotesque", "Segoe UI", system-ui, sans-serif;
@@ -42,6 +44,8 @@
     --kcal:        #e2a06b;
     --kcal-soft:   #3a2a1d;
     --star:        #e6c04f;
+    --danger:      #f2958c;
+    --danger-soft: #3d1f1c;
   }
 }
 
@@ -58,4 +62,6 @@
   --kcal:        #e2a06b;
   --kcal-soft:   #3a2a1d;
   --star:        #e6c04f;
+  --danger:      #f2958c;
+  --danger-soft: #3d1f1c;
 }

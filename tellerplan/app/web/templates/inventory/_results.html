@@ -1,0 +1,42 @@
+{% from "inventory/_macros.html" import item_row, tree, box_card with context %}
+{% if empty %}
+  <p class="empty">Noch nichts im Keller. Ein Verwalter spielt den Bestand unter Einstellungen → „Kellerinventar sichern“ ein.</p>
+{% elif searching %}
+  {% if hits %}
+    <p class="meta" role="status">{{ hits|length }} Treffer</p>
+    <section class="card">
+      <ul class="tree">
+        {% for hit in hits %}
+          <li>
+            {% if hit.path|length > 1 %}
+              <div class="hit-path">
+                {% if hit.box %}<a href="{{ url('box_page', box_id=hit.box.id) }}">{% endif %}{% for part in hit.path[:-1] %}{{ part|highlight(q) }}{% if not loop.last %} › {% endif %}{% endfor %}{% if hit.box %}</a>{% endif %}
+              </div>
+            {% endif %}
+            {{ item_row(hit.node.item, q) }}
+            {% if hit.node.children %}{{ tree(hit.node.children, q) }}{% endif %}
+          </li>
+        {% endfor %}
+      </ul>
+    </section>
+  {% else %}
+    <p class="empty" role="status">Nichts gefunden.</p>
+  {% endif %}
+{% elif single %}
+  {{ box_card(single) }}
+{% else %}
+  {% for group in groups %}
+    {% if group.shelf or groups|length > 1 %}
+      <h2 class="group-head">
+        {% if group.shelf %}<a href="{{ url('shelf_page', shelf_id=group.shelf.id) }}">Regal <span class="box-code">{{ group.shelf.code }}</span> {{ group.shelf.name }}</a>{% else %}Ohne Regal{% endif %}
+      </h2>
+    {% endif %}
+    {% if group.items %}
+      <section class="card">
+        <h3>Direkt im Regal</h3>
+        {{ tree(group.items) }}
+      </section>
+    {% endif %}
+    {% for summary in group.boxes %}{{ box_card(summary) }}{% endfor %}
+  {% endfor %}
+{% endif %}

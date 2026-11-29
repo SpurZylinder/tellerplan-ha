@@ -19,6 +19,9 @@ from fastapi import Request
 from fastapi.templating import Jinja2Templates
 from jinja2 import pass_context
 from jinja2.runtime import Context
+from markupsafe import Markup, escape
+
+from modules.inventory.views import match_span
 
 TEMPLATES_DIR = Path(__file__).resolve().parent / "templates"
 STATIC_DIR = Path(__file__).resolve().parent / "static"
@@ -90,12 +93,30 @@ def format_day(value: date) -> str:
     return f"{WEEKDAYS[value.weekday()]} {value:%d.%m.}"
 
 
+def highlight(text: str | None, query: str | None) -> Markup:
+    """Text maskiert, die Fundstelle der Suche in `<mark>` (ohne Rücksicht auf Akzente)."""
+    if not text:
+        return Markup("")
+    span = match_span(text, query or "")
+    if span is None:
+        return escape(text)
+    start, end = span
+    return (
+        escape(text[:start])
+        + Markup("<mark>")
+        + escape(text[start:end])
+        + Markup("</mark>")
+        + escape(text[end:])
+    )
+
+
 templates = Jinja2Templates(directory=TEMPLATES_DIR)
 templates.env.globals["url"] = _url
 templates.env.filters["num"] = _format_number
 templates.env.filters["day"] = format_day
 templates.env.filters["amount"] = format_amount
 templates.env.filters["external_url"] = external_url
+templates.env.filters["highlight"] = highlight
 
 
 def render(request: Request, template: str, tab: str | None = None, **context: Any) -> Any:

@@ -215,7 +215,7 @@ Das Widget „Protein-Ranking Fürth“ wird die Rezeptauswahl der App, und sein
 
 **Seiten**
 
-Die Tab-Leiste hat drei Einträge: **Heute · Plan · Rezepte**. Einstellungen erreicht man über das Zahnrad oben rechts auf „Heute“, die Lebensmittel über die Einstellungen sowie beim Eintragen und beim Zuordnen von Zutaten. Festgelegt am 2026-10-25: Heute und Plan braucht man täglich, Rezepte beim Planen, Lebensmittel und Einstellungen nur gelegentlich.
+Die Tab-Leiste hat vier Einträge: **Heute · Plan · Rezepte · Keller** (Keller seit 0.6.2, entschieden 2026-11-29, siehe [[Version-0.7.0]]). Einstellungen erreicht man über das Zahnrad oben rechts auf „Heute“, die Lebensmittel über die Einstellungen sowie beim Eintragen und beim Zuordnen von Zutaten. Festgelegt am 2026-10-25: Heute und Plan braucht man täglich, Rezepte beim Planen, Lebensmittel und Einstellungen nur gelegentlich.
 
 | Seite | Inhalt |
 | --- | --- |

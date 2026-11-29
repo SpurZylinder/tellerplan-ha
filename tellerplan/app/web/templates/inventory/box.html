@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% from "inventory/_macros.html" import tree, box_stats with context %}
+
+{% block title %}{{ summary.box.code }} {{ summary.box.name }} · Keller · Tellerplan{% endblock %}
+
+{% block content %}
+  <header>
+    <a class="back" href="{{ url('inventory_page') }}">← Keller</a>
+    <h1><span class="box-code">{{ summary.box.code }}</span> {{ summary.box.name }}</h1>
+    <p class="lede">
+      {{ box_stats(summary) }}
+      {% if shelf %}<span class="meta"> · im Regal <a href="{{ url('shelf_page', shelf_id=shelf.id) }}">{{ shelf.code }} {{ shelf.name }}</a></span>{% endif %}
+    </p>
+  </header>
+
+  <section class="card">
+    {% if summary.tree %}{{ tree(summary.tree) }}{% else %}<p class="empty">Die Kiste ist leer.</p>{% endif %}
+  </section>
+{% endblock %}

@@ -1,0 +1,43 @@
+{# Ein Gegenstand: Foto, Name (rot bei „wichtig“, „?“ bei „prüfen“), Notiz, Link, Anzahl #}
+{% macro item_row(item, q="") %}
+  <div class="item-row{% if item.important %} important{% endif %}">
+    {% if item.photo %}
+      <a href="{{ url('inventory_photo', photo=item.photo) }}" target="_blank" rel="noopener">
+        <img class="thumb" src="{{ url('inventory_photo', photo=item.photo) }}" alt="Foto: {{ item.name }}" loading="lazy">
+      </a>
+    {% endif %}
+    <div class="grow">
+      <span class="item-name">{{ item.name|highlight(q) }}{% if item.important %} <span class="sr-only">(wichtig)</span>{% endif %}{% if item.needs_check %} <span class="check-mark" title="Bitte prüfen">?</span><span class="sr-only">(bitte prüfen)</span>{% endif %}</span>
+      {% if item.note %}<span class="meta">{{ item.note|highlight(q) }}</span>{% endif %}
+      {% if item.link %}<a class="meta" href="{{ item.link|external_url }}" target="_blank" rel="noopener">Link ↗</a>{% endif %}
+    </div>
+    {% if item.quantity > 1 %}<span class="qty">{{ item.quantity }}×</span>{% endif %}
+  </div>
+{% endmacro %}
+
+{# Gegenstände mit ihrem Inhalt, Unterboxen eingerückt #}
+{% macro tree(nodes, q="") %}
+  <ul class="tree">
+    {% for node in nodes %}
+      <li>
+        {{ item_row(node.item, q) }}
+        {% if node.children %}{{ tree(node.children, q) }}{% endif %}
+      </li>
+    {% endfor %}
+  </ul>
+{% endmacro %}
+
+{% macro box_stats(summary) %}
+  <span class="meta">{{ summary.item_count }} Objekt{{ "e" if summary.item_count != 1 }} · {{ summary.quantity }} Stück{% if summary.box.location %} · {{ summary.box.location }}{% endif %}</span>
+{% endmacro %}
+
+{# Eine Kiste als Karte, Kopf verlinkt zur Kistenansicht #}
+{% macro box_card(summary) %}
+  <section class="card" id="{{ summary.box.id }}">
+    <div class="box-head">
+      <h2><a href="{{ url('box_page', box_id=summary.box.id) }}"><span class="box-code">{{ summary.box.code }}</span> {{ summary.box.name }}</a></h2>
+      {{ box_stats(summary) }}
+    </div>
+    {% if summary.tree %}{{ tree(summary.tree) }}{% else %}<p class="empty">Leer.</p>{% endif %}
+  </section>
+{% endmacro %}

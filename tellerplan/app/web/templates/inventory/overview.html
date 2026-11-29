@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+
+{% block title %}Keller · Tellerplan{% endblock %}
+
+{% block head %}
+  <script src="{{ url('static', path='keller.js') }}" defer></script>
+{% endblock %}
+
+{% block content %}
+  <header class="page-head">
+    <h1>Keller</h1>
+  </header>
+
+  <form class="controls" method="get" action="{{ url('inventory_page') }}" role="search">
+    <input class="search input" type="search" name="q" value="{{ q }}"
+           placeholder="Suchen, z. B. Kühlakkus" autocomplete="off" aria-label="Im Keller suchen"
+           hx-get="{{ url('inventory_results') }}" hx-include="closest form"
+           hx-trigger="input changed delay:250ms, search" hx-target="#keller-results">
+    {% if box_filter %}<input type="hidden" name="box" value="{{ box_filter }}">{% endif %}
+    {% if check %}<input type="hidden" name="check" value="true">{% endif %}
+    {% if boxes %}
+      <nav class="chips" aria-label="Filter">
+        <a class="chip" href="{{ url('inventory_page') }}"{% if not box_filter and not check %} aria-current="true"{% endif %}>Alle</a>
+        {% for box in boxes %}
+          <a class="chip" href="{{ url('inventory_page') }}?box={{ box.id|urlencode }}{% if check %}&amp;check=true{% endif %}"{% if box_filter == box.id %} aria-current="true"{% endif %}>{{ box.code }}</a>
+        {% endfor %}
+        {% if check_count %}
+          <a class="chip" href="{{ url('inventory_page') }}?{% if not check %}check=true{% endif %}{% if box_filter %}&amp;box={{ box_filter|urlencode }}{% endif %}"{% if check %} aria-current="true"{% endif %}>? Zu prüfen · {{ check_count }}</a>
+        {% endif %}
+      </nav>
+    {% endif %}
+  </form>
+
+  <div id="keller-results" data-box-url="{{ url('box_page', box_id='__box__') }}">
+    {% include "inventory/_results.html" %}
+  </div>
+{% endblock %}
