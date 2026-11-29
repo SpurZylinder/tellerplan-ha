@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% from "inventory/_macros.html" import photo_dialog with context %}
 
 {% block title %}Keller · Tellerplan{% endblock %}
 
@@ -34,4 +35,5 @@
   <div id="keller-results" data-box-url="{{ url('box_page', box_id='__box__') }}">
     {% include "inventory/_results.html" %}
   </div>
+  {{ photo_dialog() }}
 {% endblock %}

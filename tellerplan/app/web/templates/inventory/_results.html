@@ -23,7 +23,7 @@
     <p class="empty" role="status">Nichts gefunden.</p>
   {% endif %}
 {% elif single %}
-  {{ box_card(single) }}
+  {{ box_card(single, open=True) }}
 {% else %}
   {% for group in groups %}
     {% if group.shelf or groups|length > 1 %}

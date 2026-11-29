@@ -169,6 +169,31 @@ def test_overview_page(client: TestClient) -> None:
     assert 'class="item-row important"' in page
 
 
+def test_boxes_are_collapsed_in_the_overview(client: TestClient) -> None:
+    # Wunsch vom Pi-Test 0.6.2: bei „Alle“ eingeklappt, eine gewählte Kiste aufgeklappt
+    overview_page = client.get("/keller").text
+    assert '<details class="card box-card" id="k04" data-box-card>' in overview_page
+
+    one_box = client.get("/keller", params={"box": "k04"}).text
+    assert '<details class="card box-card" id="k04" data-box-card open>' in one_box
+
+
+def test_photo_opens_in_an_overlay(client: TestClient) -> None:
+    # Befund vom Pi-Test 0.6.2: ein Foto als eigene Seite ließ sich in der App nicht schließen
+    with create_session_factory(client.app.state.engine)() as session:
+        item = session.get(StorageItem, "k01-akkus")
+        assert item is not None
+        item.photo = "k01-akkus.jpg"
+        session.commit()
+
+    for path in ("/keller", "/keller/kiste/k01", "/keller/regal/r01"):
+        page = client.get(path).text
+        assert "data-photo-dialog" in page and "keller.js" in page
+    page = client.get("/keller/kiste/k01").text
+    assert '<a href="/keller/fotos/k01-akkus.jpg" data-photo="Kühlakkus">' in page
+    assert 'target="_blank" rel="noopener">\n        <img' not in page
+
+
 def test_search_fragment_highlights(client: TestClient) -> None:
     fragment = client.get("/keller/results", params={"q": "kuhl"}).text
 

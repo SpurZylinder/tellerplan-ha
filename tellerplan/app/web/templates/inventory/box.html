@@ -1,7 +1,11 @@
 {% extends "base.html" %}
-{% from "inventory/_macros.html" import tree, box_stats with context %}
+{% from "inventory/_macros.html" import tree, box_stats, photo_dialog with context %}
 
 {% block title %}{{ summary.box.code }} {{ summary.box.name }} · Keller · Tellerplan{% endblock %}
+
+{% block head %}
+  <script src="{{ url('static', path='keller.js') }}" defer></script>
+{% endblock %}
 
 {% block content %}
   <header>
@@ -16,4 +20,5 @@
   <section class="card">
     {% if summary.tree %}{{ tree(summary.tree) }}{% else %}<p class="empty">Die Kiste ist leer.</p>{% endif %}
   </section>
+  {{ photo_dialog() }}
 {% endblock %}

@@ -1,7 +1,11 @@
 {% extends "base.html" %}
-{% from "inventory/_macros.html" import tree, box_card with context %}
+{% from "inventory/_macros.html" import tree, box_card, photo_dialog with context %}
 
 {% block title %}Regal {{ shelf.code }} {{ shelf.name }} · Keller · Tellerplan{% endblock %}
+
+{% block head %}
+  <script src="{{ url('static', path='keller.js') }}" defer></script>
+{% endblock %}
 
 {% block content %}
   <header>
@@ -18,4 +22,5 @@
   {% endif %}
   {% for summary in boxes %}{{ box_card(summary) }}{% endfor %}
   {% if not items and not boxes %}<p class="empty">Das Regal ist leer.</p>{% endif %}
+  {{ photo_dialog() }}
 {% endblock %}

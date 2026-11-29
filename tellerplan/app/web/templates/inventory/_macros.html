@@ -2,7 +2,8 @@
 {% macro item_row(item, q="") %}
   <div class="item-row{% if item.important %} important{% endif %}">
     {% if item.photo %}
-      <a href="{{ url('inventory_photo', photo=item.photo) }}" target="_blank" rel="noopener">
+      {# Mit JavaScript im Overlay (keller.js), ohne als eigene Seite #}
+      <a href="{{ url('inventory_photo', photo=item.photo) }}" data-photo="{{ item.name }}">
         <img class="thumb" src="{{ url('inventory_photo', photo=item.photo) }}" alt="Foto: {{ item.name }}" loading="lazy">
       </a>
     {% endif %}
@@ -31,13 +32,23 @@
   <span class="meta">{{ summary.item_count }} Objekt{{ "e" if summary.item_count != 1 }} · {{ summary.quantity }} Stück{% if summary.box.location %} · {{ summary.box.location }}{% endif %}</span>
 {% endmacro %}
 
-{# Eine Kiste als Karte, Kopf verlinkt zur Kistenansicht #}
-{% macro box_card(summary) %}
-  <section class="card" id="{{ summary.box.id }}">
-    <div class="box-head">
+{# Eine Kiste als aufklappbare Karte; der Name führt zur Kistenansicht.
+   `open`: aufgeklappt (eine einzelne Kiste); sonst eingeklappt, keller.js merkt sich,
+   welche aufgeklappt wurden. #}
+{% macro box_card(summary, open=False) %}
+  <details class="card box-card" id="{{ summary.box.id }}" data-box-card{% if open %} open{% endif %}>
+    <summary class="box-head">
       <h2><a href="{{ url('box_page', box_id=summary.box.id) }}"><span class="box-code">{{ summary.box.code }}</span> {{ summary.box.name }}</a></h2>
       {{ box_stats(summary) }}
-    </div>
+    </summary>
     {% if summary.tree %}{{ tree(summary.tree) }}{% else %}<p class="empty">Leer.</p>{% endif %}
-  </section>
+  </details>
+{% endmacro %}
+
+{# Overlay für Fotos; einmal je Seite #}
+{% macro photo_dialog() %}
+  <dialog class="photo-dialog" data-photo-dialog aria-label="Foto">
+    <form method="dialog"><button class="btn small" type="submit">✕ Schließen</button></form>
+    <img alt="">
+  </dialog>
 {% endmacro %}
