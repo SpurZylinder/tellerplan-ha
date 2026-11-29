@@ -1,6 +1,7 @@
 """Sicherung des Kellerinventars als ZIP: `inventar.json` und die Fotos unter `fotos/`.
 
-Dasselbe Archiv dient als Export (Backup) und als Import. Beim Lesen gelten Grenzen
+Dasselbe Archiv dient als Export (Backup) und als Import. `inventar.json` und `fotos/`
+dürfen ganz oben oder gemeinsam in einem Ordner liegen (gepackter Ordner). Beim Lesen gelten Grenzen
 gegen versehentlich gewählte oder präparierte Dateien: höchstens `MAX_ENTRIES` Einträge,
 entpackt höchstens `MAX_UNPACKED_BYTES`, Fotos nur als JPEG mit gültigem Namen. Andere
 Dateien im Archiv werden ignoriert, Pfade daraus nie zum Schreiben benutzt.
@@ -29,6 +30,7 @@ DOCUMENT_NAME = "inventar.json"
 MAX_ENTRIES = 2000
 MAX_UNPACKED_BYTES = 200 * 1024 * 1024
 JPEG_START = b"\xff\xd8\xff"
+MACOS_FOLDER = "__MACOSX/"
 
 
 @dataclass(frozen=True)
@@ -76,15 +78,15 @@ def read_archive(content: bytes) -> Archive:
     with archive:
         entries = archive.infolist()
         _check_limits(entries)
-        names = {entry.filename for entry in entries}
-        if DOCUMENT_NAME not in names:
-            raise InventoryFileError([f"Im Archiv fehlt „{DOCUMENT_NAME}“."])
-        document = parse_json(archive.read(DOCUMENT_NAME))
+        base = _base_folder([entry.filename for entry in entries])
+        document = parse_json(archive.read(base + DOCUMENT_NAME))
         photos: dict[str, bytes] = {}
         problems: list[str] = []
         for entry in entries:
-            match = PHOTO_PATTERN.match(entry.filename)
-            if match is None or entry.is_dir():
+            if not entry.filename.startswith(base) or entry.is_dir():
+                continue
+            match = PHOTO_PATTERN.match(entry.filename.removeprefix(base))
+            if match is None:
                 continue
             data = archive.read(entry)
             if not data.startswith(JPEG_START):
@@ -94,6 +96,29 @@ def read_archive(content: bytes) -> Archive:
     if problems:
         raise InventoryFileError(problems)
     return Archive(document=document, photos=photos)
+
+
+def _base_folder(names: list[str]) -> str:
+    """Ordner mit `inventar.json`: ganz oben („“) oder genau ein Ordner („data/“).
+
+    Wer unter Windows oder macOS einen Ordner packt, bekommt dessen Namen vor jedem
+    Eintrag; der Ordner `__MACOSX` von macOS enthält nur Zusatzdaten.
+    """
+    candidates = [
+        name
+        for name in names
+        if name.rsplit("/", 1)[-1] == DOCUMENT_NAME
+        and name.count("/") <= 1
+        and not name.startswith(MACOS_FOLDER)
+    ]
+    if not candidates:
+        raise InventoryFileError(
+            [f"Im Archiv fehlt „{DOCUMENT_NAME}“ (ganz oben oder in einem Ordner)."]
+        )
+    if len(candidates) > 1:
+        found = ", ".join(sorted(candidates))
+        raise InventoryFileError([f"Im Archiv liegt „{DOCUMENT_NAME}“ mehrfach: {found}."])
+    return candidates[0].removesuffix(DOCUMENT_NAME)
 
 
 def parse_json(content: bytes) -> object:

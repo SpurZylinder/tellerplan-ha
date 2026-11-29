@@ -54,7 +54,7 @@ Steht beim Start eine Migration an, sichert das Add-on die Datenbank vorher als 
 
 Für eine Sicherung in Home Assistant hält das Add-on kurz an (`backup: cold`), damit die Datenbank vollständig und stimmig gesichert wird. Tellerplan ist dann für ein paar Sekunden nicht erreichbar.
 
-**Kellerinventar sichern** (Verwalter): Einstellungen → „Kellerinventar sichern“ lädt Regale, Kisten und Gegenstände samt Fotos als ZIP herunter. Dasselbe ZIP (oder eine `inventar.json` aus dem bisherigen Claude-Artifact) lässt sich dort wieder einspielen. Einträge werden an ihrer ID erkannt und aktualisiert, nichts wird gelöscht; ist etwas an der Datei falsch, wird nichts geändert und die Seite nennt alle Fehler. Die Fotos liegen in `/data/inventory_photos` und sind Teil der Sicherung von Home Assistant. Die Ansicht im Tab „Keller“ folgt in einer späteren Version.
+**Kellerinventar sichern** (Verwalter): Einstellungen → „Kellerinventar sichern“ lädt Regale, Kisten und Gegenstände samt Fotos als ZIP herunter. Dasselbe ZIP (oder eine `inventar.json` aus dem bisherigen Claude-Artifact) lässt sich dort wieder einspielen; im ZIP dürfen `inventar.json` und `fotos/` ganz oben oder gemeinsam in einem Ordner liegen. Einträge werden an ihrer ID erkannt und aktualisiert, nichts wird gelöscht; ist etwas an der Datei falsch, wird nichts geändert und die Seite nennt alle Fehler. Die Fotos liegen in `/data/inventory_photos` und sind Teil der Sicherung von Home Assistant. Die Ansicht im Tab „Keller“ folgt in einer späteren Version.
 
 ## Cookidoo
 

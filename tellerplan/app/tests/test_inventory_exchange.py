@@ -286,6 +286,58 @@ def test_archive_rejects_fake_photos() -> None:
         read_archive(content)
 
 
+def _zip_in_folder(folder: str, extra: dict[str, bytes] | None = None) -> bytes:
+    """Wie ein gepackter Ordner: Jeder Eintrag beginnt mit dem Ordnernamen."""
+    buffer = io.BytesIO()
+    with zipfile.ZipFile(buffer, "w") as archive:
+        archive.writestr(f"{folder}/", "")
+        archive.writestr(f"{folder}/inventar.json", json.dumps(_document()))
+        archive.writestr(f"{folder}/fotos/k02-lampe.jpg", JPEG)
+        for name, data in (extra or {}).items():
+            archive.writestr(name, data)
+    return buffer.getvalue()
+
+
+def test_archive_of_a_packed_folder_is_read() -> None:
+    archive = read_archive(_zip_in_folder("data"))
+
+    assert archive.photos == LAMP_PHOTO
+    assert parse_document(archive.document).photo_names() == ["k02-lampe.jpg"]
+
+
+def test_macos_extras_are_ignored() -> None:
+    extras = {"__MACOSX/data/._inventar.json": b"x", "__MACOSX/data/fotos/._k02-lampe.jpg": b"x"}
+
+    assert read_archive(_zip_in_folder("data", extras)).photos == LAMP_PHOTO
+
+
+def test_photos_outside_the_folder_are_ignored() -> None:
+    archive = read_archive(_zip_in_folder("data", {"fotos/fremd.jpg": JPEG}))
+
+    assert archive.photos == LAMP_PHOTO
+
+
+@pytest.mark.parametrize(
+    ("extra", "message"),
+    [
+        ({"inventar.json": b"{}"}, "mehrfach"),
+        ({"anders/inventar.json": b"{}"}, "mehrfach"),
+    ],
+)
+def test_ambiguous_archives_are_rejected(extra: dict[str, bytes], message: str) -> None:
+    with pytest.raises(InventoryFileError, match=message):
+        read_archive(_zip_in_folder("data", extra))
+
+
+def test_document_nested_too_deep_is_not_found() -> None:
+    buffer = io.BytesIO()
+    with zipfile.ZipFile(buffer, "w") as archive:
+        archive.writestr("a/b/inventar.json", "{}")
+
+    with pytest.raises(InventoryFileError, match="ganz oben oder in einem Ordner"):
+        read_archive(buffer.getvalue())
+
+
 def test_archive_paths_are_never_used_for_writing() -> None:
     content = _zip(_document(), {"../fotos/k02-lampe.jpg": JPEG, "fotos/../../x.jpg": JPEG})
 

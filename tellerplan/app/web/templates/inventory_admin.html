@@ -37,7 +37,7 @@
     <label class="field">Datei
       <input class="input" type="file" name="file" accept=".zip,.json,application/zip,application/json" required>
     </label>
-    <p class="meta">Ein ZIP aus dem Export oder eine <code>inventar.json</code>. Einträge werden an ihrer ID erkannt und aktualisiert, nichts wird gelöscht; ein erneuter Import ändert nichts. Fotos, auf die die Datei zeigt, müssen im ZIP liegen oder schon in Tellerplan sein.</p>
+    <p class="meta">Ein ZIP aus dem Export oder eine <code>inventar.json</code>. Im ZIP dürfen <code>inventar.json</code> und <code>fotos/</code> ganz oben oder gemeinsam in einem Ordner liegen (z. B. den Ordner <code>data</code> gepackt). Einträge werden an ihrer ID erkannt und aktualisiert, nichts wird gelöscht; ein erneuter Import ändert nichts. Fotos, auf die die Datei zeigt, müssen im ZIP liegen oder schon in Tellerplan sein.</p>
     <div class="form-actions"><button class="btn" type="submit">Einspielen</button></div>
   </form>
 {% endblock %}
