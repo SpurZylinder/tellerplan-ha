@@ -127,3 +127,5 @@ Erst wenn alle Punkte erledigt sind: Doku und Release 0.7.0.
 ## Befunde
 
 Neue Befunde nach dem Release von 0.6.0 kommen hierher (Regel 1 in [[Versionsplan#Regel für Befunde]]).
+
+- [ ] **K28 Entzug der Admin-Rolle nicht auf dem Pi getestet** (aus 0.6.0 verschoben, Entscheidung 2026-11-29): Wird jemandem in Home Assistant die Admin-Rolle entzogen, soll die Einstellseite spätestens nach 30 Minuten zu sein (Punkt 8 im Pi-Test von [[Version-0.6.0]]). Durch Tests abgedeckt, live nicht geprüft. Risiko gering: wenige, bekannte Benutzer. Offenes Risiko; testen, wenn sich ein Rollenwechsel ohnehin ergibt. Vor dem Release 0.7.0 erneut entscheiden (Regel 3).

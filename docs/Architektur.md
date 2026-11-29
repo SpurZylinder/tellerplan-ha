@@ -39,6 +39,7 @@ Drei Zugänge, ein Add-on auf dem Home-Assistant-Pi, eine Datenbank; das Tagebuc
 │  │ foods │ │nutrition│ │ recipes │ │importers │ │ planner │ │ diary ★  │  │
 │  └───────┘ └─────────┘ └─────────┘ └──────────┘ └─────────┘ └──────────┘  │
 │  shopping: Einkaufsliste aus planner + recipes, an Bring (über web)       │
+│  users: Benutzer aus Home Assistant, Tagesziele je Benutzer (für diary)   │
 │  ┌──────────────────────────────────────────────────────────────────────┐ │
 │  │ SQLite · /data/app.db · SQLAlchemy + Alembic · in HA-Backups         │ │
 │  └──────────────────────────────────────────────────────────────────────┘ │
@@ -49,7 +50,7 @@ Die Oberfläche läuft auf zwei Wegen: über Ingress im Rahmen von Home Assistan
 
 ## Module und Verantwortlichkeiten
 
-Sieben Fachmodule (dazu `diary`, siehe Regel 7 in `CLAUDE.md`) mit klaren Grenzen; nur `nutrition` rechnet Nährwerte, alle anderen fragen es. Netzwerkaufrufe (Supervisor, Cookidoo) liegen außerhalb der Fachmodule und werden hereingereicht.
+Acht Fachmodule (Abhängigkeiten siehe Regel 7 in `CLAUDE.md`) mit klaren Grenzen; nur `nutrition` rechnet Nährwerte, alle anderen fragen es. Netzwerkaufrufe (Supervisor, Cookidoo) liegen außerhalb der Fachmodule und werden hereingereicht.
 
 | Modul | Verantwortung | Nutzt |
 | --- | --- | --- |
@@ -59,9 +60,10 @@ Sieben Fachmodule (dazu `diary`, siehe Regel 7 in `CLAUDE.md`) mit klaren Grenze
 | `importers` | Quelle → Rezeptentwurf (Titel, Portionen, Link, rohe Zutatenzeilen); keine Nährwerte | `recipes` |
 | `planner` | Wochenplan über 1–2 Wochen: Tag → Rezepte mit geplanten Portionen (Vorgabe: Standardportionen des Rezepts) | `recipes` |
 | `shopping` | Einkaufsliste aus dem Plan: Zutaten zusammenfassen, Vorratsartikel aussortieren, an Bring senden | `planner`, `recipes` |
-| `diary` | Tagebuch mit vier Mahlzeiten, Tageslimit als Halbkreis, Makro-Balken; Übernahme aus dem Plan mit gegessenen Portionen | `nutrition`, `recipes`, `planner` |
+| `diary` | Tagebuch mit vier Mahlzeiten, Tageslimit als Halbkreis, Makro-Balken; Übernahme aus dem Plan mit gegessenen Portionen; je Benutzer getrennt | `nutrition`, `recipes`, `planner`, `users` |
+| `users` | Bekannte Benutzer aus Home Assistant (`app_user`), eigene Tagesziele je Benutzer mit „gültig ab“ (`goal`) | – |
 
-Querschnitt: `settings` (zentrale Parameter aus `options.json`), `api` (JSON für UI und Kurzbefehle), `web` (Seiten und UI-Komponenten).
+Querschnitt: `settings` (zentrale Parameter aus `options.json`), `api` (JSON für UI und Kurzbefehle), `web` (Seiten und UI-Komponenten; `web/access.py` entscheidet, wer hereindarf und wer Verwalter ist), `security` (Zugriff je Port), `ha_users` (Benutzerliste von Home Assistant).
 
 ## Datenmodell
 
@@ -79,7 +81,8 @@ Nährwerte existieren nur an `food`, alles andere verweist darauf oder hält ein
 | `plan_entry` | Datum, recipe_id, Portionen | Ohne Mahlzeit; Portionen beim Einplanen wählbar, Vorgabe sind die Standardportionen des Rezepts (Migration 0007) |
 | `diary_entry` | Benutzer (HA-Benutzer-ID, seit Migration 0019; leer = von vor 0.5.12), Datum, Mahlzeit, food_id oder recipe_id, Menge + Einheit + Gramm bzw. gegessene Portionen, plan_entry_id, Bezeichnung und Nährwert-Snapshot (kcal, Eiweiß, Fett, KH; seit Migration 0017 auch Ballaststoffe, Zucker, Salz, leer = unbekannt), Vollständigkeit | Nur diese Einträge zählen für den Tag; jeder sieht nur seine eigenen |
 | `goal` | Benutzer (HA-Benutzer-ID), gültig ab, kcal, Eiweiß, Fett, KH (seit Migration 0020) | Eigene Tagesziele; für einen Tag gilt der letzte Eintrag bis dahin, ohne Eintrag die Vorgabe aus den Optionen |
-| `goal` *(geplant, 0.6.0 B4)* | Benutzer, gültig ab, kcal-Limit, Eiweiß-, Fett-, KH-Ziel | Historisiert, damit alte Tage gegen das damalige Ziel laufen. Bis dahin gelten die Ziele aus den Add-on-Optionen für alle Tage |
+| `app_user` | HA-Benutzer-ID, Name, zuerst und zuletzt gesehen (seit Migration 0018) | Wird bei jedem Besuch angelegt bzw. aktualisiert; Rolle und Freigabe stehen nicht hier, sie kommen immer aus Home Assistant |
+| `web_session` | Hash des Cookie-Werts, Refresh-Token, `client_id`, Benutzer-ID, Name, Admin-Recht, letzte Prüfung (Migration 0009, Benutzer seit 0018) | Sitzung der Vollbild-App; alle 30 Minuten gegen Home Assistant geprüft, auch die Rolle |
 | `weight` *(geplant, 0.9.0)* | Datum, kg, Quelle (manuell / Health) | Per Kurzbefehl aus Apple Health |
 | `import_job` *(nicht umgesetzt, Idee)* | Quelle, Eingabe (URL/ID), Status, Fehlertext | Nachvollziehbarer Massenimport; bisher nicht nötig, Importe laufen als Datei |
 
@@ -281,11 +284,26 @@ Festgelegt am 2026-10-25. Über Ingress läuft Tellerplan immer im Rahmen von Ho
 
 1. Ohne Sitzung leitet jede Seite auf Port 8099 zu `/auth/login`, von dort zur Anmeldeseite von Home Assistant (`homeassistant_url`, leer = gleicher Host, Port 8123). `client_id` ist die Adresse, unter der das iPhone Tellerplan aufruft, z. B. `http://homeassistant.local:8099/`.
 2. Home Assistant leitet mit einem Code zu `/auth/callback` zurück. Tellerplan prüft `state`, löst den Code serverseitig ein (im Add-on über `http://homeassistant:8123`) und erhält einen Refresh-Token.
-3. Tellerplan legt eine Sitzung an (`web_session`, Migration 0009): im Cookie ein Zufallswert, in der Datenbank nur sein Hash, dazu Refresh-Token und `client_id`.
-4. Alle 30 Minuten prüft Tellerplan mit dem Refresh-Token, ob der Zugang noch gilt. Hat Home Assistant ihn entzogen, endet die Sitzung; ist Home Assistant nicht erreichbar, gilt sie weiter.
+3. Tellerplan fragt mit dem Zugang `auth/current_user` ab (Benutzer-ID, Name, Admin) und legt eine Sitzung an (`web_session`, Migration 0009, Benutzer seit 0018): im Cookie ein Zufallswert, in der Datenbank nur sein Hash, dazu Refresh-Token, `client_id` und der Benutzer.
+4. Alle 30 Minuten prüft Tellerplan mit dem Refresh-Token, ob der Zugang noch gilt, und erneuert die Rolle. Hat Home Assistant ihn entzogen, endet die Sitzung; ist Home Assistant nicht erreichbar, gilt sie weiter.
 5. „Abmelden“ in den Einstellungen entzieht den Zugang auch in Home Assistant (`/auth/revoke`).
 
-Statische Dateien (CSS, JS, Manifest, Symbole) sind ohne Anmeldung abrufbar; die API unter `/api/…` verlangt weiter den Token. HTMX-Anfragen ohne Sitzung bekommen `HX-Redirect` zur Anmeldung. Eine Beschränkung auf bestimmte HA-Benutzer gibt es vorerst nicht (ein Benutzer).
+Statische Dateien (CSS, JS, Manifest, Symbole) sind ohne Anmeldung abrufbar; die API unter `/api/…` verlangt weiter den Token. HTMX-Anfragen ohne Sitzung bekommen `HX-Redirect` zur Anmeldung.
+
+## Benutzer, Rollen und Zugriff je Port
+
+Seit 0.5.11 bis 0.5.13 (Plan und Entscheidungen in [[Version-0.6.0]]). Home Assistant ist die einzige Anmeldung, Tellerplan hat keine eigenen Passwörter und keine eigene Rollenpflege.
+
+| | Ingress (Port 8000) | Vollbild-App (Port 8099, Seiten) | API (Port 8099, `/api/…`) |
+| --- | --- | --- | --- |
+| Wer kommt herein | Nur der Ingress-Proxy `172.30.32.2`; das Panel sehen nur Admins (`panel_admin` auf der Vorgabe) | Jeder freigegebene HA-Benutzer nach der Anmeldung über OAuth | Wer den `api_token` hat (`Authorization: Bearer …`) |
+| Wer ist es | Kopfzeilen `X-Remote-User-*` von Home Assistant | Aus der Sitzung (`auth/current_user` bei der Anmeldung) | Kein Benutzer; die API liest nur (Token je Benutzer mit 0.9.0) |
+| Schutz gegen Fälschung | Nur der Proxy erreicht den Port | `X-Remote-User-*` werden entfernt, bevor die App sie sieht | – |
+
+- **Freigabe:** `web/access.require_user` prüft jede Seite. Im Add-on muss das Konto in der Benutzerliste von Home Assistant stehen (`config/auth/list` über den Supervisor-Proxy, 60 s zwischengespeichert, bei Ausfall bis 1 h der letzte Stand), aktiv und kein Systemkonto sein. Ist `allowed_users` gesetzt, muss sein Benutzername darin stehen. Sonst erscheint „Kein Zugriff“. Lokal ohne Supervisor gilt ein lokaler Verwalter.
+- **Rollen:** Verwalter = Admin in Home Assistant (Gruppe `system-admin`), Benutzer = alle anderen. `require_admin` schützt die Verwalter-Seiten auf dem Server, die Oberfläche blendet sie zusätzlich aus. Wer was darf, steht in [[Version-0.6.0#Wer darf was (entschieden 2026-11-13)]].
+- **Je Benutzer:** Tagebuch (`diary_entry.user_id`, streng getrennt, auch für Verwalter) und Tagesziele (`goal`). Lebensmittel, Rezepte, Plan und Einkaufsliste sind gemeinsam.
+- **Schreibende Formulare** prüfen die Herkunft (`security.SameOriginMiddleware`, C-H).
 
 **Unterwegs:** Ohne Nabu Casa nur über ein VPN zum Heimnetz (Tailscale-Add-on oder Router-VPN); vorerst ausgeklammert. HTTP im Heimnetz entspricht dem bisherigen Zugang zu Home Assistant; HTTPS wird spätestens für die Barcode-Kamera (Stufe 5) nötig.
 
@@ -345,12 +363,14 @@ Konzept, nach Gewicht:
 - [x] **K24 Rezept fälschlich unvollständig** (gefunden 2026-11-13, behoben 0.5.15: Gewürz mit Standardprodukt zählte doppelt, „10/9 Zutaten“).
 - [x] **K25 Offene Zutat hervorheben** (Wunsch 2026-11-13, umgesetzt 0.5.15: Zeile farbig hinterlegt).
 - [x] **K26 Geplantes Rezept beim Eintragen austauschbar** (gefunden 2026-11-13, behoben 0.5.16: nur Mahlzeit und Portionen wählbar).
+- [x] **K27 App-Symbol in Firefox auf dem iPhone** (gefunden 2026-11-29, behoben 0.5.17: Symbole auch unter `/apple-touch-icon.png` und `/favicon.ico`; Test am iPhone offen).
+- [ ] **K28 Entzug der Admin-Rolle nicht live getestet** (gefunden 2026-11-29): offenes Risiko, nach 0.7.0 verschoben ([[Version-0.7.0#Befunde]]).
 - [x] **K23 Plan springt nach dem Bearbeiten zum Tag** (gefunden 2026-11-13, behoben 0.5.8: Plan bleibt an der Stelle).
 - [x] **K22 Gesperrte Knöpfe sehen aktiv aus** (gefunden 2026-11-13, behoben 0.5.6).
 - [x] **K21 Ergänzen in Bring traf den falschen gleichnamigen Eintrag** (gefunden 2026-11-13, behoben 0.5.6: `uid` wird vor dem Update nachgeschlagen).
 - [x] **K20 Produktname statt Grundzutat auf der Einkaufsliste** (gefunden 2026-11-13, behoben 0.5.4: Grundzutat als Name, Produkt in den Details).
 - [x] **K17 Einstellungen kommen nicht in Home Assistant an** – geschlossen 2026-11-13, kein Befund (falsch beobachtet beim Pi-Test von 0.5.1; die Einstellseite schreibt in den Reiter „Konfiguration“).
-- [ ] **K16 Jeder HA-Benutzer darf alles** (gefunden 2026-11-13): Die Vollbild-App prüft nur, ob jemand bei Home Assistant angemeldet ist, nicht wer und mit welcher Rolle. Jeder HA-Benutzer, auch ohne Admin-Rechte, kann so die Add-on-Optionen schreiben und den Cookidoo-Zugang verbinden oder trennen. Eingeplant in 0.6.0 ([[Version-0.6.0]], B2). Sofortmaßnahme in 0.5.10 (nur Admins), seit 0.5.11 Rollen: Verwalter-Seiten nur für Admins, alle anderen mit den Rechten eines Benutzers.
+- [x] **K16 Jeder HA-Benutzer darf alles** (gefunden 2026-11-13, behoben 0.5.11): Die Vollbild-App prüft nur, ob jemand bei Home Assistant angemeldet ist, nicht wer und mit welcher Rolle. Jeder HA-Benutzer, auch ohne Admin-Rechte, kann so die Add-on-Optionen schreiben und den Cookidoo-Zugang verbinden oder trennen. Eingeplant in 0.6.0 ([[Version-0.6.0]], B2). Sofortmaßnahme in 0.5.10 (nur Admins), seit 0.5.11 Rollen: Verwalter-Seiten nur für Admins, alle anderen mit den Rechten eines Benutzers.
 
 Code, nach Gewicht:
 
@@ -393,7 +413,7 @@ Vor der Umsetzung je Punkt die offenen Fragen klären.
 
 - [x] **Cookidoo-Kalender synchronisieren** (umgesetzt in 0.5.0, 2026-11-13): Knopf „⇄ Cookidoo“ im Plan mit Vorschau, Abgleich in beide Richtungen über die Cookidoo-ID, unbekannte Rezepte werden von ihrer Rezeptseite geladen. Anmeldung per OAuth, nur Tokens gespeichert (kein Passwort in den Optionen). Plan, Abgleichsregeln, Pi-Test und Sicherheitsprüfung in [[Cookidoo-Sync]], Datenströme in [[Cookidoo-API-Architektur]].
 - [x] **REWE-ID an eigenen Lebensmitteln** (umgesetzt in 0.4.14 als `food.rewe_id`, siehe „Offene Punkte“ oben): Lebensmittel, die nicht aus BLS stammen, bekommen auf ihrer Seite ein aufklappbares Feld für die REWE-Artikelnummer. Offene Fragen: Wofür wird sie genutzt (Link zur Produktseite, Abgleich in `tools/rewe_fetch.py`, Erkennen beim Import)? Eigenes Feld an `food` (Migration) oder bei `source = rewe` die vorhandene Quell-ID?
-- [ ] **Heute und Ziele je HA-Benutzer:** „Heute“ (Tagebuch) und Kalorienziele gelten je angemeldetem Home-Assistant-Benutzer; Plan, Rezepte und Lebensmittel bleiben für alle gleich. Ansätze: Über Ingress setzt Home Assistant die Kopfzeilen `X-Remote-User-Id` und `X-Remote-User-Name`, die Vollbild-App kennt den Benutzer aus der OAuth-Anmeldung. `diary_entry` bekommt eine Benutzer-ID (Migration, bestehende Einträge gehören dem bisherigen Benutzer). Die Ziele liegen bisher als Add-on-Optionen vor (Regel 6, K7); je Benutzer braucht es eine Tabelle `goal` mit Benutzer-ID, Regel 6 ist dafür anzupassen. Offene Frage: Wie wird ein Benutzer ohne Eintrag behandelt (Vorgabewerte aus den Optionen)?
+- [x] **Heute und Ziele je HA-Benutzer** (umgesetzt 0.5.11 bis 0.5.13, siehe „Benutzer, Rollen und Zugriff je Port“ und [[Version-0.6.0]]): „Heute“ (Tagebuch) und Kalorienziele gelten je angemeldetem Home-Assistant-Benutzer; Plan, Rezepte und Lebensmittel bleiben für alle gleich. Ansätze: Über Ingress setzt Home Assistant die Kopfzeilen `X-Remote-User-Id` und `X-Remote-User-Name`, die Vollbild-App kennt den Benutzer aus der OAuth-Anmeldung. `diary_entry` bekommt eine Benutzer-ID (Migration, bestehende Einträge gehören dem bisherigen Benutzer). Die Ziele liegen bisher als Add-on-Optionen vor (Regel 6, K7); je Benutzer braucht es eine Tabelle `goal` mit Benutzer-ID, Regel 6 ist dafür anzupassen. Offene Frage: Wie wird ein Benutzer ohne Eintrag behandelt (Vorgabewerte aus den Optionen)?
 
 ## Quellen
 

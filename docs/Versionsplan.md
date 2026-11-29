@@ -51,7 +51,7 @@ Ausgearbeitet in [[Version-0.6.0]] (2026-11-13): zuerst die Befunde, dann Benutz
 | Befund | Kurz | Bezug zu 0.6.0 |
 | --- | --- | --- |
 | K4 | HA-Sicherung kopiert die laufende SQLite-Datenbank | Datensicherheit; vor der Migration für Benutzer erledigen |
-| K6 | Planeintrag gilt nach der ersten gegessenen Portion als erledigt, keine Reste | Entschieden 2026-11-13: kein Befund, Komfort-Idee; zum Abschluss von 0.6.0 bewerten |
+| K6 | Planeintrag gilt nach der ersten gegessenen Portion als erledigt, keine Reste | Entschieden 2026-11-13: kein Befund, Komfort-Idee; 2026-11-29 nach „Nicht eingeplant“ verschoben |
 | K7 | Datenmodell-Doku weicht ab (`goal`, `weight`, `import_job`, `shopping` fehlt in der Übersicht) | `goal` wird jetzt gebaut; Rest der Doku nachziehen, `ingredient_alias` gibt es inzwischen |
 | K8 | Zwei Schreiber für die Optionen (HA und Einstellseite) | Entfällt weitgehend, wenn Ziele in die Datenbank wandern |
 | K9 | Zutat ohne Einheit zählt als Gramm | Prüfen, ob der Zeilenparser das inzwischen abdeckt; sonst beheben |
@@ -67,6 +67,8 @@ Ausgearbeitet in [[Version-0.6.0]] (2026-11-13): zuerst die Befunde, dann Benutz
 | C-I | Kleinigkeiten (0 Portionen, `ShoppingItem.optional`, `options.py` vs. `/settings`) | – |
 | C-H | Kein CSRF-Schutz für POST-Formulare | Mit mehreren Benutzern und Rollen wichtiger |
 | K16 | Vollbild-App: Jeder HA-Benutzer darf nach der Anmeldung alles, auch Optionen und Cookidoo-Zugang (neu, 2026-11-13) | Wird mit den Rollen behoben |
+| K27 | App-Symbol fehlt, wenn die Vollbild-App aus Firefox auf den Home-Bildschirm gelegt wird (neu, 2026-11-29) | Behoben 0.5.17, Test am iPhone offen |
+| K28 | Entzug der Admin-Rolle nicht auf dem Pi getestet (neu, 2026-11-29) | Blockiert 0.6.0 nicht, als Risiko nach 0.7.0 (Entscheidung 2026-11-29) |
 | – | Braucht die Einstellseite `hassio_api`? | Beim Umbau der Einstellseite klären |
 
 Fachlich in eine spätere Version gelegt (Entscheidung 2026-11-13, Regel 2): **K14** (Port 8099 nur HTTP) → 0.8.0, weil es erst mit Zugriff von außen ins Gewicht fällt und dort ohnehin gelöst werden muss.
@@ -164,4 +166,4 @@ Aus [[Architektur#Ausbaustufen und offene Punkte]], ohne Version bis zur nächst
 
 - Stufe 4, Rest: Freitext-Import; Kurzbefehl „Teilen“ aus der Cookidoo-App an die API (sinnvoll ab 0.8.0)
 - Cookidoo: Anmeldung über den Browser (wartet auf eine neue Version von `cookidoo-api`), Einkaufsliste an Cookidoo statt Bring
-- Ideen und Fragen: Kontrollseite vor dem Senden an Bring, Einkaufshistorie aus REWE-Bestellungen, Konfigset für Grundzutaten, Kochschritte von Cookidoo, Synonyme AT/CH, Zusätze im Zeilenparser, Zuordnen-Seite nach Nutzen sortieren
+- Ideen und Fragen: Planeinträge als gegessen markieren bzw. Reste über Portionen (Meal-Prep, früher K6, verschoben 2026-11-29), Kontrollseite vor dem Senden an Bring, Einkaufshistorie aus REWE-Bestellungen, Konfigset für Grundzutaten, Kochschritte von Cookidoo, Synonyme AT/CH, Zusätze im Zeilenparser, Zuordnen-Seite nach Nutzen sortieren

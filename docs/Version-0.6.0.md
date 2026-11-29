@@ -67,7 +67,7 @@ Beschreibung der Befunde in [[Architektur#Ausbaustufen und offene Punkte]]. Hier
 - [x] **C-H Kein CSRF-Schutz** (0.5.7): `security.SameOriginMiddleware` auf beiden Ports. Schreibende Anfragen (POST, PUT, PATCH, DELETE) der Oberfläche brauchen einen `Origin` (sonst `Referer`), dessen Host zu `Host` oder `X-Forwarded-Host` passt; sonst 403 mit Eintrag im Protokoll (Herkunft und erwarteter Host). Die API (`/api/`) ist ausgenommen (Token, keine Cookies); ohne `Origin` und `Referer` (kein Browser) wird nicht geprüft. Auf dem Pi zu bestätigen: Über Ingress setzt Home Assistant nach unserer Kenntnis `X-Forwarded-Host`.
 - [x] **`hassio_api` nötig?** (0.5.7): entfernt. Der Supervisor lässt `/addons/self/…` (u. a. `info`, `options`) für jedes Add-on zu; `hassio_api` öffnet nur die übrige Supervisor-API, die Tellerplan nicht nutzt. Auf dem Pi zu bestätigen; falls B1 (Benutzer prüfen) das Recht braucht, dort mit Begründung neu entscheiden.
 - [x] **C-M Lücke in `opentelemetry-api` 1.45.1** (neu 2026-11-13, behoben 0.5.14): Die Abhängigkeitsprüfung der CI (`pip-audit`) meldete nach dem Release 0.5.13 CVE-2026-126360; die gepinnte Version in `constraints.txt` ist jetzt 1.45.2. Das Paket kommt über FastAPI mit, Tellerplan nutzt es nicht selbst.
-- [ ] **K16 Jeder HA-Benutzer darf alles:** wird mit Teil B behoben (Rollen), steht hier nur zur Vollständigkeit.
+- [x] **K16 Jeder HA-Benutzer darf alles** (0.5.10/0.5.11): mit Teil B behoben, Sofortmaßnahme B2a und Rollen in B2b.
 
 **Pi-Test 0.5.7 (2026-11-13), bestanden:** Einstellungen speichern ohne `hassio_api` („Optionen an Home Assistant übergeben und bestätigt“, Wert im Reiter „Konfiguration“); Änderung in HA ohne Neustart bleibt beim Speichern in Tellerplan erhalten (K8); nach Neustart gelten die Werte aus HA; Bring sendet weiter (`homeassistant_api`); alle Formulare über Ingress gehen durch, keine Ablehnung durch den Herkunftsschutz (C-H). Statische Dateien kommen mit `?v=` und nach dem Neustart als `304 Not Modified` (K13). Offen: ein Formular in der Vollbild-App (Port 8099).
 
@@ -81,7 +81,7 @@ Beschreibung der Befunde in [[Architektur#Ausbaustufen und offene Punkte]]. Hier
 
 - [x] **K23 Plan springt nach dem Bearbeiten zum Tag** (0.5.8): Nach Verschieben, Löschen oder „Auf heute“ leitete die Seite auf `#day-…` weiter. Jetzt ohne Sprungziel; `plan.js` merkt sich beim Abschicken die Scrollposition (waagerecht und senkrecht, `sessionStorage`, 60 s) und stellt sie wieder her. Nach „+ Einplanen“ springt der Plan weiter zum neuen Tag.
 - [x] **Datum wählen verschiebt sofort** (Wunsch, 0.5.8): Das Datumsfeld eines Planeintrags zeigt seinen eigenen Tag; ein anderer im Kalender gewählter Tag verschiebt sofort, der Knopf „Verschieben“ ist ausgeblendet (ohne JavaScript bleibt er). Wer das Datum tippt, verschiebt erst beim Verlassen des Felds.
-- [ ] Test am iPhone: Verschieben über den Kalender, Ansicht bleibt an der Stelle (Spalten und Liste).
+- [x] Test am iPhone: Verschieben über den Kalender, Ansicht bleibt an der Stelle (Spalten und Liste).
 
 ## Teil B: Mehrere Benutzer
 
@@ -179,16 +179,7 @@ Umgesetzt in 0.5.11 (das Panel bleibt noch nur für Admins sichtbar):
 
 `panel_admin` bleibt auf der Vorgabe (`true`): Das Panel in Home Assistant ist nur für Admins; alle anderen Benutzer nutzen die Vollbild-App (`http://<IP>:8099/`), in der die Rollen gelten. Das ist auch die engere Lösung: Nicht-Admins brauchen keinen Zugang zur Oberfläche von Home Assistant.
 
-Ursprünglicher Plan für B2b:
-
-- [ ] Modul `users` (neu, unterhalb von `diary` in der Abhängigkeitsrichtung; Regel 7 um `users` ergänzen): Tabelle `app_user` (HA-Benutzer-ID, Name, zuletzt gesehen), `CurrentUser(id, name, is_admin)`.
-- [ ] `web/access.py` ermittelt den Benutzer je Anfrage: Ingress aus den Kopfzeilen, Vollbild-App aus der Sitzung (`web_session.user_id`, Migration). Die Rolle wird kurz zwischengespeichert, damit nicht jede Anfrage bei Home Assistant nachfragt.
-- [ ] `security.py` entfernt `X-Remote-User-*` auf Port 8099.
-- [ ] Option `allowed_users`, Seite „Kein Zugriff“.
-- [ ] Abhängigkeiten `require_admin` und `require_user` für die Routen nach der Tabelle oben. Die Oberfläche blendet aus, was nicht erlaubt ist.
-- [x] ~~`panel_admin: false` in `config.yaml`~~ – entfällt (2026-11-13).
-- [ ] Tests: jede Route mit Benutzer, Verwalter, nicht freigegebenem Benutzer und gefälschten Kopfzeilen auf Port 8099.
-- [ ] Schließt **K16**.
+Der ursprüngliche Plan für B2b (Modul `users`, `access.py`, Kopfzeilen auf Port 8099 entfernen, `allowed_users`, „Kein Zugriff“, `require_admin`/`require_user`, Tests) ist vollständig mit Teil 1 in 0.5.11 umgesetzt, siehe oben. Geprüft am Code 2026-11-29. Nur `panel_admin: false` entfällt. **K16 ist damit geschlossen.**
 
 #### B3: Tagebuch je Benutzer (0.5.12)
 
@@ -209,21 +200,29 @@ Ursprünglicher Plan für B2b:
 
 #### B5: API und Doku (0.5.x)
 
-- [ ] API auf Port 8099: bleibt in 0.6.0 beim einen `api_token` aus den Optionen. Sie liest heute nur (`GET /api/v1/recipes`, `/api/v1/health`) und kennt keine Benutzer. Ein Token je Benutzer wird erst nötig, wenn die API ins Tagebuch schreibt, also mit 0.9.0 (Apple Health); die Frage ist dorthin verschoben (2026-11-13).
+- [x] API auf Port 8099 (entschieden 2026-11-13, nichts zu bauen): bleibt in 0.6.0 beim einen `api_token` aus den Optionen. Sie liest heute nur (`GET /api/v1/recipes`, `/api/v1/health`) und kennt keine Benutzer. Ein Token je Benutzer wird erst nötig, wenn die API ins Tagebuch schreibt, also mit 0.9.0 (Apple Health); die Frage ist dorthin verschoben (2026-11-13).
 - [x] `DOCS.md`: Benutzer anlegen (ohne Admin, „Nur lokal“), `allowed_users`, Rollen, Vollbild-App für Nicht-Admins (erledigt in 0.5.11).
-- [ ] [[Architektur]]: Datenmodell, Zugriff je Port, Regel 6 und 7.
+- [x] [[Architektur]]: Datenmodell (`app_user`, `web_session`), Modul `users`, neuer Abschnitt „Benutzer, Rollen und Zugriff je Port“ (2026-11-29). Regel 6 und 7 standen schon in CLAUDE.md und Architektur (0.5.11/0.5.13).
 
 ### Test auf dem Pi
 
 1. [x] Nicht-Admin in HA anlegen (nur lokal). Er öffnet Tellerplan als Vollbild-App (0.5.11, Fabian). Über Ingress nicht nötig (Panel nur für Admins).
-2. [ ] Er trägt auf „Heute“ ein und setzt eigene Ziele. Der Admin sieht davon nichts auf seinem „Heute“.
-3. [ ] Er sieht weder Optionen noch Cookidoo-Verbinden noch Importe. Direkter Aufruf der Adressen ergibt „Kein Zugriff“.
-4. [ ] Plan, Rezepte, Einkaufsliste und Cookidoo-Abgleich funktionieren für ihn.
-5. [ ] Admin ordnet die bisherigen Einträge sich zu. Alte Tage zeigen die alten Werte.
-6. [ ] Beide planen dasselbe Rezept; einer trägt es ein. Beim anderen steht es auf „Heute“ weiter zum Eintragen bereit.
-7. [ ] Nicht freigegebener HA-Benutzer (wenn `allowed_users` gesetzt ist) bekommt „Kein Zugriff“.
-8. [ ] Admin-Rolle in HA entziehen: Nach spätestens 30 Minuten ist die Einstellseite zu.
-9. [ ] Sicherung über HA mit `backup: cold`, wiederherstellen, alles da (K4).
+2. [x] Er trägt auf „Heute“ ein und setzt eigene Ziele. Der Admin sieht davon nichts auf seinem „Heute“. Damit ist auch ein Formular in der Vollbild-App bestätigt (offen aus dem Pi-Test 0.5.7, C-H).
+3. [x] Er sieht weder Optionen noch Cookidoo-Verbinden noch Importe. Direkter Aufruf der Adressen ergibt „Kein Zugriff“.
+4. [x] Plan, Rezepte, Einkaufsliste und Cookidoo-Abgleich funktionieren für ihn.
+5. [x] Admin ordnet die bisherigen Einträge sich zu. Alte Tage zeigen die alten Werte.
+6. [x] Beide planen dasselbe Rezept; einer trägt es ein. Beim anderen steht es auf „Heute“ weiter zum Eintragen bereit.
+7. [x] Nicht freigegebener HA-Benutzer (wenn `allowed_users` gesetzt ist) bekommt „Kein Zugriff“.
+8. [ ] Admin-Rolle in HA entziehen: Nach spätestens 30 Minuten ist die Einstellseite zu. **Nicht getestet, blockiert 0.6.0 nicht** (Entscheidung 2026-11-29): Ein Live-Test mit Rollenwechsel ist aufwendig, das Risiko gering, weil nur wenige, bekannte Benutzer dazukommen. Die Logik ist durch Tests abgedeckt (`test_roles.py`, Zwischenspeicher und Prüfung der Sitzung). Als offenes Risiko **K28** in [[Version-0.7.0#Befunde]] geführt.
+9. [x] Sicherung über HA mit `backup: cold`, wiederherstellen, alles da (K4).
+
+Pi-Test bestanden am 2026-11-29 (Punkte 1–7 und 9). Offen vor dem Release nur noch K27 (unten).
+
+### K27: App-Symbol in Firefox auf dem iPhone (neu 2026-11-29)
+
+- [x] **Befund:** Legt man die Vollbild-App aus Safari auf den Home-Bildschirm, erscheint das Tellerplan-Symbol. Aus Firefox erscheint ein schwarzes Feld mit weißem „H“. Das ist der Ersatz von iOS ohne Symbol (erster Buchstabe von `homeassistant.local`). Ursache vermutlich: Firefox liest den Link `apple-touch-icon` der Seite nicht, sondern fragt nur die festen Adressen `/apple-touch-icon.png` und `/favicon.ico` ab, und die gab es nicht (404).
+- [x] **Behoben in 0.5.17:** `web/pages/icons.py` liefert `/apple-touch-icon.png`, `/apple-touch-icon-precomposed.png` und `/favicon.ico` ohne Anmeldung aus (wie `/static`). Das Manifest nennt zusätzlich das Symbol in 180 px, der Link in `base.html` hat `sizes="180x180"`. Tests: `tests/test_icons.py`.
+- [ ] Test am iPhone: Mit Firefox neu auf den Home-Bildschirm legen (vorher das alte Symbol löschen). Bleibt es beim „H“, unterstützt Firefox auf iOS eigene Symbole vermutlich nicht; dann mit Begründung schließen (Safari als Weg in `tellerplan/DOCS.md` nennen).
 
 Erst wenn alle Punkte erledigt sind: Doku und Release 0.6.0.
 
@@ -231,7 +230,7 @@ Erst wenn alle Punkte erledigt sind: Doku und Release 0.6.0.
 
 1. K4: `backup: cold`.
 2. C-G: `pytest-cov` ohne Mindestwert.
-3. K6: keine Erledigt-Logik über Portionen; als Komfort-Idee zum Abschluss von 0.6.0 neu bewerten.
+3. K6: keine Erledigt-Logik über Portionen; als Komfort-Idee zum Abschluss von 0.6.0 neu bewerten. Bewertet 2026-11-29: als Idee in den [[Versionsplan]] („Nicht eingeplant“).
 4. Rollen: Tabelle „Wer darf was“ wie oben.
 5. Tagebuch: streng getrennt, auch für Verwalter.
 6. Ziele: Ohne eigene Änderung gelten die Vorgabewerte aus den Optionen.
@@ -239,4 +238,4 @@ Erst wenn alle Punkte erledigt sind: Doku und Release 0.6.0.
 
 ## Zum Abschluss von 0.6.0 bewerten
 
-- Planeinträge als gegessen markieren bzw. Reste über Portionen (Meal-Prep), früher K6. Vor dem Release 0.6.0 entscheiden: umsetzen, als Idee in den [[Versionsplan]] („Nicht eingeplant“) oder verwerfen.
+- [x] Planeinträge als gegessen markieren bzw. Reste über Portionen (Meal-Prep), früher K6. Entschieden 2026-11-29: als Idee in den [[Versionsplan]] („Nicht eingeplant“), weil es im Alltag bisher nicht gefehlt hat.

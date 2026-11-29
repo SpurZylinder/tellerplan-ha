@@ -5,6 +5,7 @@ from fastapi import APIRouter, Depends
 from web.access import require_login, require_user
 from web.pages import (
     foods,
+    icons,
     imports,
     login,
     matching,
@@ -17,6 +18,8 @@ from web.pages import (
 
 router = APIRouter(include_in_schema=False)
 router.include_router(login.router)
+# App-Symbole unter festen Adressen, ohne Anmeldung (wie /static)
+router.include_router(icons.router)
 
 # Alle übrigen Seiten: auf dem Port der Vollbild-App nur mit Anmeldung über Home Assistant,
 # überall nur für freigegebene Benutzer; Verwalter-Seiten prüfen zusätzlich require_admin
