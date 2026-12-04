@@ -1,6 +1,6 @@
 """Regale, Kisten und Gegenstände pflegen, mit den Regeln des Kellerinventars.
 
-Regeln (aus `lager/docs/datenmodell.md`, ergänzt um Regale):
+Regeln (aus `docs/Kellerinventar.md`, ergänzt um Regale):
 
 - Ein Gegenstand liegt in genau einer Kiste oder direkt in einem Regal.
 - Eine Unterbox (Behälter) liegt am selben Ort wie die Gegenstände in ihr.

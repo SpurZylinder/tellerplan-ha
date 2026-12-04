@@ -2,7 +2,7 @@
 
 Plan vom 2026-11-29. Rahmen und Regel für Befunde: [[Versionsplan]]. Aufbau wie bei [[Version-0.6.0]]: Jeder Schritt ist für sich lauffähig, mit Tests, und darf als **0.6.x** erscheinen. 0.7.0 wird erst gesetzt, wenn der Test auf dem Pi vollständig abgeschlossen ist. Begonnen wird erst nach dem Release von 0.6.0.
 
-Grundlage ist das Starterpaket unter `lager/`: Anforderungen (`lager/docs/anforderungen.md`), Datenmodell (`lager/docs/datenmodell.md`), der bisherige Prototyp als Claude-Artifact (`lager/prototyp/kellerinventar-artifact.html`) und der Datenstand vom 2026-11-29 (8 Kisten, 153 Objekte, davon 43 in 7 Unterboxen, 11 Fotos). Die Architektur im Paket (`lager/docs/architektur.md`) entstand ohne das Tellerplan-Repo und ist nur „Plan B“. Es gilt der Aufbau von Tellerplan.
+Grundlage war das Starterpaket unter `lager/`: Anforderungen und Datenmodell (seit 2026-12-04 in [[Kellerinventar]]), der bisherige Prototyp als Claude-Artifact und der Datenstand vom 2026-11-29 (8 Kisten, 153 Objekte, davon 43 in 7 Unterboxen, 11 Fotos; liegt weiter privat unter `lager/data/`). Die Architektur im Paket entstand ohne das Tellerplan-Repo und war nur „Plan B“. Es gilt der Aufbau von Tellerplan.
 
 ## Ziel
 
@@ -56,7 +56,7 @@ Punkte 2, 5 und 7 sind mit Fabian am 2026-11-29 entschieden. Die übrigen sind V
 ### L1: Datenmodell (0.6.1)
 
 - [x] Migration 0021: `storage_shelf` (`id` Text, `code` eindeutig, `name`, `location`), `storage_box` (`id` Text, `code` eindeutig, `name`, `location`, `shelf_id` leer = keinem Regal zugeordnet) und `storage_item` (`id` Text, `name`, `quantity` ≥ 1, im Regal = Packungen, `box_id` oder `shelf_id` (genau eins), `parent_id` leer = direkt in Kiste bzw. Regal, `link`, `note`, `important`, `needs_check`, `photo`, `created_at`, `updated_at`). Entscheidungen 7 und 8.
-- [x] `modules/inventory/service.py` mit den Regeln aus `lager/docs/datenmodell.md`: Ein Behälter liegt in derselben Kiste. Es gibt keine Zyklen (ein Objekt liegt nicht in sich selbst oder einem eigenen Nachfahren). Wird eine Unterbox in eine andere Kiste verschoben, wandert ihr Inhalt mit. Eine Unterbox mit Inhalt und eine Kiste mit Inhalt lassen sich nicht löschen. `link` nur mit `https://`. Dazu die Regeln für Regale: Ein Gegenstand liegt in genau einer Kiste oder einem Regal. Eine Kiste lässt sich einem Regal zuordnen und wieder lösen. Ein Regal lässt sich nur löschen, wenn es leer ist.
+- [x] `modules/inventory/service.py` mit den Regeln aus dem Datenmodell ([[Kellerinventar#Datenmodell (Austauschformat)]]): Ein Behälter liegt in derselben Kiste. Es gibt keine Zyklen (ein Objekt liegt nicht in sich selbst oder einem eigenen Nachfahren). Wird eine Unterbox in eine andere Kiste verschoben, wandert ihr Inhalt mit. Eine Unterbox mit Inhalt und eine Kiste mit Inhalt lassen sich nicht löschen. `link` nur mit `https://`. Dazu die Regeln für Regale: Ein Gegenstand liegt in genau einer Kiste oder einem Regal. Eine Kiste lässt sich einem Regal zuordnen und wieder lösen. Ein Regal lässt sich nur löschen, wenn es leer ist.
 - [x] Tests: Verschachtelung, Zyklen, Verschieben mit Inhalt, Löschen nur leer, Anzahl ≥ 1, Kiste einem Regal zuordnen, Gegenstand direkt im Regal, Gegenstand weder in Kiste noch Regal wird abgelehnt.
 
 **Umgesetzt in 0.6.1 (2026-11-29):** `modules/inventory` (`models.py`, `service.py`), Migration 0021, `tests/test_inventory.py` (29 Tests). Ergänzungen zum Plan:
@@ -124,7 +124,7 @@ Punkte 2, 5 und 7 sind mit Fabian am 2026-11-29 entschieden. Die übrigen sind V
 Steht im Paket unter „Später“. Hier eingeplant, weil die gedruckten Etiketten heute auf das Claude-Artifact zeigen und nach dem Umzug neu gedruckt werden müssen.
 
 - [ ] Option für die feste Adresse der Etiketten (z. B. `inventory_public_url`). Die Ingress-Adresse taugt nicht, sie enthält ein wechselndes Token. Bis 0.8.0 (Zugriff von außen): lokale IP mit Port 8099 (Vollbild-App).
-- [ ] **Zuerst entscheiden: Wie wird gedruckt?** Noch offen (2026-11-29): normaler Drucker mit Etikettenbogen (z. B. A4 2×5 wie `drawLabel` im Prototyp) oder Thermodrucker mit selbstklebenden Etiketten von der Rolle. Davon hängen Format, Größe und Druckweg ab. Das Etikett deshalb unabhängig vom Drucker bauen (QR-Code, Kürzel, Name als ein Baustein), das Format aus den Optionen.
+- [ ] **Zuerst entscheiden: Wie wird gedruckt?** Noch offen (2026-11-29): normaler Drucker mit Etikettenbogen (z. B. A4 2×5 wie im Prototyp, siehe [[Kellerinventar#Etikett aus dem Prototyp]]) oder Thermodrucker mit selbstklebenden Etiketten von der Rolle. Davon hängen Format, Größe und Druckweg ab. Das Etikett deshalb unabhängig vom Drucker bauen (QR-Code, Kürzel, Name als ein Baustein), das Format aus den Optionen.
 - [ ] Druckseite im Browser für das gewählte Format, für einzelne Lagerorte und alle zusammen. Ein Thermodrucker braucht ggf. eine Seite je Etikett mit fester Größe. Ob er aus dem Browser druckt oder einen eigenen Weg braucht (Treiber, App), mit dem gewählten Gerät prüfen.
 - [ ] QR-Code ohne Frontend-Build: kleine Bibliothek als einzelne Datei unter `static/vendor` oder serverseitig erzeugt (zu prüfen).
 - [ ] Tests: Adresse im Etikett, Bogen bzw. Etiketten für alle Kisten und Regale.
@@ -133,7 +133,8 @@ Steht im Paket unter „Später“. Hier eingeplant, weil die gedruckten Etikett
 
 - [ ] [[Architektur]]: Modul `inventory`, Datenmodell, Regel 7, Tab-Leiste.
 - [ ] `DOCS.md`: Keller, Import, Etiketten, neue Optionen.
-- [ ] CLAUDE.md: Struktur und Regel 7. `lager/` aufräumen (Anforderungen nach `docs/`, Prototyp entfernen).
+- [ ] CLAUDE.md: Struktur und Regel 7.
+- [x] `lager/` aufgeräumt (2026-12-04): Anforderungen, Datenmodell und Etikett-Layout in [[Kellerinventar]], Konzeptbild fürs 3D-Regal nach `docs/assets/`, Prototyp, Paket-Architektur und Paket-`CLAUDE.md` entfernt. Nur `lager/data/` (privat, nicht im Git) bleibt.
 
 ## Test auf dem Pi
 

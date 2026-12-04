@@ -75,7 +75,7 @@ Fachlich in eine spätere Version gelegt (Entscheidung 2026-11-13, Regel 2): **K
 
 ## 0.7.0 – Kellerinventar
 
-Ausgearbeitet in [[Version-0.7.0]] (2026-11-29). Grundlage ist das Starterpaket unter `lager/` (Anforderungen, Datenmodell, Prototyp als Claude-Artifact, Datenstand vom 2026-11-29).
+Ausgearbeitet in [[Version-0.7.0]] (2026-11-29). Grundlage ist das Starterpaket unter `lager/` (Anforderungen und Datenmodell jetzt in [[Kellerinventar]], Prototyp als Claude-Artifact, Datenstand vom 2026-11-29).
 
 **Ziel:** Im Tellerplan gibt es einen Bereich „Keller“: Er zeigt, in welcher Kiste (und welcher Unterbox) ein Gegenstand liegt, findet ihn schnell über eine Suche und öffnet eine Kiste direkt über ihr QR-Etikett. Gegenstände lassen sich am Handy samt Foto erfassen. Der Bestand aus dem Prototyp wird einmal übernommen.
 
@@ -166,4 +166,4 @@ Aus [[Architektur#Ausbaustufen und offene Punkte]], ohne Version bis zur nächst
 
 - Stufe 4, Rest: Freitext-Import; Kurzbefehl „Teilen“ aus der Cookidoo-App an die API (sinnvoll ab 0.8.0)
 - Cookidoo: Anmeldung über den Browser (wartet auf eine neue Version von `cookidoo-api`), Einkaufsliste an Cookidoo statt Bring
-- Ideen und Fragen: Planeinträge als gegessen markieren bzw. Reste über Portionen (Meal-Prep, früher K6, verschoben 2026-11-29), Kontrollseite vor dem Senden an Bring, Einkaufshistorie aus REWE-Bestellungen, Konfigset für Grundzutaten, Kochschritte von Cookidoo, Synonyme AT/CH, Zusätze im Zeilenparser, Zuordnen-Seite nach Nutzen sortieren
+- Ideen und Fragen: Planeinträge als gegessen markieren bzw. Reste über Portionen (Meal-Prep, früher K6, verschoben 2026-11-29), Kontrollseite vor dem Senden an Bring, Einkaufshistorie aus REWE-Bestellungen, Konfigset für Grundzutaten, Kochschritte von Cookidoo, Synonyme AT/CH, Zusätze im Zeilenparser, Zuordnen-Seite nach Nutzen sortieren, 3D-Darstellung bzw. -Animation der Kellerregale (Konzeptbild in [[Kellerinventar#Konzept 3D-Regal]])
