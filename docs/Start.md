@@ -13,6 +13,7 @@ Einstieg in die Projektdoku. Dieser Ordner ist der sichtbare Teil des Obsidian-V
 - [[Versionsplan]] – nächste Versionen 0.7.0 bis 0.14.0 und die Regel für Befunde
 - [[Cookidoo-Sync]] – Abgleich mit dem Cookidoo-Kalender (0.5.0): Plan, Regeln, Tests, Sicherheitsprüfung
 - [[Cookidoo-API-Architektur]] – Aufbau und Datenströme der Bibliothek `cookidoo-api`
+- [[DetailedDesign/README|Detailed Design]] – eine Seite je Quelldatei: Zweck, Funktionen, Aufrufketten
 - [[Obsidian]] – wie dieser Vault eingerichtet ist
 - [[Sichtbarkeit]] – warum Repo und Image öffentlich sind und wie es privat ginge
 
