@@ -33,13 +33,13 @@ Nicht-funktional: mobil zuerst und mit einer Hand bedienbar, Hell und Dunkel; er
 
 ## Später
 
-- **QR-Etiketten** drucken (eingeplant als L5 in [[Version-0.7.0]]), siehe [[#Etikett aus dem Prototyp]].
+- **QR-Etiketten** drucken (eingeplant als 0.14.0, siehe [[Versionsplan]]), siehe [[#Etikett aus dem Prototyp]].
 - Eigene Etiketten für Unterboxen (z. B. K04-A), mehrere Fotos je Objekt.
 - Kategorien oder Tags (z. B. „Weihnachten“, „Werkzeug“) zusätzlich zur Kiste.
 - IKEA-Link: Produktbild automatisch übernehmen (nur serverseitig, mit Cache).
 - Ansicht „Zuletzt geändert“, Änderungsverlauf.
 - Home Assistant: Sensor „Anzahl Objekte“, Suche per Assist („Wo sind die Ausstecher?“).
-- **3D-Darstellung der Regale**, siehe [[#Konzept 3D-Regal]].
+- **3D-Darstellung der Regale** (eingeplant als 0.9.0), siehe [[#Konzept 3D-Regal]].
 
 ## Datenmodell (Austauschformat)
 
@@ -92,7 +92,7 @@ Datenstand im Export vom 2026-11-29: 8 Kisten (K01–K08), 153 Objekte, davon 43
 
 ## Etikett aus dem Prototyp
 
-Der Prototyp (Claude-Artifact, Funktion `drawLabel`) zeichnete die Etiketten so; Vorlage für L5 in [[Version-0.7.0]]:
+Der Prototyp (Claude-Artifact, Funktion `drawLabel`) zeichnete die Etiketten so; Vorlage für die QR-Etiketten in 0.14.0 ([[Versionsplan]]):
 
 - Querformat 2 : 1 (einzeln 1200 × 600 px), weißer Grund, gestrichelter grauer Rand zum Ausschneiden.
 - Links der QR-Code (Fehlerkorrektur M, ein Modul Ruhezone), so hoch wie das Etikett abzüglich Rand (7 % der Höhe).
@@ -103,6 +103,6 @@ Der Prototyp (Claude-Artifact, Funktion `drawLabel`) zeichnete die Etiketten so;
 
 ## Konzept 3D-Regal
 
-Skizze eines Kellerregals als Vorlage für eine spätere 3D-Darstellung bzw. -Animation der Regale (noch nicht eingeplant, siehe [[Versionsplan#Nicht eingeplant]]): Metallregal mit zwei Feldern nebeneinander, mehreren Böden je Feld und Kreuzstreben an den Seiten.
+Skizze eines Kellerregals als Vorlage für die 3D-Ansicht des Kellerabteils (eingeplant als 0.9.0, siehe [[Versionsplan#0.9.0 – 3D-Ansicht des Kellerabteils]]): Metallregal mit zwei Feldern nebeneinander, mehreren Böden je Feld und Kreuzstreben an den Seiten.
 
 ![[regal-3d-konzept.png]]

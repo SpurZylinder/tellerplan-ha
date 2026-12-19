@@ -8,7 +8,7 @@ Grundlage war das Starterpaket unter `lager/`: Anforderungen und Datenmodell (se
 
 - Im Tellerplan gibt es einen Bereich **„Keller“**. Er zeigt alle Kisten mit ihren Gegenständen, verschachtelt nach Unterboxen.
 - Eine **Suche** findet sofort beim Tippen, in welcher Kiste und welcher Unterbox etwas liegt. Groß- und Kleinschreibung sowie Umlaute spielen keine Rolle (`kuhl` findet „Kühlakkus“), der Weg wird angezeigt (Kiste › Unterbox › Objekt).
-- Ein **QR-Etikett** an der Kiste öffnet direkt deren Ansicht.
+- Jede Kiste hat eine **feste Adresse** (`/keller/kiste/<id>`). ~~Ein QR-Etikett an der Kiste öffnet direkt deren Ansicht.~~ Die QR-Etiketten kommen erst mit 0.14.0 (Entscheidung 2026-12-19).
 - Gegenstände und Kisten lassen sich **am Handy pflegen**, auch mit Foto.
 - Der Bestand aus dem Prototyp wird **einmal übernommen**. Ein Export dient als Sicherung.
 
@@ -40,16 +40,16 @@ Punkte 2, 5 und 7 sind mit Fabian am 2026-11-29 entschieden. Die übrigen sind V
 | Keller ansehen und suchen | ✅ | ✅ |
 | Objekte anlegen, bearbeiten, verschieben, Foto | ✅ | ✅ |
 | Objekte und Kisten löschen, Kisten anlegen | ❌ | ✅ |
-| Import, Export, QR-Etiketten drucken | ❌ | ✅ |
+| Import, Export, QR-Etiketten drucken (ab 0.14.0) | ❌ | ✅ |
 
 6. **Privater Datenbestand:** Das Repo ist öffentlich ([[Sichtbarkeit]]). `lager/data/` (Export und Fotos) steht in `.gitignore` und kommt nie ins Repo. Der Import liest die Datei aus einem angegebenen Pfad oder über ein Hochladeformular. Die Doku und der Prototyp aus `lager/` wandern nach der Übernahme nach `docs/` bzw. werden entfernt.
 7. **Regale (entschieden 2026-11-29):** Außer den Kisten gibt es im Keller Regale.
    - **Ein Regal hat mehrere Kisten.** Eine Kiste wird einem Regal zugeordnet, später und nicht zwingend: Die bestehenden Kisten aus dem Import haben zunächst kein Regal. Eigene Tabelle `storage_shelf` (`id` Text, stabil, `code`, `name`, `location`). Dazu kommt `storage_box.shelf_id`, leer bedeutet „keinem Regal zugeordnet“.
    - Gegenstände können **direkt im Regal** stehen, ohne Kiste, vor allem Lebensmittel als Vorrat. Ein Gegenstand liegt also entweder in einer Kiste oder direkt in einem Regal, genau eins von beiden.
-   - Regale bekommen ebenfalls ein QR-Etikett. Die Regalansicht zeigt ihre Kisten und die Gegenstände, die direkt darin stehen.
+   - Regale bekommen ebenfalls ein QR-Etikett (mit 0.14.0). Die Regalansicht zeigt ihre Kisten und die Gegenstände, die direkt darin stehen.
    - Wird eine Kiste einem anderen Regal zugeordnet, wandert ihr Inhalt mit, denn er hängt an der Kiste. Ein Regal lässt sich nur löschen, wenn es keine Kisten und keine Gegenstände mehr hat.
 8. **Vorrat (entschieden 2026-11-29):** Der Bestand im Regal zählt immer **Packungen** (die vorhandene Spalte `quantity`). Gramm werden nicht erfasst, ein MHD auch nicht, das wäre zu viel Pflegeaufwand.
-9. **Anbindung an Lebensmittel, Einkaufsliste und Bring (entschieden 2026-11-29):** nicht in 0.7.0, sondern in der letzten geplanten Version (0.12.0, siehe [[Versionsplan]]). 0.7.0 legt dafür nichts im Datenmodell an. Vorgesehene Richtung: `foods` ← `inventory` ← `shopping`. Die Einkaufsliste liest dann den Vorrat, `inventory` kennt die Einkaufsliste nicht.
+9. **Anbindung an Lebensmittel, Einkaufsliste und Bring (entschieden 2026-11-29):** nicht in 0.7.0, sondern mit dem Barcode-Import (0.13.0, siehe [[Versionsplan]]). 0.7.0 legt dafür nichts im Datenmodell an. Vorgesehene Richtung: `foods` ← `inventory` ← `shopping`. Die Einkaufsliste liest dann den Vorrat, `inventory` kennt die Einkaufsliste nicht.
 
 ## Schritte
 
@@ -119,20 +119,14 @@ Punkte 2, 5 und 7 sind mit Fabian am 2026-11-29 entschieden. Die übrigen sind V
 - **Vorrat:** − und + direkt an Gegenständen im Regal; bei 1 ist „−“ gesperrt (leer heißt löschen). „✓ geprüft“ an jedem markierten Gegenstand, auch in der Liste „zu prüfen“.
 - Nach dem Speichern geht es dorthin zurück, wo man herkam (Übersicht, „zu prüfen“, Kiste, Regal).
 
-### L5: QR-Etiketten (0.6.x)
+### ~~L5: QR-Etiketten~~ → 0.14.0
 
-Steht im Paket unter „Später“. Hier eingeplant, weil die gedruckten Etiketten heute auf das Claude-Artifact zeigen und nach dem Umzug neu gedruckt werden müssen.
-
-- [ ] Option für die feste Adresse der Etiketten (z. B. `inventory_public_url`). Die Ingress-Adresse taugt nicht, sie enthält ein wechselndes Token. Bis 0.8.0 (Zugriff von außen): lokale IP mit Port 8099 (Vollbild-App).
-- [ ] **Zuerst entscheiden: Wie wird gedruckt?** Noch offen (2026-11-29): normaler Drucker mit Etikettenbogen (z. B. A4 2×5 wie im Prototyp, siehe [[Kellerinventar#Etikett aus dem Prototyp]]) oder Thermodrucker mit selbstklebenden Etiketten von der Rolle. Davon hängen Format, Größe und Druckweg ab. Das Etikett deshalb unabhängig vom Drucker bauen (QR-Code, Kürzel, Name als ein Baustein), das Format aus den Optionen.
-- [ ] Druckseite im Browser für das gewählte Format, für einzelne Lagerorte und alle zusammen. Ein Thermodrucker braucht ggf. eine Seite je Etikett mit fester Größe. Ob er aus dem Browser druckt oder einen eigenen Weg braucht (Treiber, App), mit dem gewählten Gerät prüfen.
-- [ ] QR-Code ohne Frontend-Build: kleine Bibliothek als einzelne Datei unter `static/vendor` oder serverseitig erzeugt (zu prüfen).
-- [ ] Tests: Adresse im Etikett, Bogen bzw. Etiketten für alle Kisten und Regale.
+Aus 0.7.0 herausgenommen (Entscheidung 2026-12-19): Die QR-Etiketten kommen als eigene Version **0.14.0** nach dem Zugriff von außen (0.10.0), damit sie gleich die Adresse bekommen, die auch unterwegs funktioniert, und nur einmal gedruckt werden. Die Schritte stehen jetzt in [[Versionsplan#0.14.0 – QR-Etiketten für Kisten und Regale]]. Bis dahin öffnet man Kisten über Übersicht und Suche; die alten Etiketten zeigen weiter auf das Claude-Artifact.
 
 ### L6: Doku (0.6.x)
 
 - [ ] [[Architektur]]: Modul `inventory`, Datenmodell, Regel 7, Tab-Leiste.
-- [ ] `DOCS.md`: Keller, Import, Etiketten, neue Optionen.
+- [ ] `DOCS.md`: Keller, Import, neue Optionen (Etiketten erst mit 0.14.0).
 - [ ] CLAUDE.md: Struktur und Regel 7.
 - [x] `lager/` aufgeräumt (2026-12-04): Anforderungen, Datenmodell und Etikett-Layout in [[Kellerinventar]], Konzeptbild fürs 3D-Regal nach `docs/assets/`, Prototyp, Paket-Architektur und Paket-`CLAUDE.md` entfernt. Nur `lager/data/` (privat, nicht im Git) bleibt.
 
@@ -144,7 +138,7 @@ Steht im Paket unter „Später“. Hier eingeplant, weil die gedruckten Etikett
 4. [ ] Unterbox in eine andere Kiste verschieben, der Inhalt geht mit.
 4a. [ ] Regal anlegen, Kisten zuordnen, Lebensmittel direkt ins Regal stellen und die Packungen ändern. Die Regalansicht zeigt beides.
 5. [ ] Nicht-Admin: kann suchen und Objekte pflegen, aber nichts löschen und nicht importieren.
-6. [ ] Etikett drucken, mit dem iPhone scannen, die Kiste öffnet sich (im Heimnetz).
+6. ~~Etikett drucken, mit dem iPhone scannen, die Kiste öffnet sich (im Heimnetz).~~ Mit den QR-Etiketten nach 0.14.0 verschoben (2026-12-19).
 7. [ ] Sicherung über HA, wiederherstellen: Datenbank und Fotos sind da.
 8. [ ] Export als ZIP herunterladen und auf dem Rechner prüfen.
 
@@ -154,11 +148,11 @@ Erst wenn alle Punkte erledigt sind: Doku und Release 0.7.0.
 
 - ~~Vierter Tab oder Zahnrad?~~ Vierter Tab (2026-11-29).
 - ~~Rollen?~~ Wie in Entscheidung 5 (2026-11-29).
-- ~~Adresse der Etiketten?~~ Bis 0.8.0 lokale IP mit Port 8099 (2026-11-29).
-- Drucker: normaler Drucker mit Etikettenbogen oder Thermodrucker mit selbstklebenden Etiketten (L5)? Welches Gerät, welche Etikettengröße? Wird später entschieden (2026-11-29), spätestens vor Schritt L5. Neu drucken erst mit 0.8.0, damit die Etiketten auch unterwegs funktionieren?
-- ~~Regale und Lebensmittel~~: Anbindung in 0.12.0, Bestand in Packungen, kein MHD (Entscheidungen 7–9, 2026-11-29).
+- ~~Adresse der Etiketten?~~ Bis 0.8.0 lokale IP mit Port 8099 (2026-11-29). Überholt: Die Etiketten kommen erst mit 0.14.0, nach dem Zugriff von außen (0.10.0), und bekommen gleich die Adresse von dort (2026-12-19).
+- ~~Drucker~~ und ~~Neu drucken erst mit dem Zugriff von außen?~~ Ja: Die QR-Etiketten wandern nach 0.14.0, die Druckerfrage mit ihnen (2026-12-19).
+- ~~Regale und Lebensmittel~~: Anbindung in 0.13.0, Bestand in Packungen, kein MHD (Entscheidungen 7–9, 2026-11-29).
 - Pflege bis zum Go-live weiter im Claude-Artifact? Annahme: ja, danach frischer Export und Import.
-- Eigene Etiketten für Unterboxen (z. B. K04-A) und mehrere Fotos je Objekt: Idee für später („Nicht eingeplant“ im [[Versionsplan]])?
+- Eigene Etiketten für Unterboxen (z. B. K04-A): offene Frage in 0.14.0. Mehrere Fotos je Objekt: Idee für später („Nicht eingeplant“ im [[Versionsplan]])?
 
 ## Befunde
 

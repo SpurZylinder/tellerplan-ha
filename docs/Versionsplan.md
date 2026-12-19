@@ -4,15 +4,19 @@ Festgelegt am 2026-11-13 nach Release 0.5.0 (Abgleich mit Cookidoo, siehe [[Cook
 
 Geändert am 2026-11-29: Das Kellerinventar ist als neue **0.7.0** eingeschoben. Alle späteren Versionen rücken um eine Nummer nach (Zugriff von außen ist jetzt 0.8.0 … Barcode 0.12.0). Verweise in früheren Entscheidungen (z. B. K14) sind auf die neuen Nummern umgestellt.
 
+Geändert am 2026-12-19 (Umpriorisierung durch Fabian): Der Import von Chefkoch und Einfach Backen rückt auf **0.8.0** vor, die 3D-Ansicht des Kellers kommt neu als **0.9.0** dazu (bisher „Nicht eingeplant“). Zugriff von außen, Apple Health, REWE-Warenkorb und Barcode rücken dadurch auf 0.10.0 bis 0.13.0. Die QR-Etiketten (bisher Schritt L5 in 0.7.0) werden aus 0.7.0 herausgenommen und kommen als **0.14.0** nach dem Zugriff von außen, damit die Etiketten nur einmal gedruckt werden müssen. Verweise in früheren Entscheidungen sind auf die neuen Nummern umgestellt.
+
 | Version | Ziel | Hängt ab von |
 | --- | --- | --- |
 | 0.6.0 ✓ | Mehrere Benutzer: Tagebuch und Ziele je HA-Benutzer, dazu alle offenen Befunde (veröffentlicht 2026-11-29) | – |
-| 0.7.0 | Kellerinventar: Kisten und Gegenstände finden, per QR-Etikett öffnen | – (fachlich); Rollen aus 0.6.0 |
-| 0.8.0 | Zugriff von außerhalb des Heimnetzes | 0.6.0 (Benutzer) |
-| 0.9.0 | Verbindung zu Apple Health | 0.6.0 (je Benutzer), 0.8.0 (unterwegs) |
-| 0.10.0 | REWE-Warenkorb automatisch füllen | – (fachlich), Machbarkeit offen |
-| 0.11.0 | Rezepte von Chefkoch und Einfach Backen importieren | – |
-| 0.12.0 | Lebensmittel per Barcode importieren (Open Food Facts), Vorrat im Regal an die Einkaufsliste anbinden | HTTPS für die Kamera (Ingress, ggf. 0.8.0) |
+| 0.7.0 | Kellerinventar: Kisten und Gegenstände finden und am Handy pflegen | – (fachlich); Rollen aus 0.6.0 |
+| 0.8.0 | Rezepte von Chefkoch und Einfach Backen importieren | – |
+| 0.9.0 | 3D-Ansicht des Kellerabteils (Regale mit ihren Kisten) | 0.7.0 (Regale und Kisten) |
+| 0.10.0 | Zugriff von außerhalb des Heimnetzes | 0.6.0 (Benutzer) |
+| 0.11.0 | Verbindung zu Apple Health | 0.6.0 (je Benutzer), 0.10.0 (unterwegs) |
+| 0.12.0 | REWE-Warenkorb automatisch füllen | – (fachlich), Machbarkeit offen |
+| 0.13.0 | Lebensmittel per Barcode importieren (Open Food Facts), Vorrat im Regal an die Einkaufsliste anbinden | HTTPS für die Kamera (Ingress, ggf. 0.10.0) |
+| 0.14.0 | QR-Etiketten für Kisten und Regale drucken und scannen | 0.7.0 (Keller), 0.10.0 (feste Adresse auch unterwegs) |
 
 ## Regel für Befunde
 
@@ -71,27 +75,58 @@ Befunde sind Fehler, Lücken und Risiken aus Reviews, Tests auf dem Pi und dem A
 | K28 | Entzug der Admin-Rolle nicht auf dem Pi getestet (neu, 2026-11-29) | Blockiert 0.6.0 nicht, als Risiko nach 0.7.0 (Entscheidung 2026-11-29) |
 | – | Braucht die Einstellseite `hassio_api`? | Beim Umbau der Einstellseite klären |
 
-Fachlich in eine spätere Version gelegt (Entscheidung 2026-11-13, Regel 2): **K14** (Port 8099 nur HTTP) → 0.8.0, weil es erst mit Zugriff von außen ins Gewicht fällt und dort ohnehin gelöst werden muss.
+Fachlich in eine spätere Version gelegt (Entscheidung 2026-11-13, Regel 2): **K14** (Port 8099 nur HTTP) → 0.10.0, weil es erst mit Zugriff von außen ins Gewicht fällt und dort ohnehin gelöst werden muss.
 
 ## 0.7.0 – Kellerinventar
 
 Ausgearbeitet in [[Version-0.7.0]] (2026-11-29). Grundlage ist das Starterpaket unter `lager/` (Anforderungen und Datenmodell jetzt in [[Kellerinventar]], Prototyp als Claude-Artifact, Datenstand vom 2026-11-29).
 
-**Ziel:** Im Tellerplan gibt es einen Bereich „Keller“: Er zeigt, in welcher Kiste (und welcher Unterbox) ein Gegenstand liegt, findet ihn schnell über eine Suche und öffnet eine Kiste direkt über ihr QR-Etikett. Gegenstände lassen sich am Handy samt Foto erfassen. Der Bestand aus dem Prototyp wird einmal übernommen.
+**Ziel:** Im Tellerplan gibt es einen Bereich „Keller“: Er zeigt, in welcher Kiste (und welcher Unterbox) ein Gegenstand liegt, findet ihn schnell über eine Suche und zeigt jede Kiste unter einer festen Adresse. Gegenstände lassen sich am Handy samt Foto erfassen. Der Bestand aus dem Prototyp wird einmal übernommen. Die QR-Etiketten sind nicht mehr Teil von 0.7.0, sie kommen mit 0.14.0 (Entscheidung 2026-12-19).
 
 **Rahmen:**
 
 - Eigenes Modul `modules/inventory` mit eigenen Tabellen in derselben Datenbank (Regel 7). Als vierter Tab „Keller“ (entschieden 2026-11-29).
 - Kisten-IDs (`k01` …) sind stabil, weil sie auf gedruckten Etiketten stehen.
 - Fotos als Dateien unter `/data` (von der HA-Sicherung erfasst), nicht in der Datenbank.
-- Regale (entschieden 2026-11-29): Ein Regal hat mehrere Kisten, eine Kiste wird später einem Regal zugeordnet. Gegenstände, vor allem Lebensmittel als Vorrat, können auch direkt im Regal stehen. Der Bestand zählt Packungen, ohne MHD. Die Anbindung an Lebensmittel, Einkaufsliste und Bring kommt erst mit 0.12.0.
+- Regale (entschieden 2026-11-29): Ein Regal hat mehrere Kisten, eine Kiste wird später einem Regal zugeordnet. Gegenstände, vor allem Lebensmittel als Vorrat, können auch direkt im Regal stehen. Der Bestand zählt Packungen, ohne MHD. Die Anbindung an Lebensmittel, Einkaufsliste und Bring kommt erst mit 0.13.0.
 - Der Datenbestand (`lager/data/`) ist privat und kommt nicht ins öffentliche Repo.
 
 **Befunde:** Neue Befunde nach dem Release von 0.6.0 kommen hierher (Regel 1).
 
 **Offene Fragen:** siehe [[Version-0.7.0#Offene Fragen]].
 
-## 0.8.0 – Zugriff von außerhalb
+## 0.8.0 – Rezepte von Chefkoch und Einfach Backen
+
+Von 0.11.0 vorgezogen (Entscheidung 2026-12-19).
+
+**Ziel:** Rezepte von chefkoch.de und einfachbacken.de lassen sich über ihren Link importieren, so wie Cookidoo-Rezepte: Titel, Standardportionen, Link, Quell-ID und rohe Zutatenzeilen, danach Zuordnen wie gewohnt.
+
+**Rahmen:**
+
+- Regel 2 gilt: Nährwertangaben der Seiten nur als Vergleichswert (`recipe_reference`), nie in der Rechnung.
+- Ein Importer je Quelle unter `modules/importers` (wie `cookidoo_page.py`), reine Logik von Seite zu Entwurf; der Abruf der Seite liegt außerhalb des Fachmoduls (wie `cookidoo.py`), gedrosselt, mit Größen- und Zeitgrenze, nur über den geprüften Link der jeweiligen Seite.
+- Zeilenparser und gelernte Zuordnungen bleiben gleich; Unterschiede im Zeilenformat der Seiten im Parser abfangen, nicht im Importer.
+
+**Zuerst prüfen** (offener Punkt aus [[Architektur#Ausbaustufen und offene Punkte]]): Liefern beide Seiten strukturierte Daten (JSON-LD `schema.org/Recipe` mit `recipeIngredient` und `recipeYield`)? Wie sehen Links und IDs aus? Was sagen die Nutzungsbedingungen zum Abruf einzelner Rezepte für den eigenen Gebrauch?
+
+**Offene Fragen:** Eingabe zunächst durch Einfügen des Links (in den Einstellungen oder bei den Rezepten); das Teilen-Menü über einen Kurzbefehl ist erst mit 0.10.0 (Zugriff von außen) wirklich nützlich. Kategorie übernehmen oder wie bei Cookidoo selbst wählen?
+
+## 0.9.0 – 3D-Ansicht des Kellerabteils
+
+Neu eingeplant (Entscheidung 2026-12-19), bisher unter „Nicht eingeplant“. Grundlage ist das Konzeptbild in [[Kellerinventar#Konzept 3D-Regal]].
+
+**Ziel:** Im Tab „Keller“ gibt es eine räumliche Ansicht des Kellerabteils: die Regale mit ihren Feldern und Böden, darauf die Kisten. Antippen einer Kiste öffnet ihre Ansicht; ein Suchtreffer lässt sich im Regal hervorheben („wo steht die Kiste?“).
+
+**Rahmen:**
+
+- Teil von `modules/inventory` (Regel 7), keine Abhängigkeit zu anderen Modulen.
+- Kein Frontend-Build: Darstellung mit Vanilla JS. Ob dafür CSS-3D bzw. SVG (isometrisch) reicht oder eine Bibliothek als einzelne Datei unter `static/vendor` nötig ist (z. B. three.js), wird zuerst geprüft. Muss am iPhone flüssig laufen.
+- Heute weiß eine Kiste nur ihr Regal. Für die Ansicht braucht es den Platz im Regal (Feld, Boden, Position) und den Aufbau des Regals (Anzahl Felder und Böden): neue Spalten an `storage_shelf` und `storage_box` per Alembic-Migration; Kisten ohne Platz erscheinen in einer Ablage neben dem Regal.
+- Pflegen des Platzes in der Kistenansicht (wer Kisten bearbeiten darf, siehe Rollen in [[Version-0.7.0#Entscheidungen]]).
+
+**Offene Fragen:** Wie genau soll es sein: schematisch (Kästen in Fächern) oder mit Maßen der Regale und Kisten? Drehen und Zoomen oder feste Blickwinkel? Mehrere Regale im Raum anordnen (Grundriss des Abteils) oder je Regal einzeln? Animation beim Hervorheben eines Treffers?
+
+## 0.10.0 – Zugriff von außerhalb
 
 **Ziel:** Tellerplan ist unterwegs nutzbar, auf dem iPhone als Vollbild-App und für Kurzbefehle, ohne Abstriche bei der Sicherheit.
 
@@ -105,9 +140,9 @@ Ausgearbeitet in [[Version-0.7.0]] (2026-11-29). Grundlage ist das Starterpaket 
 
 **Befunde:** K14 (HTTPS für Port 8099).
 
-**Offene Fragen:** Welcher Weg? Reicht die Anmeldung über Home Assistant für die Vollbild-App von außen? Wie lange gelten Sitzungen unterwegs?
+**Offene Fragen:** Welcher Weg? Reicht die Anmeldung über Home Assistant für die Vollbild-App von außen? Wie lange gelten Sitzungen unterwegs? Welche feste Adresse bekommen die QR-Etiketten aus 0.14.0?
 
-## 0.9.0 – Apple Health
+## 0.11.0 – Apple Health
 
 **Ziel:** Gewicht aus Apple Health in Tellerplan, gegessene Nährwerte aus Tellerplan in Apple Health.
 
@@ -119,7 +154,7 @@ Ausgearbeitet in [[Version-0.7.0]] (2026-11-29). Grundlage ist das Starterpaket 
 
 **Offene Fragen:** Wohin zeigt das Gewicht in Tellerplan (Verlauf, Einfluss auf Ziele)? Welche Nährwerte gehen nach Health?
 
-## 0.10.0 – REWE-Warenkorb
+## 0.12.0 – REWE-Warenkorb
 
 **Ziel:** Aus der Einkaufsliste (ohne Vorrat) entsteht ein REWE-Warenkorb mit den Standardprodukten der Grundzutaten, zur Abholung.
 
@@ -127,21 +162,7 @@ Ausgearbeitet in [[Version-0.7.0]] (2026-11-29). Grundlage ist das Starterpaket 
 
 **Zuerst Machbarkeit klären** (wie Schritt 1 bei [[Cookidoo-Sync]]): REWE hat keine öffentliche Schnittstelle für den Warenkorb. **Achtung:** REWE lehnt automatisierte Abrufe ab (403), und es ist festgelegt, diese Sperre nicht zu umgehen ([[Architektur]], Abschnitt REWE-Produkte). Ein automatischer Warenkorb muss also einen erlaubten Weg finden, sonst bleibt nur der Rückfall. Zu prüfen: inoffizielle Schnittstelle der REWE-App oder -Seite (Anmeldung, Captcha, Nutzungsbedingungen), Mengen umrechnen (Gramm → Packungen), nicht verfügbare Artikel. Rückfall, falls das nicht tragfähig ist: Liste mit Links zu den Produktseiten zum schnellen Abarbeiten.
 
-## 0.11.0 – Rezepte von Chefkoch und Einfach Backen
-
-**Ziel:** Rezepte von chefkoch.de und einfachbacken.de lassen sich über ihren Link importieren, so wie Cookidoo-Rezepte: Titel, Standardportionen, Link, Quell-ID und rohe Zutatenzeilen, danach Zuordnen wie gewohnt.
-
-**Rahmen:**
-
-- Regel 2 gilt: Nährwertangaben der Seiten nur als Vergleichswert (`recipe_reference`), nie in der Rechnung.
-- Ein Importer je Quelle unter `modules/importers` (wie `cookidoo_page.py`), reine Logik von Seite zu Entwurf; der Abruf der Seite liegt außerhalb des Fachmoduls (wie `cookidoo.py`), gedrosselt, mit Größen- und Zeitgrenze, nur über den geprüften Link der jeweiligen Seite.
-- Zeilenparser und gelernte Zuordnungen bleiben gleich; Unterschiede im Zeilenformat der Seiten im Parser abfangen, nicht im Importer.
-
-**Zuerst prüfen** (offener Punkt aus [[Architektur#Ausbaustufen und offene Punkte]]): Liefern beide Seiten strukturierte Daten (JSON-LD `schema.org/Recipe` mit `recipeIngredient` und `recipeYield`)? Wie sehen Links und IDs aus? Was sagen die Nutzungsbedingungen zum Abruf einzelner Rezepte für den eigenen Gebrauch?
-
-**Offene Fragen:** Eingabe über das Teilen-Menü (Kurzbefehl, sinnvoll ab 0.8.0) oder nur Link einfügen in den Einstellungen? Kategorie übernehmen oder wie bei Cookidoo selbst wählen?
-
-## 0.12.0 – Lebensmittel per Barcode und Vorrat im Regal
+## 0.13.0 – Lebensmittel per Barcode und Vorrat im Regal
 
 **Ziel:** Ein Markenprodukt lässt sich per Barcode als Lebensmittel anlegen: Kamera auf dem iPhone oder Nummer eintippen, Nährwerte pro 100 g von Open Food Facts, danach wie jedes Lebensmittel nutzbar (Grundzutat, Eintragen, Zuordnen).
 
@@ -149,7 +170,7 @@ Ausgearbeitet in [[Version-0.7.0]] (2026-11-29). Grundlage ist das Starterpaket 
 
 - Nur einzelne Produkte auf Abruf, nicht die ganze Datenbank (Vorschlag vom 2026-10-25: mehrere Millionen Produkte, schwankende Qualität, ODbL). `food.source = off`, Barcode als Quell-ID und im eindeutigen Feld `food.barcode` (Migration 0012 „Barcode und Packung“): Ein Produkt, das es schon gibt (z. B. aus dem REWE-Import), wird erkannt und nicht doppelt angelegt.
 - Nährwerte landen an `food` (Regel 1); vor dem Speichern anzeigen und bearbeitbar machen, weil die Daten von Open Food Facts lückenhaft sein können. Quelle und Lizenz (ODbL) nennen.
-- Kamera im Browser braucht HTTPS: über Ingress gegeben, unterwegs über den Weg aus 0.8.0. Erkennen mit der Barcode-API des Browsers, wo verfügbar, sonst eingetippte Nummer.
+- Kamera im Browser braucht HTTPS: über Ingress gegeben, unterwegs über den Weg aus 0.10.0. Erkennen mit der Barcode-API des Browsers, wo verfügbar, sonst eingetippte Nummer.
 
 **Offene Fragen:** Unterstützt Safari auf dem iPhone die Barcode-Erkennung im Browser, oder braucht es eine kleine Bibliothek (ohne Frontend-Build, also als einzelne Datei unter `static/vendor`)? Produkt auch direkt beim Eintragen auf „Heute“ scannen? Was, wenn Open Food Facts das Produkt nicht kennt (manuell anlegen mit Barcode)?
 
@@ -160,10 +181,29 @@ Ausgearbeitet in [[Version-0.7.0]] (2026-11-29). Grundlage ist das Starterpaket 
 - Zu entscheiden: Ergänzt oder ersetzt der Bestand im Regal die heutige Option für Vorratsartikel? Wie werden Packungen gegen die Mengen der Einkaufsliste (Gramm, Stück) gerechnet (Packungsgröße an `food`, Migration 0012)? Wird der Bestand beim Kochen bzw. Eintragen weniger oder nur von Hand gepflegt?
 - Passt zum Barcode: Ein gescanntes Produkt lässt sich direkt ins Regal stellen.
 
+## 0.14.0 – QR-Etiketten für Kisten und Regale
+
+Aus 0.7.0 herausgenommen (bisher Schritt L5 in [[Version-0.7.0]], Entscheidung 2026-12-19). Liegt nach 0.10.0, damit die Etiketten gleich die Adresse bekommen, die auch unterwegs funktioniert, und nur einmal gedruckt werden müssen. Bis dahin öffnet man Kisten über Übersicht und Suche; die alten Etiketten zeigen weiter auf das Claude-Artifact.
+
+**Ziel:** Jede Kiste und jedes Regal hat ein QR-Etikett. Scannen mit dem iPhone öffnet direkt die Kisten- bzw. Regalansicht.
+
+**Schritte** (übernommen aus L5):
+
+- [ ] Option für die feste Adresse der Etiketten (z. B. `inventory_public_url`). Die Ingress-Adresse taugt nicht, sie enthält ein wechselndes Token. Die Adresse ergibt sich aus dem Weg nach außen (0.10.0).
+- [ ] **Zuerst entscheiden: Wie wird gedruckt?** Normaler Drucker mit Etikettenbogen (z. B. A4 2×5 wie im Prototyp, siehe [[Kellerinventar#Etikett aus dem Prototyp]]) oder Thermodrucker mit selbstklebenden Etiketten von der Rolle. Davon hängen Format, Größe und Druckweg ab. Das Etikett deshalb unabhängig vom Drucker bauen (QR-Code, Kürzel, Name als ein Baustein), das Format aus den Optionen.
+- [ ] Druckseite im Browser für das gewählte Format, für einzelne Lagerorte und alle zusammen. Ein Thermodrucker braucht ggf. eine Seite je Etikett mit fester Größe. Ob er aus dem Browser druckt oder einen eigenen Weg braucht (Treiber, App), mit dem gewählten Gerät prüfen.
+- [ ] QR-Code ohne Frontend-Build: kleine Bibliothek als einzelne Datei unter `static/vendor` oder serverseitig erzeugt (zu prüfen).
+- [ ] Tests: Adresse im Etikett, Bogen bzw. Etiketten für alle Kisten und Regale.
+- [ ] Test auf dem Pi: Etikett drucken, mit dem iPhone scannen, die Kiste öffnet sich (im Heimnetz und unterwegs).
+
+**Rahmen:** Drucken dürfen nur Verwalter (Rollen in [[Version-0.7.0#Entscheidungen]]). Kisten- und Regal-IDs sind schon heute stabil, die Ansichten unter `/keller/kiste/<id>` und `/keller/regal/<id>` gibt es seit 0.6.2.
+
+**Offene Fragen:** Welcher Drucker, welche Etikettengröße? Eigene Etiketten für Unterboxen (z. B. K04-A)?
+
 ## Nicht eingeplant
 
 Aus [[Architektur#Ausbaustufen und offene Punkte]], ohne Version bis zur nächsten Planung:
 
-- Stufe 4, Rest: Freitext-Import; Kurzbefehl „Teilen“ aus der Cookidoo-App an die API (sinnvoll ab 0.8.0)
+- Stufe 4, Rest: Freitext-Import; Kurzbefehl „Teilen“ aus der Cookidoo-App an die API (sinnvoll ab 0.10.0)
 - Cookidoo: Anmeldung über den Browser (wartet auf eine neue Version von `cookidoo-api`), Einkaufsliste an Cookidoo statt Bring
-- Ideen und Fragen: Planeinträge als gegessen markieren bzw. Reste über Portionen (Meal-Prep, früher K6, verschoben 2026-11-29), Kontrollseite vor dem Senden an Bring, Einkaufshistorie aus REWE-Bestellungen, Konfigset für Grundzutaten, Kochschritte von Cookidoo, Synonyme AT/CH, Zusätze im Zeilenparser, Zuordnen-Seite nach Nutzen sortieren, 3D-Darstellung bzw. -Animation der Kellerregale (Konzeptbild in [[Kellerinventar#Konzept 3D-Regal]])
+- Ideen und Fragen: Planeinträge als gegessen markieren bzw. Reste über Portionen (Meal-Prep, früher K6, verschoben 2026-11-29), Kontrollseite vor dem Senden an Bring, Einkaufshistorie aus REWE-Bestellungen, Konfigset für Grundzutaten, Kochschritte von Cookidoo, Synonyme AT/CH, Zusätze im Zeilenparser, Zuordnen-Seite nach Nutzen sortieren

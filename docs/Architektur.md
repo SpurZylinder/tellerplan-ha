@@ -86,8 +86,8 @@ Nährwerte existieren nur an `food`, alles andere verweist darauf oder hält ein
 | `web_session` | Hash des Cookie-Werts, Refresh-Token, `client_id`, Benutzer-ID, Name, Admin-Recht, letzte Prüfung (Migration 0009, Benutzer seit 0018) | Sitzung der Vollbild-App; alle 30 Minuten gegen Home Assistant geprüft, auch die Rolle |
 | `storage_shelf` | ID (Text, stabil, steht auf dem QR-Etikett), Kürzel (eindeutig), Name, Standort (Migration 0021) | Löschen nur, wenn keine Kisten und keine Gegenstände darin sind |
 | `storage_box` | ID (Text, stabil, z. B. `k01`), Kürzel (eindeutig), Name, Standort, Regal (leer = keinem zugeordnet) | Ein Regal hat mehrere Kisten; der Inhalt hängt an der Kiste. Löschen nur, wenn leer |
-| `storage_item` | ID (Text, aus dem Export oder dem Namen), Name, Anzahl (≥ 1, im Regal Packungen), Kiste oder Regal (genau eins, auch in der Datenbank geprüft), Unterbox (`parent_id`), Link (`https://`), Notiz, wichtig, prüfen, Foto, angelegt/geändert | Unterbox am selben Ort, keine Zyklen, Inhalt wandert mit; ohne Nährwerte und ohne Verbindung zu `food` (kommt mit 0.12.0) |
-| `weight` *(geplant, 0.9.0)* | Datum, kg, Quelle (manuell / Health) | Per Kurzbefehl aus Apple Health |
+| `storage_item` | ID (Text, aus dem Export oder dem Namen), Name, Anzahl (≥ 1, im Regal Packungen), Kiste oder Regal (genau eins, auch in der Datenbank geprüft), Unterbox (`parent_id`), Link (`https://`), Notiz, wichtig, prüfen, Foto, angelegt/geändert | Unterbox am selben Ort, keine Zyklen, Inhalt wandert mit; ohne Nährwerte und ohne Verbindung zu `food` (kommt mit 0.13.0) |
+| `weight` *(geplant, 0.11.0)* | Datum, kg, Quelle (manuell / Health) | Per Kurzbefehl aus Apple Health |
 | `import_job` *(nicht umgesetzt, Idee)* | Quelle, Eingabe (URL/ID), Status, Fehlertext | Nachvollziehbarer Massenimport; bisher nicht nötig, Importe laufen als Datei |
 
 Abgeleitete Werte werden nicht gespeichert, sondern berechnet: Nährwerte pro Rezept und Portion, Matching-Grad eines Rezepts (z. B. 9 von 11 Zutaten zugeordnet) und Tagessummen. Ein Rezept mit offenen Zutaten lässt sich planen; beim Loggen erscheint ein Hinweis, dass der Wert unvollständig ist.
@@ -302,7 +302,7 @@ Seit 0.5.11 bis 0.5.13 (Plan und Entscheidungen in [[Version-0.6.0]]). Home Assi
 | | Ingress (Port 8000) | Vollbild-App (Port 8099, Seiten) | API (Port 8099, `/api/…`) |
 | --- | --- | --- | --- |
 | Wer kommt herein | Nur der Ingress-Proxy `172.30.32.2`; das Panel sehen nur Admins (`panel_admin` auf der Vorgabe) | Jeder freigegebene HA-Benutzer nach der Anmeldung über OAuth | Wer den `api_token` hat (`Authorization: Bearer …`) |
-| Wer ist es | Kopfzeilen `X-Remote-User-*` von Home Assistant | Aus der Sitzung (`auth/current_user` bei der Anmeldung) | Kein Benutzer; die API liest nur (Token je Benutzer mit 0.9.0) |
+| Wer ist es | Kopfzeilen `X-Remote-User-*` von Home Assistant | Aus der Sitzung (`auth/current_user` bei der Anmeldung) | Kein Benutzer; die API liest nur (Token je Benutzer mit 0.11.0) |
 | Schutz gegen Fälschung | Nur der Proxy erreicht den Port | `X-Remote-User-*` werden entfernt, bevor die App sie sieht | – |
 
 - **Freigabe:** `web/access.require_user` prüft jede Seite. Im Add-on muss das Konto in der Benutzerliste von Home Assistant stehen (`config/auth/list` über den Supervisor-Proxy, 60 s zwischengespeichert, bei Ausfall bis 1 h der letzte Stand), aktiv und kein Systemkonto sein. Ist `allowed_users` gesetzt, muss sein Benutzername darin stehen. Sonst erscheint „Kein Zugriff“. Lokal ohne Supervisor gilt ein lokaler Verwalter.
@@ -320,7 +320,7 @@ Fünf Stufen, jede einzeln nutzbar. Die Reihenfolge wurde am 2026-10-24 umgestel
 2. **Rezepte und Plan:** Rezept-Datenmodell, Rezeptliste im Ranking-Look, Rezept anlegen mit Zutaten aus den Lebensmitteln, Nährwerte pro Portion, 1–2-Wochenplan als Tagesliste
 3. **Tagebuch:** vier Mahlzeiten, Tageslimit als Halbkreis und Makro-Balken, Übernahme aus dem Plan mit gegessenen Portionen
 4. **Importe:** BLS-Import, Zeilenparser, Matching mit Alias-Lernen und Cookidoo-Sammlung am Rechner (erledigt 2026-10-25); offen: Freitext-Import, Kurzbefehl an die API
-5. **Erweiterungen:** Chefkoch, Einfach Backen, Open-Food-Facts-Barcode, Gewicht per Kurzbefehl aus Apple Health (eingeplant als 0.11.0, 0.12.0 und 0.9.0, siehe [[Versionsplan]])
+5. **Erweiterungen:** Chefkoch, Einfach Backen, Open-Food-Facts-Barcode, Gewicht per Kurzbefehl aus Apple Health (eingeplant als 0.8.0, 0.13.0 und 0.11.0, siehe [[Versionsplan]])
 
 **Vor Stufe 4** (festgelegt am 2026-10-25)
 
