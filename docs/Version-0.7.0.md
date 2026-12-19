@@ -125,22 +125,24 @@ Aus 0.7.0 herausgenommen (Entscheidung 2026-12-19): Die QR-Etiketten kommen als 
 
 ### L6: Doku (0.6.x)
 
-- [ ] [[Architektur]]: Modul `inventory`, Datenmodell, Regel 7, Tab-Leiste.
-- [ ] `DOCS.md`: Keller, Import, neue Optionen (Etiketten erst mit 0.14.0).
-- [ ] CLAUDE.md: Struktur und Regel 7.
+- [x] [[Architektur]]: Modul `inventory`, Datenmodell, Regel 7, Tab-Leiste.
+- [x] `DOCS.md`: Keller, Import, neue Optionen (Etiketten erst mit 0.14.0).
+- [x] CLAUDE.md: Struktur und Regel 7.
 - [x] `lager/` aufgeräumt (2026-12-04): Anforderungen, Datenmodell und Etikett-Layout in [[Kellerinventar]], Konzeptbild fürs 3D-Regal nach `docs/assets/`, Prototyp, Paket-Architektur und Paket-`CLAUDE.md` entfernt. Nur `lager/data/` (privat, nicht im Git) bleibt.
 
 ## Test auf dem Pi
 
-1. [ ] Frischen Export aus dem Claude-Artifact holen und importieren. 8 Kisten, Objekte und Fotos sind vollständig da. Ein zweiter Import ändert nichts.
-2. [ ] Suche am iPhone: `kuhl` findet die Kühlakkus, Treffer in Unterboxen zeigen den Weg.
-3. [ ] Gegenstand mit Foto am iPhone im Keller anlegen, verschieben, bearbeiten.
-4. [ ] Unterbox in eine andere Kiste verschieben, der Inhalt geht mit.
-4a. [ ] Regal anlegen, Kisten zuordnen, Lebensmittel direkt ins Regal stellen und die Packungen ändern. Die Regalansicht zeigt beides.
-5. [ ] Nicht-Admin: kann suchen und Objekte pflegen, aber nichts löschen und nicht importieren.
+1. [x] Frischen Export aus dem Claude-Artifact holen und importieren. 8 Kisten, Objekte und Fotos sind vollständig da. Ein zweiter Import ändert nichts.
+2. [x] Suche am iPhone: `kuhl` findet die Kühlakkus, Treffer in Unterboxen zeigen den Weg.
+3. [x] Gegenstand mit Foto am iPhone im Keller anlegen, verschieben, bearbeiten.
+4. [x] Unterbox in eine andere Kiste verschieben, der Inhalt geht mit.
+4a. [x] Regal anlegen, Kisten zuordnen, Lebensmittel direkt ins Regal stellen und die Packungen ändern. Die Regalansicht zeigt beides.
+5. [x] Nicht-Admin: kann suchen und Objekte pflegen, aber nichts löschen und nicht importieren.
 6. ~~Etikett drucken, mit dem iPhone scannen, die Kiste öffnet sich (im Heimnetz).~~ Mit den QR-Etiketten nach 0.14.0 verschoben (2026-12-19).
-7. [ ] Sicherung über HA, wiederherstellen: Datenbank und Fotos sind da.
-8. [ ] Export als ZIP herunterladen und auf dem Rechner prüfen.
+7. [x] Sicherung über HA, wiederherstellen: Datenbank und Fotos sind da.
+8. [x] Export als ZIP herunterladen und auf dem Rechner prüfen.
+
+Pi-Test bestanden am 2026-12-19 (Punkte 1–5, 4a, 7 und 8; Punkt 6 entfällt mit den QR-Etiketten). K28 per Entscheidung nach 0.9.0 verschoben (unten).
 
 Erst wenn alle Punkte erledigt sind: Doku und Release 0.7.0.
 
@@ -151,7 +153,7 @@ Erst wenn alle Punkte erledigt sind: Doku und Release 0.7.0.
 - ~~Adresse der Etiketten?~~ Bis 0.8.0 lokale IP mit Port 8099 (2026-11-29). Überholt: Die Etiketten kommen erst mit 0.14.0, nach dem Zugriff von außen (0.10.0), und bekommen gleich die Adresse von dort (2026-12-19).
 - ~~Drucker~~ und ~~Neu drucken erst mit dem Zugriff von außen?~~ Ja: Die QR-Etiketten wandern nach 0.14.0, die Druckerfrage mit ihnen (2026-12-19).
 - ~~Regale und Lebensmittel~~: Anbindung in 0.13.0, Bestand in Packungen, kein MHD (Entscheidungen 7–9, 2026-11-29).
-- Pflege bis zum Go-live weiter im Claude-Artifact? Annahme: ja, danach frischer Export und Import.
+- ~~Pflege bis zum Go-live weiter im Claude-Artifact?~~ Nein (2026-12-19): Der Bestand ist übernommen, gepflegt wird nur noch im Tellerplan. Das Claude-Artifact wird nicht mehr gepflegt.
 - Eigene Etiketten für Unterboxen (z. B. K04-A): offene Frage in 0.14.0. Mehrere Fotos je Objekt: Idee für später („Nicht eingeplant“ im [[Versionsplan]])?
 
 ## Befunde
@@ -161,4 +163,4 @@ Neue Befunde nach dem Release von 0.6.0 kommen hierher (Regel 1 in [[Versionspla
 - [x] **K29 Import findet `inventar.json` in einem gepackten Ordner nicht** (gefunden 2026-11-29 beim Einspielen auf dem Pi, behoben 0.6.2): Packt man den Ordner `data` als ZIP, beginnt jeder Eintrag mit `data/`; der Import suchte nur ganz oben. Jetzt dürfen `inventar.json` und `fotos/` ganz oben oder gemeinsam in genau einem Ordner liegen; `__MACOSX/` wird übersprungen, mehrere `inventar.json` werden abgelehnt. Bestätigt mit dem echten Bestand als gepacktem Ordner. Dabei geprüft: Der Export aus Tellerplan auf dem Pi stimmt mit dem manuellen Backup überein (8 Kisten, 153 Objekte ohne Abweichung, 11 Fotos bytegleich).
 - [x] **K30 Foto lässt sich in der Vollbild-App nicht schließen** (gefunden 2026-11-29 am iPhone mit 0.6.2, behoben 0.6.3): Ein Foto öffnete sich als eigene Seite ohne „Zurück“; Wischen führte zum Anfang der Keller-Seite statt zum Gegenstand. Jetzt öffnet es sich in einem Overlay (`<dialog>`) mit „✕ Schließen“, Tippen daneben schließt ebenfalls; die Seite bleibt an ihrer Stelle. Ohne JavaScript bleibt der Link aufs Bild.
 - [x] **K31 Kisten in der Übersicht eingeklappt** (Wunsch 2026-11-29, umgesetzt 0.6.3): Bei „Alle“ sind die Kisten eingeklappt (Kopf mit Kürzel, Name, Anzahl), Antippen klappt auf, der Name führt zur Kistenansicht. Eine per Chip gewählte Kiste ist aufgeklappt. Welche Kisten aufgeklappt sind, merkt sich der Tab (`sessionStorage`), damit „Zurück“ den Stand wiederherstellt.
-- [ ] **K28 Entzug der Admin-Rolle nicht auf dem Pi getestet** (aus 0.6.0 verschoben, Entscheidung 2026-11-29): Wird jemandem in Home Assistant die Admin-Rolle entzogen, soll die Einstellseite spätestens nach 30 Minuten zu sein (Punkt 8 im Pi-Test von [[Version-0.6.0]]). Durch Tests abgedeckt, live nicht geprüft. Risiko gering: wenige, bekannte Benutzer. Offenes Risiko; testen, wenn sich ein Rollenwechsel ohnehin ergibt. Vor dem Release 0.7.0 erneut entscheiden (Regel 3).
+- [ ] ~~**K28 Entzug der Admin-Rolle nicht auf dem Pi getestet**~~ (aus 0.6.0 verschoben, Entscheidung 2026-11-29): Wird jemandem in Home Assistant die Admin-Rolle entzogen, soll die Einstellseite spätestens nach 30 Minuten zu sein (Punkt 8 im Pi-Test von [[Version-0.6.0]]). Durch Tests abgedeckt, live nicht geprüft. Risiko gering: wenige, bekannte Benutzer. Offenes Risiko; testen, wenn sich ein Rollenwechsel ohnehin ergibt. Vor dem Release 0.7.0 erneut entscheiden (Regel 3). **Nach 0.9.0 verschoben** (Entscheidung 2026-12-19): Solange Tellerplan nur im Heimnetz erreichbar ist, ist das Risiko gering. K28 muss aber erledigt sein, bevor die Arbeit am Zugriff von außen (0.10.0) beginnt; siehe [[Versionsplan#0.9.0 – 3D-Ansicht des Kellerabteils]].

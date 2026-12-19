@@ -12,7 +12,7 @@ Geändert am 2026-12-19 (Umpriorisierung durch Fabian): Der Import von Chefkoch 
 | 0.7.0 | Kellerinventar: Kisten und Gegenstände finden und am Handy pflegen | – (fachlich); Rollen aus 0.6.0 |
 | 0.8.0 | Rezepte von Chefkoch und Einfach Backen importieren | – |
 | 0.9.0 | 3D-Ansicht des Kellerabteils (Regale mit ihren Kisten) | 0.7.0 (Regale und Kisten) |
-| 0.10.0 | Zugriff von außerhalb des Heimnetzes | 0.6.0 (Benutzer) |
+| 0.10.0 | Zugriff von außerhalb des Heimnetzes | 0.6.0 (Benutzer), K28 aus 0.9.0 erledigt |
 | 0.11.0 | Verbindung zu Apple Health | 0.6.0 (je Benutzer), 0.10.0 (unterwegs) |
 | 0.12.0 | REWE-Warenkorb automatisch füllen | – (fachlich), Machbarkeit offen |
 | 0.13.0 | Lebensmittel per Barcode importieren (Open Food Facts), Vorrat im Regal an die Einkaufsliste anbinden | HTTPS für die Kamera (Ingress, ggf. 0.10.0) |
@@ -126,6 +126,10 @@ Neu eingeplant (Entscheidung 2026-12-19), bisher unter „Nicht eingeplant“. G
 
 **Offene Fragen:** Wie genau soll es sein: schematisch (Kästen in Fächern) oder mit Maßen der Regale und Kisten? Drehen und Zoomen oder feste Blickwinkel? Mehrere Regale im Raum anordnen (Grundriss des Abteils) oder je Regal einzeln? Animation beim Hervorheben eines Treffers?
 
+**Befunde:**
+
+- **K28** Entzug der Admin-Rolle live auf dem Pi testen (aus 0.7.0 verschoben, Entscheidung 2026-12-19, siehe [[Version-0.7.0#Befunde]]): Wird jemandem in Home Assistant die Admin-Rolle entzogen, ist die Einstellseite spätestens nach 30 Minuten zu. Im Heimnetz geringes Risiko, darum hier; **muss erledigt sein, bevor die Arbeit an 0.10.0 (Zugriff von außen) beginnt.**
+
 ## 0.10.0 – Zugriff von außerhalb
 
 **Ziel:** Tellerplan ist unterwegs nutzbar, auf dem iPhone als Vollbild-App und für Kurzbefehle, ohne Abstriche bei der Sicherheit.
@@ -139,6 +143,8 @@ Neu eingeplant (Entscheidung 2026-12-19), bisher unter „Nicht eingeplant“. G
 | Reverse Proxy mit eigener Domain und Zertifikat | Direkt erreichbar, auch für Kurzbefehle | Offen im Internet: Härtung nötig (Anmeldung, Begrenzung von Versuchen, Updates) |
 
 **Befunde:** K14 (HTTPS für Port 8099).
+
+**Voraussetzung:** K28 (Entzug der Admin-Rolle, aus 0.9.0) ist auf dem Pi getestet, bevor die Arbeit an 0.10.0 beginnt (Entscheidung 2026-12-19).
 
 **Offene Fragen:** Welcher Weg? Reicht die Anmeldung über Home Assistant für die Vollbild-App von außen? Wie lange gelten Sitzungen unterwegs? Welche feste Adresse bekommen die QR-Etiketten aus 0.14.0?
 
