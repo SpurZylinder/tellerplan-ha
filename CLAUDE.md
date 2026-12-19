@@ -128,7 +128,7 @@ Lokale Konfiguration und Datenbank liegen in `dev/` (in `.gitignore`); Vorlage i
 4. **Importe:** BLS-Import (erledigt), Freitext-Import, Zeilenparser, Matching mit Alias-Lernen, Cookidoo-Sammlung am Rechner, Kurzbefehl an die API
 5. **Erweiterungen:** Chefkoch, Einfach Backen, Open-Food-Facts-Barcode, Gewicht per Kurzbefehl
 
-Stufen 1–3 laufen, Stufe 4 teilweise. Ab 0.5.0 gilt der **Versionsplan** in `docs/Versionsplan.md` (0.6.0 Mehrere Benutzer, 0.7.0 Kellerinventar mit Regalen, 0.8.0 Chefkoch und Einfach Backen, 0.9.0 3D-Ansicht des Kellers, 0.10.0 Zugriff von außen, 0.11.0 Apple Health, 0.12.0 REWE-Warenkorb, 0.13.0 Barcode und Vorrat im Regal, 0.14.0 QR-Etiketten). 0.6.0 ist veröffentlicht (2026-11-29). Als Nächstes: **0.7.0**.
+Stufen 1–3 laufen, Stufe 4 teilweise. Ab 0.5.0 gilt der **Versionsplan** in `docs/Versionsplan.md` (0.6.0 Mehrere Benutzer, 0.7.0 Kellerinventar mit Regalen, 0.8.0 Chefkoch und Einfach Backen, 0.9.0 3D-Ansicht des Kellers, 0.10.0 Zugriff von außen, 0.11.0 Apple Health, 0.12.0 REWE-Warenkorb, 0.13.0 Barcode und Vorrat im Regal, 0.14.0 QR-Etiketten). 0.7.0 ist veröffentlicht (2026-12-19). Als Nächstes: **0.8.0**.
 
 ## Befunde
 

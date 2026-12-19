@@ -8,9 +8,9 @@ Einstieg in die Projektdoku. Dieser Ordner ist der sichtbare Teil des Obsidian-V
 - [[Entwicklung]] – lokal einrichten, starten, prüfen, migrieren, veröffentlichen
 - [[Datenpflege]] – Rezepte (Cookidoo) und Produkte (REWE, Open Food Facts) aufbereiten und importieren
 - [[Version-0.6.0]] – 0.6.0 (veröffentlicht 2026-11-29): Befunde, dann mehrere Benutzer und Rollen
-- [[Version-0.7.0]] – Plan für 0.7.0: Kellerinventar (Kisten, Regale, Suche, Pflege mit Fotos)
+- [[Version-0.7.0]] – 0.7.0 (veröffentlicht 2026-12-19): Kellerinventar (Kisten, Regale, Suche, Pflege mit Fotos)
 - [[Kellerinventar]] – Anforderungen, Austauschformat, Etikett-Layout und 3D-Konzept fürs Kellerinventar
-- [[Versionsplan]] – nächste Versionen 0.7.0 bis 0.14.0 und die Regel für Befunde
+- [[Versionsplan]] – nächste Versionen 0.8.0 bis 0.14.0 und die Regel für Befunde
 - [[Cookidoo-Sync]] – Abgleich mit dem Cookidoo-Kalender (0.5.0): Plan, Regeln, Tests, Sicherheitsprüfung
 - [[Cookidoo-API-Architektur]] – Aufbau und Datenströme der Bibliothek `cookidoo-api`
 - [[DetailedDesign/README|Detailed Design]] – eine Seite je Quelldatei: Zweck, Funktionen, Aufrufketten
@@ -19,7 +19,7 @@ Einstieg in die Projektdoku. Dieser Ordner ist der sichtbare Teil des Obsidian-V
 
 ## Stand
 
-Stand 0.6.0 (2026-11-29): Stufen 1–3 laufen auf dem Raspberry Pi, aus Stufe 4 sind BLS, Cookidoo-Sammlung und Zuordnen fertig, dazu der Abgleich mit Cookidoo. Seit 0.6.0 nutzen mehrere Personen Tellerplan über ihren eigenen Home-Assistant-Benutzer, mit eigenem Tagebuch, eigenen Zielen und Rollen ([[Version-0.6.0]]). Offen in Stufe 4: Freitext-Import und Kurzbefehl an die API. Als Nächstes: 0.7.0 Kellerinventar ([[Version-0.7.0]]), siehe [[Versionsplan]].
+Stand 0.7.0 (2026-12-19): Stufen 1–3 laufen auf dem Raspberry Pi, aus Stufe 4 sind BLS, Cookidoo-Sammlung und Zuordnen fertig, dazu der Abgleich mit Cookidoo. Seit 0.6.0 nutzen mehrere Personen Tellerplan über ihren eigenen Home-Assistant-Benutzer, mit eigenem Tagebuch, eigenen Zielen und Rollen ([[Version-0.6.0]]). Seit 0.7.0 gibt es den Tab „Keller“ mit Regalen, Kisten, Suche und Pflege samt Fotos ([[Version-0.7.0]]). Offen in Stufe 4: Freitext-Import und Kurzbefehl an die API. Als Nächstes: 0.8.0 Rezepte von Chefkoch und Einfach Backen, siehe [[Versionsplan]].
 
 - [x] Repo-Gerüst, Home-Assistant-Add-on-Struktur
 - [x] FastAPI-App mit zentralen Einstellungen (`settings.py`)
@@ -45,3 +45,4 @@ Stand 0.6.0 (2026-11-29): Stufen 1–3 laufen auf dem Raspberry Pi, aus Stufe 4 
 - [x] Cookidoo-Kalender synchronisieren (0.5.0, [[Cookidoo-Sync]])
 - [x] REWE-Produktnummer an Lebensmitteln (0.4.14)
 - [x] Heute und Ziele je HA-Benutzer, Rollen Verwalter/Benutzer (0.6.0, [[Version-0.6.0]])
+- [x] Kellerinventar: Tab „Keller“, Regale, Kisten, Suche, Pflege mit Fotos, Sichern und Einspielen (0.7.0, [[Version-0.7.0]])

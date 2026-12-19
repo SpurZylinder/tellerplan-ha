@@ -1,5 +1,7 @@
 # Version 0.7.0 – Kellerinventar
 
+**Veröffentlicht am 2026-12-19.** Test auf dem Pi bestanden (Punkt 6 entfällt mit den QR-Etiketten, jetzt 0.14.0), Befund K28 per Entscheidung nach 0.9.0 verschoben ([[Versionsplan#0.9.0 – 3D-Ansicht des Kellerabteils]]), alle anderen Befunde behoben.
+
 Plan vom 2026-11-29. Rahmen und Regel für Befunde: [[Versionsplan]]. Aufbau wie bei [[Version-0.6.0]]: Jeder Schritt ist für sich lauffähig, mit Tests, und darf als **0.6.x** erscheinen. 0.7.0 wird erst gesetzt, wenn der Test auf dem Pi vollständig abgeschlossen ist. Begonnen wird erst nach dem Release von 0.6.0.
 
 Grundlage war das Starterpaket unter `lager/`: Anforderungen und Datenmodell (seit 2026-12-04 in [[Kellerinventar]]), der bisherige Prototyp als Claude-Artifact und der Datenstand vom 2026-11-29 (8 Kisten, 153 Objekte, davon 43 in 7 Unterboxen, 11 Fotos; liegt weiter privat unter `lager/data/`). Die Architektur im Paket entstand ohne das Tellerplan-Repo und war nur „Plan B“. Es gilt der Aufbau von Tellerplan.

@@ -1,6 +1,6 @@
 # Versionsplan
 
-Festgelegt am 2026-11-13 nach Release 0.5.0 (Abgleich mit Cookidoo, siehe [[Cookidoo-Sync]]). Jede Version bekommt vor der Umsetzung eine eigene Planungsnotiz nach dem Muster von [[Cookidoo-Sync]] (Recherche, Entscheidungen, Schritte mit Tests, Test auf dem Pi). Zwischenstände erscheinen als Patch-Versionen der laufenden Version (auf dem Weg zu 0.7.0 also `0.6.x`); die nächste Minor-Version wird erst gesetzt, wenn der Test auf dem Pi vollständig abgeschlossen ist.
+Festgelegt am 2026-11-13 nach Release 0.5.0 (Abgleich mit Cookidoo, siehe [[Cookidoo-Sync]]). Jede Version bekommt vor der Umsetzung eine eigene Planungsnotiz nach dem Muster von [[Cookidoo-Sync]] (Recherche, Entscheidungen, Schritte mit Tests, Test auf dem Pi). Zwischenstände erscheinen als Patch-Versionen der laufenden Version (auf dem Weg zu 0.8.0 also `0.7.x`); die nächste Minor-Version wird erst gesetzt, wenn der Test auf dem Pi vollständig abgeschlossen ist.
 
 Geändert am 2026-11-29: Das Kellerinventar ist als neue **0.7.0** eingeschoben. Alle späteren Versionen rücken um eine Nummer nach (Zugriff von außen ist jetzt 0.8.0 … Barcode 0.12.0). Verweise in früheren Entscheidungen (z. B. K14) sind auf die neuen Nummern umgestellt.
 
@@ -9,7 +9,7 @@ Geändert am 2026-12-19 (Umpriorisierung durch Fabian): Der Import von Chefkoch 
 | Version | Ziel | Hängt ab von |
 | --- | --- | --- |
 | 0.6.0 ✓ | Mehrere Benutzer: Tagebuch und Ziele je HA-Benutzer, dazu alle offenen Befunde (veröffentlicht 2026-11-29) | – |
-| 0.7.0 | Kellerinventar: Kisten und Gegenstände finden und am Handy pflegen | – (fachlich); Rollen aus 0.6.0 |
+| 0.7.0 ✓ | Kellerinventar: Kisten und Gegenstände finden und am Handy pflegen (veröffentlicht 2026-12-19) | – (fachlich); Rollen aus 0.6.0 |
 | 0.8.0 | Rezepte von Chefkoch und Einfach Backen importieren | – |
 | 0.9.0 | 3D-Ansicht des Kellerabteils (Regale mit ihren Kisten) | 0.7.0 (Regale und Kisten) |
 | 0.10.0 | Zugriff von außerhalb des Heimnetzes | 0.6.0 (Benutzer), K28 aus 0.9.0 erledigt |
@@ -77,7 +77,9 @@ Befunde sind Fehler, Lücken und Risiken aus Reviews, Tests auf dem Pi und dem A
 
 Fachlich in eine spätere Version gelegt (Entscheidung 2026-11-13, Regel 2): **K14** (Port 8099 nur HTTP) → 0.10.0, weil es erst mit Zugriff von außen ins Gewicht fällt und dort ohnehin gelöst werden muss.
 
-## 0.7.0 – Kellerinventar
+## 0.7.0 – Kellerinventar ✓
+
+Veröffentlicht am 2026-12-19. K28 nach 0.9.0 verschoben (Entscheidung 2026-12-19).
 
 Ausgearbeitet in [[Version-0.7.0]] (2026-11-29). Grundlage ist das Starterpaket unter `lager/` (Anforderungen und Datenmodell jetzt in [[Kellerinventar]], Prototyp als Claude-Artifact, Datenstand vom 2026-11-29).
 
@@ -91,13 +93,15 @@ Ausgearbeitet in [[Version-0.7.0]] (2026-11-29). Grundlage ist das Starterpaket 
 - Regale (entschieden 2026-11-29): Ein Regal hat mehrere Kisten, eine Kiste wird später einem Regal zugeordnet. Gegenstände, vor allem Lebensmittel als Vorrat, können auch direkt im Regal stehen. Der Bestand zählt Packungen, ohne MHD. Die Anbindung an Lebensmittel, Einkaufsliste und Bring kommt erst mit 0.13.0.
 - Der Datenbestand (`lager/data/`) ist privat und kommt nicht ins öffentliche Repo.
 
-**Befunde:** Neue Befunde nach dem Release von 0.6.0 kommen hierher (Regel 1).
+**Befunde:** siehe [[Version-0.7.0#Befunde]]. Neue Befunde nach dem Release von 0.7.0 kommen nach 0.8.0 (Regel 1).
 
 **Offene Fragen:** siehe [[Version-0.7.0#Offene Fragen]].
 
 ## 0.8.0 – Rezepte von Chefkoch und Einfach Backen
 
 Von 0.11.0 vorgezogen (Entscheidung 2026-12-19).
+
+**Befunde:** Neue Befunde nach dem Release von 0.7.0 kommen hierher (Regel 1).
 
 **Ziel:** Rezepte von chefkoch.de und einfachbacken.de lassen sich über ihren Link importieren, so wie Cookidoo-Rezepte: Titel, Standardportionen, Link, Quell-ID und rohe Zutatenzeilen, danach Zuordnen wie gewohnt.
 
