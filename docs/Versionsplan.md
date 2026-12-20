@@ -10,7 +10,7 @@ Geändert am 2026-12-19 (Umpriorisierung durch Fabian): Der Import von Chefkoch 
 | --- | --- | --- |
 | 0.6.0 ✓ | Mehrere Benutzer: Tagebuch und Ziele je HA-Benutzer, dazu alle offenen Befunde (veröffentlicht 2026-11-29) | – |
 | 0.7.0 ✓ | Kellerinventar: Kisten und Gegenstände finden und am Handy pflegen (veröffentlicht 2026-12-19) | – (fachlich); Rollen aus 0.6.0 |
-| 0.8.0 | Rezepte von Chefkoch und Einfach Backen importieren | – |
+| 0.8.0 | Kochschritte von Cookidoo übernehmen, Rezepte von Chefkoch und Einfach Backen importieren | – |
 | 0.9.0 | 3D-Ansicht des Kellerabteils (Regale mit ihren Kisten) | 0.7.0 (Regale und Kisten) |
 | 0.10.0 | Zugriff von außerhalb des Heimnetzes | 0.6.0 (Benutzer), K28 aus 0.9.0 erledigt |
 | 0.11.0 | Verbindung zu Apple Health | 0.6.0 (je Benutzer), 0.10.0 (unterwegs) |
@@ -97,9 +97,9 @@ Ausgearbeitet in [[Version-0.7.0]] (2026-11-29). Grundlage ist das Starterpaket 
 
 **Offene Fragen:** siehe [[Version-0.7.0#Offene Fragen]].
 
-## 0.8.0 – Rezepte von Chefkoch und Einfach Backen
+## 0.8.0 – Kochschritte von Cookidoo, Rezepte von Chefkoch und Einfach Backen
 
-Von 0.11.0 vorgezogen (Entscheidung 2026-12-19).
+Von 0.11.0 vorgezogen (Entscheidung 2026-12-19). Ausgearbeitet in [[Version-0.8.0]] (2026-12-20). Neu dazu (Entscheidung 2026-12-20): Jeder Import bringt die Kochschritte mit, setzt sie aber nur, wenn das Rezept noch keine hat (beim Kochen überarbeitete Schritte bleiben). Die vorhandenen Cookidoo-Rezepte ohne Schritte füllt einmal ein Hilfsskript, das per Bash in der HA-Instanz läuft (kein Knopf). Regel 2 wird dafür erweitert.
 
 **Befunde:** Neue Befunde nach dem Release von 0.7.0 kommen hierher (Regel 1).
 
@@ -216,4 +216,4 @@ Aus [[Architektur#Ausbaustufen und offene Punkte]], ohne Version bis zur nächst
 
 - Stufe 4, Rest: Freitext-Import; Kurzbefehl „Teilen“ aus der Cookidoo-App an die API (sinnvoll ab 0.10.0)
 - Cookidoo: Anmeldung über den Browser (wartet auf eine neue Version von `cookidoo-api`), Einkaufsliste an Cookidoo statt Bring
-- Ideen und Fragen: Planeinträge als gegessen markieren bzw. Reste über Portionen (Meal-Prep, früher K6, verschoben 2026-11-29), Kontrollseite vor dem Senden an Bring, Einkaufshistorie aus REWE-Bestellungen, Konfigset für Grundzutaten, Kochschritte von Cookidoo, Synonyme AT/CH, Zusätze im Zeilenparser, Zuordnen-Seite nach Nutzen sortieren
+- Ideen und Fragen: Planeinträge als gegessen markieren bzw. Reste über Portionen (Meal-Prep, früher K6, verschoben 2026-11-29), Kontrollseite vor dem Senden an Bring, Einkaufshistorie aus REWE-Bestellungen, Konfigset für Grundzutaten, Synonyme AT/CH, Zusätze im Zeilenparser, Zuordnen-Seite nach Nutzen sortieren
