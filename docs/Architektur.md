@@ -179,7 +179,7 @@ Stand der ersten Runde: 185 Favoriten, 24 Produkte mit Nährwerten (23 über Ope
 
 Alle Importer erfüllen dasselbe Interface `parse(eingabe) → RecipeDraft` und liefern nie Nährwerte.
 
-**Kochschritte** (seit 0.7.1, [[Version-0.8.0]]): Ein Entwurf darf Kochschritte mitbringen (Feld `instructions`, Liste von Zeilen). Der Import setzt sie nur, wenn das Rezept noch keine hat, auch bei einem erneuten Import; beim Kochen überarbeitete Schritte bleiben immer. Eine Zeile `## Titel` ist eine Abschnittsüberschrift: Die Kochen-Seite zeigt sie ohne Nummer, die Schritte zählen über die Abschnitte weiter. Cookidoo zeigt die Schritte nicht auf der öffentlichen Seite; sie kommen angemeldet über `cookidoo.CookidooAccount.recipe_steps` (`get_recipe_details`), `modules/importers/cookidoo_steps.py` macht daraus Text (Tags weg, Thermomix-Symbole als Wörter: Linkslauf, Sanftrührstufe, Teigstufe).
+**Kochschritte** (seit 0.7.1, [[Version-0.8.0]]): Ein Entwurf darf Kochschritte mitbringen (Feld `instructions`, Liste von Zeilen). Der Import setzt sie nur, wenn das Rezept noch keine hat, auch bei einem erneuten Import; beim Kochen überarbeitete Schritte bleiben immer. Eine Zeile `## Titel` ist eine Abschnittsüberschrift: Die Kochen-Seite zeigt sie ohne Nummer, die Schritte zählen über die Abschnitte weiter. Cookidoo zeigt die Schritte nicht auf der öffentlichen Seite; sie kommen angemeldet über `cookidoo.CookidooAccount.recipe_steps` (`get_recipe_details`), `modules/importers/cookidoo_steps.py` macht daraus Text (Tags weg, Thermomix-Symbole als Wörter: Linkslauf, Sanftrührstufe, Teigstufe, Andicken).
 
 | Quelle | Eingabe | Weg | Stand |
 | --- | --- | --- | --- |

@@ -5,7 +5,7 @@ Cookidoo liefert Gruppen (Abschnitte wie „Reis“, „Sauce“; bei nur einer 
 Titel) mit Schritten als HTML. Gefunden wurden bisher nur `<nobr>` und `<strong>`, darin
 Thermomix-Angaben wie „3 Min./90°C/…/Stufe 1.5“.
 
-Drei Thermomix-Symbole stehen als Zeichen aus dem privaten Unicode-Bereich im Text (sie
+Thermomix-Symbole stehen als Zeichen aus dem privaten Unicode-Bereich im Text (sie
 brauchen die Schrift von Cookidoo) und werden in Wörter übersetzt; unbekannte fallen weg
 und werden protokolliert, damit sie sich nachtragen lassen.
 
@@ -29,14 +29,18 @@ MAX_SECTION_LENGTH = 100
 TAG_PATTERN = re.compile(r"<[^>]*>")
 PRIVATE_USE_PATTERN = re.compile("[\ue000-\uf8ff]")
 # Zuerst mit dem Wort davor, damit aus „Stufe ⟨Symbol⟩“ nicht „Stufe Sanftrührstufe“ wird
+# Ein Modus steht als Name mit Symbol dahinter („Andicken ⟨Symbol⟩/100°C“); das Symbol fällt weg
 SYMBOL_PHRASES = (
     (re.compile("Teig\\s*\ue001"), "Teigstufe"),
     (re.compile("Stufe\\s*\ue002"), "Sanftrührstufe"),
+    (re.compile("Andicken\\s*\ue031"), "Andicken"),
 )
+# Gefunden bei Rezepten in Cookidoo (2026-12-20, siehe docs/Version-0.8.0.md, K1)
 SYMBOLS = {
     "\ue001": "Teigstufe",
     "\ue002": "Sanftrührstufe",
     "\ue003": "Linkslauf",
+    "\ue031": "Andicken",
 }
 
 logger = logging.getLogger(__name__)

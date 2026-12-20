@@ -14,6 +14,7 @@ from modules.importers.cookidoo_steps import step_text, steps_from_groups
 TEIG = "\ue001"
 SANFT = "\ue002"
 LINKS = "\ue003"
+ANDICKEN = "\ue031"
 
 
 def test_tags_are_removed_also_nested_and_upper_case() -> None:
@@ -37,6 +38,8 @@ def test_tags_are_removed_also_nested_and_upper_case() -> None:
             "5 Min./120°C/Sanftrührstufe dünsten.",
         ),
         (f"<nobr>Teig {TEIG}/1 Min. 30 Sek.</nobr> kneten.", "Teigstufe/1 Min. 30 Sek. kneten."),
+        (f"und <strong><nobr>Andicken {ANDICKEN}/100°C</nobr></strong>.", "und Andicken/100°C."),
+        (f"{ANDICKEN}/90°C rühren.", "Andicken/90°C rühren."),
         (
             f"<nobr>2 Min./95°C/{LINKS}/Stufe {SANFT}</nobr> garen.",
             "2 Min./95°C/Linkslauf/Sanftrührstufe garen.",

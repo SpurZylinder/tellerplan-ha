@@ -63,7 +63,7 @@ def test_only_recipes_without_steps_are_fetched_and_filled(
     report = fill_steps(sessions, pages)
 
     assert pages.step_requests == ["r1", "r2"]
-    assert report.filled == ["Rezept r1", "Rezept r2"]
+    assert [c.title for c in report.filled] == ["Rezept r1", "Rezept r2"]
     session.expire_all()
     assert empty.instructions == "Zwiebel 3 Sek./Stufe 5 zerkleinern.\nÖl zugeben."
     assert blank.instructions == empty.instructions
@@ -144,8 +144,8 @@ def test_wrong_title_missing_and_empty_steps_are_reported(
     report = fill_steps(sessions, pages)
 
     assert report.filled == []
-    assert report.without_steps == ["Rezept r3"]
-    assert [title for title, _ in report.skipped] == ["Von Hand umbenannt", "Rezept r2"]
+    assert [c.title for c in report.without_steps] == ["Rezept r3"]
+    assert [c.title for c, _ in report.skipped] == ["Von Hand umbenannt", "Rezept r2"]
     assert "Rezept r1" in report.skipped[0][1]
     session.expire_all()
     assert renamed.instructions is None
@@ -172,7 +172,8 @@ def test_outage_aborts_and_keeps_progress(
 
     report = fill_steps(sessions, pages)
 
-    assert report.aborted is not None and report.filled == ["Rezept r1"]
+    assert report.aborted is not None
+    assert [c.title for c in report.filled] == ["Rezept r1"]
     session.expire_all()
     assert first.instructions is not None and second.instructions is None
 
@@ -206,4 +207,62 @@ def test_dry_run_works_without_connection(
     monkeypatch.setattr("sys.argv", ["fetch_cookidoo_steps", "--dry-run"])
 
     assert fetch_cookidoo_steps.main() == 0
-    assert "0 Cookidoo-Rezepte ohne Kochschritte." in capsys.readouterr().out
+    assert capsys.readouterr().out.splitlines()[-2] == "0 Cookidoo-Rezepte ohne Kochschritte."
+
+
+def test_report_names_every_filled_recipe_and_ends_with_the_count(
+    monkeypatch: pytest.MonkeyPatch,
+    session: Session,
+    migrated: Settings,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    _cookidoo_recipe(session, "r1", "Rezept r1")
+    _cookidoo_recipe(session, "r2", "Von Hand umbenannt")
+    session.commit()
+    pages = FakeCalendar()
+    _steps(pages, "r1")
+    _steps(pages, "r2")
+    monkeypatch.setattr(fetch_cookidoo_steps, "get_settings", lambda: migrated)
+    monkeypatch.setattr(fetch_cookidoo_steps, "CookidooAccount", lambda *_: _Connected(pages))
+    monkeypatch.setattr("sys.argv", ["fetch_cookidoo_steps"])
+
+    assert fetch_cookidoo_steps.main() == 0
+
+    lines = capsys.readouterr().out.splitlines()
+    assert lines[0] == "Gefüllt:" and "r1" in lines[1] and "Rezept r1" in lines[1]
+    assert "Von Hand umbenannt: Titel passt nicht" in lines[3]
+    assert lines[-1].startswith("2 ohne Kochschritte gefunden. Gefüllt: 1,")
+
+
+def test_dry_run_ends_with_the_count(
+    monkeypatch: pytest.MonkeyPatch,
+    session: Session,
+    migrated: Settings,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    _cookidoo_recipe(session, "r1", "Rezept r1")
+    session.commit()
+    monkeypatch.setattr(fetch_cookidoo_steps, "get_settings", lambda: migrated)
+    monkeypatch.setattr("sys.argv", ["fetch_cookidoo_steps", "--dry-run", "--limit", "5"])
+
+    assert fetch_cookidoo_steps.main() == 0
+
+    lines = capsys.readouterr().out.splitlines()
+    assert "r1" in lines[1] and "Rezept r1" in lines[1]
+    assert lines[-2:] == [
+        "1 Cookidoo-Rezepte ohne Kochschritte.",
+        "Ohne --dry-run würden 1 abgefragt (ca. 1 s).",
+    ]
+
+
+class _Connected:
+    """Verbundener Zugang aus Sicht des Skripts, Schritte aus der Attrappe."""
+
+    def __init__(self, pages: FakeCalendar) -> None:
+        self._pages = pages
+
+    def username(self) -> str:
+        return "Fabi"
+
+    def recipe_steps(self, recipe_id: str) -> RecipeSteps:
+        return self._pages.recipe_steps(recipe_id)

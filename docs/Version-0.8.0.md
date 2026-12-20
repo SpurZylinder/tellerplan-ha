@@ -100,6 +100,7 @@ Geprüft mit je einer öffentlichen Seite pro Quelle (Abruf mit dem User-Agent v
 - **Nummern:** Der `title` eines Schritts zählt **über die Gruppen hinweg weiter** (1–11, nicht in jeder Gruppe neu ab 1). Er wird nicht übernommen, die Kochen-Seite zählt selbst (Entscheidung 7).
 - **Auszeichnung:** außer `<nobr>` auch `<strong>`, verschachtelt (`<strong><nobr>3 Sek./Stufe 8</nobr></strong>`). Darum werden alle Tags entfernt, nicht nur `<nobr>`.
 - **Drittes Symbol:** `U+E001` in „`<nobr>`Teig `U+E001`/1 Min. 30 Sek.`</nobr>` kneten“, also die **Teigknetstufe**. Wird übersetzt: „Teig `U+E001`“ → „Teigstufe“. Bekannt sind damit `U+E001` (Teigstufe), `U+E002` (Sanftrührstufe), `U+E003` (Linkslauf).
+- **Viertes Symbol (Pi-Test von 0.7.2, 2026-12-20):** `U+E031` in `r799378`: „`<strong><nobr>`Andicken `U+E031`/100°C`</nobr></strong>`“, also das Symbol des **Modus „Andicken“** hinter seinem Namen (wie bei „Teig `U+E001`“). Übersetzt in 0.7.3: „Andicken `U+E031`“ → „Andicken“, allein → „Andicken“. Beim Probelauf mit `--limit 3` war es noch unbekannt und wurde entfernt; die Schritte von `r799378` werden darum nach dem Update geleert und neu gefüllt.
 - **Leerraum:** doppelte Leerzeichen im Text („dann  Messbecher“). Werden vereinheitlicht.
 - Weitere Angaben, die als Text bleiben: Stufen mit Komma (`Stufe 0.5`), Temperatur oder „Varoma“ (`25 Min./Varoma/Stufe 1`), Zeiten in Minuten und Sekunden (`1 Min. 30 Sek.`).
 
@@ -158,6 +159,8 @@ Hähnchen 4 Sek./Linkslauf/Stufe 4 zerkleinern und umfüllen.
 - Vor dem Schreiben prüft das Skript erneut, dass die Schritte noch leer sind (falls jemand währenddessen welche einträgt).
 - Ohne verbundenen Cookidoo-Zugang bricht es mit einer Meldung ab (Rückgabe 2), bei Ausfall von Cookidoo mit Rückgabe 1 und behält das Gefüllte. `--dry-run` geht auch ohne Verbindung.
 - Das Skript führt keine Migration aus; das erledigt die App beim Start.
+
+**Nachgebessert in 0.7.3 (2026-12-20, nach dem Probelauf auf dem Pi):** Die Ausgabe nennt jedes gefüllte, übersprungene und bei Cookidoo leere Rezept mit Tellerplan-ID, Cookidoo-ID und Titel; die Zählung steht am Ende, damit sie im Terminal sichtbar bleibt (vorher war bei `--dry-run` der Anfang der Liste weggescrollt und „Gefüllt: 3“ nannte keine Rezepte). Dazu das Symbol `U+E031` (Andicken).
 
 ### K4: Kategorie „Vorspeise“, auf der Rezeptseite ausgeblendet (0.7.2)
 

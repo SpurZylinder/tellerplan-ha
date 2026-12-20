@@ -61,9 +61,9 @@ class Candidate:
 @dataclass
 class Report:
     candidates: list[Candidate] = field(default_factory=list)
-    filled: list[str] = field(default_factory=list)
-    without_steps: list[str] = field(default_factory=list)
-    skipped: list[tuple[str, str]] = field(default_factory=list)
+    filled: list[Candidate] = field(default_factory=list)
+    without_steps: list[Candidate] = field(default_factory=list)
+    skipped: list[tuple[Candidate, str]] = field(default_factory=list)
     # Grund, falls der Lauf abgebrochen ist (Cookidoo nicht erreichbar)
     aborted: str | None = None
 
@@ -96,18 +96,18 @@ def fill_steps(
         try:
             steps = source.recipe_steps(candidate.source_id)
         except RecipeStepsMissingError as error:
-            report.skipped.append((candidate.title, str(error)))
+            report.skipped.append((candidate, str(error)))
             continue
         except CookidooError as error:
             report.aborted = str(error)
             break
         if not same_title(steps.name, candidate.title):
             reason = f"Titel passt nicht, bei Cookidoo heißt es „{steps.name}“."
-            report.skipped.append((candidate.title, reason))
+            report.skipped.append((candidate, reason))
             continue
         lines = steps_from_groups(steps.groups)
         if not lines:
-            report.without_steps.append(candidate.title)
+            report.without_steps.append(candidate)
             continue
         pending[candidate] = lines
         if len(pending) >= BATCH_SIZE:
@@ -126,31 +126,47 @@ def _write(
         for candidate, lines in pending.items():
             recipe = get_recipe(session, candidate.recipe_id)
             if recipe is not None and fill_missing_instructions(recipe, lines):
-                report.filled.append(candidate.title)
+                report.filled.append(candidate)
             else:
-                report.skipped.append((candidate.title, "Hat inzwischen Schritte oder fehlt."))
+                report.skipped.append((candidate, "Hat inzwischen Schritte oder fehlt."))
         session.commit()
     pending.clear()
 
 
+def _line(candidate: Candidate) -> str:
+    """Eine Zeile je Rezept: ID in Tellerplan, Cookidoo-ID, Titel."""
+    return f"  {candidate.recipe_id:>5}  {candidate.source_id:<8}  {candidate.title}"
+
+
 def _print_report(report: Report, dry_run: bool, limit: int | None) -> None:
+    """Listen zuerst, die Zählung am Ende: Sie bleibt im Terminal sichtbar."""
     count = len(report.candidates)
-    print(f"{count} Cookidoo-Rezepte ohne Kochschritte.")
     if dry_run:
+        print("Ohne Kochschritte (ID, Cookidoo-ID, Titel):")
         for candidate in report.candidates:
-            print(f"  {candidate.source_id}  {candidate.title}")
+            print(_line(candidate))
         planned = min(count, limit) if limit is not None else count
+        print(f"{count} Cookidoo-Rezepte ohne Kochschritte.")
         print(f"Ohne --dry-run würden {planned} abgefragt (ca. {planned} s).")
         return
-    print(f"Gefüllt: {len(report.filled)}")
-    if report.without_steps:
-        print(f"Ohne Schritte bei Cookidoo: {len(report.without_steps)}")
-        for title in report.without_steps:
-            print(f"  {title}")
+    sections = (
+        ("Gefüllt", report.filled),
+        ("Ohne Schritte bei Cookidoo", report.without_steps),
+    )
+    for heading, candidates in sections:
+        if candidates:
+            print(f"{heading}:")
+            for candidate in candidates:
+                print(_line(candidate))
     if report.skipped:
-        print(f"Übersprungen: {len(report.skipped)}")
-        for title, reason in report.skipped:
-            print(f"  {title}: {reason}")
+        print("Übersprungen:")
+        for candidate, reason in report.skipped:
+            print(f"{_line(candidate)}: {reason}")
+    print(
+        f"{count} ohne Kochschritte gefunden. Gefüllt: {len(report.filled)}, "
+        f"ohne Schritte bei Cookidoo: {len(report.without_steps)}, "
+        f"übersprungen: {len(report.skipped)}."
+    )
     if report.aborted:
         print(f"Abgebrochen: {report.aborted} Bisher Gefülltes ist gespeichert.")
 
