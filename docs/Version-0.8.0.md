@@ -162,6 +162,8 @@ Hähnchen 4 Sek./Linkslauf/Stufe 4 zerkleinern und umfüllen.
 
 **Nachgebessert in 0.7.3 (2026-12-20, nach dem Probelauf auf dem Pi):** Die Ausgabe nennt jedes gefüllte, übersprungene und bei Cookidoo leere Rezept mit Tellerplan-ID, Cookidoo-ID und Titel; die Zählung steht am Ende, damit sie im Terminal sichtbar bleibt (vorher war bei `--dry-run` der Anfang der Liste weggescrollt und „Gefüllt: 3“ nannte keine Rezepte). Dazu das Symbol `U+E031` (Andicken).
 
+**Lauf auf dem Pi (2026-12-20, 0.7.3):** 175 Cookidoo-Rezepte ohne Kochschritte gefunden, 173 gefüllt, keines ohne Schritte bei Cookidoo, 2 wegen der Titelprüfung übersprungen: `r244510` (Cookidoo hängt „(饺子)“ an den Titel) und `r498851` (in Tellerplan „Kräuterquark (je 100 g)“, bei Cookidoo „Kräuterquark“). Beide sind die richtigen Rezepte; sie wurden einmalig per Befehl im Container mit `steps_from_groups` und `fill_missing_instructions` gefüllt, ohne Titelprüfung (12 und 2 Zeilen). Die Titelprüfung im Skript bleibt streng, damit nie Schritte eines fremden Rezepts landen. Der Bestand ist damit vollständig, das Skript wird nicht mehr gebraucht. Kochen-Seite mit Abschnitten auf dem Pi geprüft (r799378: erste Gruppe bei Cookidoo ohne Titel, darum ohne Überschrift, zweite „Pfeffersauce“).
+
 ### K4: Kategorie „Vorspeise“, auf der Rezeptseite ausgeblendet (0.7.2)
 
 - [ ] „Vorspeise“ in die Vorgabe von `recipe_categories` aufnehmen (`config.yaml`, `dev/options.example.json`, `DOCS.md`). `test_config_consistency.py` muss weiter grün sein.
