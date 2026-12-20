@@ -1,4 +1,5 @@
 import pytest
+from fastapi.testclient import TestClient
 from sqlalchemy.orm import Session
 
 from factories import make_food, make_recipe
@@ -6,8 +7,10 @@ from modules.foods.service import set_unit
 from modules.recipes.service import (
     IngredientInput,
     IngredientIssue,
+    InstructionLine,
     add_ingredient,
     describe_ingredient,
+    instruction_lines,
     instruction_steps,
     remove_ingredient,
     summarize,
@@ -87,3 +90,31 @@ def test_instruction_steps_split_lines_and_skip_blanks(session: Session) -> None
     recipe.instructions = "Zwiebel würfeln.\n\n  Anbraten.  \nAblöschen."
 
     assert instruction_steps(recipe) == ["Zwiebel würfeln.", "Anbraten.", "Ablöschen."]
+
+
+def test_instruction_lines_know_sections(session: Session) -> None:
+    recipe = make_recipe(session)
+    recipe.instructions = "## Reis\nReis garen.\n##   \n## Sauce\nRühren.\nAbschmecken."
+
+    assert instruction_lines(recipe) == [
+        InstructionLine("Reis", is_section=True),
+        InstructionLine("Reis garen."),
+        InstructionLine("Sauce", is_section=True),
+        InstructionLine("Rühren."),
+        InstructionLine("Abschmecken."),
+    ]
+    assert instruction_steps(recipe) == ["Reis garen.", "Rühren.", "Abschmecken."]
+
+
+def test_cook_page_shows_sections_without_number(
+    ingress_client: TestClient, session: Session
+) -> None:
+    recipe = make_recipe(session)
+    recipe.instructions = "## Reis\nReis garen.\n## Sauce\nRühren."
+    session.commit()
+
+    page = ingress_client.get(f"/recipes/{recipe.id}/cook").text
+
+    assert page.count('<li class="cook-section"><h3>') == 2
+    assert "<h3>Reis</h3>" in page and "<li>Reis garen.</li>" in page
+    assert page.index("Reis garen.") < page.index("Sauce") < page.index("Rühren.")

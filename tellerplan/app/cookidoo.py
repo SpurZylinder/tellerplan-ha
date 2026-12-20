@@ -18,6 +18,10 @@ Rezeptseiten (für unbekannte Rezepte aus dem Kalender) kommen ohne Anmeldung vo
 öffentlichen Seite des Landes. Der Link wird nur aus der geprüften ID gebaut,
 Weiterleitungen werden nicht verfolgt, die Größe ist begrenzt.
 
+Kochschritte stehen nicht auf der öffentlichen Seite; sie kommen angemeldet über
+`get_recipe_details` (Gruppen mit Titel, Schritte als HTML). Das Umwandeln in Text
+übernimmt `modules/importers/cookidoo_steps.py`.
+
 Die Bibliothek arbeitet asynchron; die Funktionen hier sind synchron (FastAPI führt
 synchrone Routen in einem eigenen Thread aus, dort läuft `asyncio.run`).
 """
@@ -33,13 +37,15 @@ from pathlib import Path
 from typing import Any
 from urllib.parse import urlsplit
 
-from aiohttp import ClientError, ClientSession, ClientTimeout, CookieJar
+from aiohttp import ClientError, ClientResponseError, ClientSession, ClientTimeout, CookieJar
 from cookidoo_api import (
     Cookidoo,
     CookidooAuthData,
     CookidooAuthException,
     CookidooConfig,
     CookidooException,
+    CookidooParseException,
+    CookidooRequestException,
     get_localization_options,
 )
 
@@ -57,6 +63,7 @@ MAX_NAME_LENGTH = 300
 MAX_PAGE_BYTES = 2 * 1024 * 1024
 HTTP_OK = 200
 USER_AGENT = "Mozilla/5.0 (Tellerplan, privater Rezeptimport)"
+HTTP_NOT_FOUND = 404
 
 logger = logging.getLogger(__name__)
 
@@ -78,6 +85,13 @@ class RecipePageMissingError(CookidooError):
     """Cookidoo liefert zu dieser ID keine Rezeptseite (z. B. 404); andere IDs gehen noch."""
 
 
+class RecipeStepsMissingError(CookidooError):
+    """Zu dieser ID gibt es keine lesbaren Kochschritte (404, unerwartete Antwort).
+
+    Betrifft nur dieses Rezept; andere IDs gehen noch.
+    """
+
+
 @dataclass(frozen=True)
 class CalendarRecipe:
     """Ein Rezept aus dem Cookidoo-Katalog, eingeplant an einem Tag."""
@@ -86,6 +100,15 @@ class CalendarRecipe:
     recipe_id: str
     name: str
     url: str
+
+
+@dataclass(frozen=True)
+class RecipeSteps:
+    """Kochschritte eines Rezepts, wie Cookidoo sie liefert; die Texte sind HTML."""
+
+    name: str
+    # (Gruppentitel, Schritte) in der Reihenfolge des Rezepts; Titel leer = ohne Abschnitt
+    groups: list[tuple[str, list[str]]]
 
 
 @dataclass(frozen=True)
@@ -171,6 +194,36 @@ class CookidooAccount:
         except (CookidooException, ClientError, TimeoutError, UnicodeDecodeError) as error:
             logger.warning("Rezeptseite %s nicht geladen: %s", recipe_id, type(error).__name__)
             raise CookidooError("Die Rezeptseite ist gerade nicht erreichbar.") from error
+
+    def recipe_steps(self, recipe_id: str) -> RecipeSteps:
+        """Kochschritte über die Anmeldung; Fehler als `CookidooError`.
+
+        `RecipeStepsMissingError`, wenn nur dieses Rezept fehlt oder unlesbar ist.
+        """
+        _require_recipe_ids([recipe_id])
+
+        async def load(cookidoo: Cookidoo) -> RecipeSteps:
+            try:
+                details = await cookidoo.get_recipe_details(recipe_id)
+            except CookidooParseException as error:
+                logger.warning("Kochschritte zu %s unlesbar", recipe_id)
+                raise RecipeStepsMissingError("Cookidoo liefert unlesbare Rezeptdaten.") from error
+            except CookidooRequestException as error:
+                if _status(error) != HTTP_NOT_FOUND:
+                    raise
+                raise RecipeStepsMissingError(
+                    "Rezept bei Cookidoo nicht gefunden (404)."
+                ) from error
+            groups = [
+                (
+                    str(group.title or ""),
+                    [str(step.formatted_text or "") for step in group.recipe_steps],
+                )
+                for group in details.step_groups
+            ]
+            return RecipeSteps(str(details.name or "")[:MAX_NAME_LENGTH], groups)
+
+        return self._run(load)
 
     async def _fetch_page(self, recipe_id: str) -> str:
         host = urlsplit((await self._localization()).url).netloc
@@ -274,6 +327,12 @@ def _require_recipe_ids(recipe_ids: list[str]) -> None:
     for recipe_id in recipe_ids:
         if not is_recipe_id(recipe_id):
             raise CookidooError(f"„{recipe_id[:20]}“ ist keine Cookidoo-Rezept-ID.")
+
+
+def _status(error: BaseException) -> int | None:
+    """HTTP-Status hinter einer Ausnahme der Bibliothek, falls es einen gibt."""
+    cause = error.__cause__
+    return cause.status if isinstance(cause, ClientResponseError) else None
 
 
 def _calendar_day(value: object) -> date:

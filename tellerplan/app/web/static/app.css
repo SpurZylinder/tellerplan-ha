@@ -475,6 +475,9 @@ textarea.steps-input { min-height: 160px; }
   font-size: 1rem;
   line-height: 1.5;
 }
+.cook-steps li.cook-section { counter-increment: none; display: block; margin-top: 6px; }
+.cook-steps li.cook-section::before { content: none; }
+.cook-steps li.cook-section h3 { margin: 0; font-family: var(--display); font-size: 1.05rem; }
 .cook-steps li::before {
   content: counter(step);
   font-family: var(--display);

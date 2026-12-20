@@ -5,7 +5,13 @@ from datetime import date, timedelta
 
 from sqlalchemy.orm import Session
 
-from cookidoo import CalendarRecipe, CookidooError, RecipePageMissingError
+from cookidoo import (
+    CalendarRecipe,
+    CookidooError,
+    RecipePageMissingError,
+    RecipeSteps,
+    RecipeStepsMissingError,
+)
 from modules.foods.models import Food, FoodSource
 from modules.foods.service import FoodInput, create_food, set_unit
 from modules.recipes.models import Recipe
@@ -58,6 +64,10 @@ class FakeCalendar:
         self.pages: dict[str, str] = {}
         self.page_requests: list[str] = []
         self.unreachable = False
+        # Kochschritte je ID als (Gruppentitel, Schritte als HTML); fehlende wie 404
+        self.steps: dict[str, list[tuple[str, list[str]]]] = {}
+        self.step_requests: list[str] = []
+        self.steps_unreachable = False
 
     def read_calendar(self, first: date, last: date) -> list[CalendarRecipe]:
         return [
@@ -84,6 +94,14 @@ class FakeCalendar:
         if recipe_id not in self.pages:
             raise RecipePageMissingError("Rezeptseite nicht gefunden (404).")
         return self.pages[recipe_id]
+
+    def recipe_steps(self, recipe_id: str) -> RecipeSteps:
+        self.step_requests.append(recipe_id)
+        if self.unreachable or self.steps_unreachable:
+            raise CookidooError("Cookidoo ist gerade nicht erreichbar.")
+        if recipe_id not in self.steps:
+            raise RecipeStepsMissingError("Rezept bei Cookidoo nicht gefunden (404).")
+        return RecipeSteps(f"Rezept {recipe_id}", self.steps[recipe_id])
 
     def _maybe_fail(self, action: str, day: date) -> None:
         if (action, day) in self.fail:

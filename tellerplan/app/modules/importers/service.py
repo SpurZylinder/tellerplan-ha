@@ -1,13 +1,15 @@
 """Import von Rezeptentwürfen im Format „tellerplan-recipes“ (z. B. aus tools/cookidoo_fetch.py).
 
-Regel 2: Ein Entwurf liefert Titel, Portionen, Link, Quell-ID und rohe Zutatenzeilen,
-nie Nährwerte. Werte der Quelle kommen nur als Vergleich (`reference`) mit.
+Regel 2: Ein Entwurf liefert Titel, Portionen, Link, Quell-ID, rohe Zutatenzeilen und
+Kochschritte (`instructions`, optional, eine Liste von Zeilen), nie Nährwerte. Werte der
+Quelle kommen nur als Vergleich (`reference`) mit.
 
 Ein Rezept mit derselben Quelle und Quell-ID wird nicht doppelt angelegt. Bei einem
 erneuten Import werden Titel, Portionen, Link, Notiz und Vergleichswerte aktualisiert;
 Zutaten, Kochschritte und eine schon gesetzte Kategorie bleiben, damit von Hand
 Gepflegtes nicht verloren geht. Nur ein Rezept ganz ohne Zutaten (Platzhalter aus dem
-Cookidoo-Kalender) bekommt beim Import seine Zutatenzeilen.
+Cookidoo-Kalender) bekommt beim Import seine Zutatenzeilen, nur eines ohne Kochschritte
+seine Schritte. Beim Kochen überarbeitete Schritte überschreibt ein Import nie.
 """
 
 from dataclasses import dataclass, field
@@ -108,6 +110,14 @@ def _note(draft: dict[str, Any]) -> str | None:
     return " · ".join(parts) or None
 
 
+def _instructions(value: object) -> str | None:
+    """Kochschritte des Entwurfs als Text, ein Schritt pro Zeile; leer → None."""
+    if not isinstance(value, list):
+        return None
+    lines = [" ".join(line.split()) for line in value if isinstance(line, str)]
+    return "\n".join(line for line in lines if line) or None
+
+
 def _recipe_input(draft: dict[str, Any]) -> RecipeInput:
     return RecipeInput(
         title=draft["title"].strip(),
@@ -115,6 +125,7 @@ def _recipe_input(draft: dict[str, Any]) -> RecipeInput:
         category=_category(draft.get("category")),
         source_url=draft.get("source_url") or None,
         note=_note(draft),
+        instructions=_instructions(draft.get("instructions")),
     )
 
 
@@ -180,13 +191,22 @@ def import_drafts(session: Session, source: str, drafts: list[dict[str, Any]]) -
     return import_document(session, document)
 
 
+def has_instructions(recipe: Recipe) -> bool:
+    """Hat das Rezept schon Kochschritte (nicht nur Leerraum)?"""
+    return bool((recipe.instructions or "").strip())
+
+
 def _with_instructions(recipe: Recipe, data: RecipeInput) -> RecipeInput:
-    """Von Hand eingetragene Kochschritte und Kategorien überstehen einen erneuten Import."""
+    """Vorhandene Kochschritte und Kategorien überstehen einen erneuten Import.
+
+    Fehlen dem Rezept die Schritte, kommen sie aus dem Entwurf (Entscheidung 1 in
+    Version-0.8.0): Schritte, die beim Kochen überarbeitet wurden, bleiben immer.
+    """
     return RecipeInput(
         title=data.title,
         servings=data.servings,
         category=recipe.category or data.category,
         source_url=data.source_url,
         note=data.note,
-        instructions=recipe.instructions,
+        instructions=recipe.instructions if has_instructions(recipe) else data.instructions,
     )

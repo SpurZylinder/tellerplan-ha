@@ -178,3 +178,34 @@ def test_upload_page_reports_invalid_file(ingress_client: TestClient) -> None:
 
 def test_settings_link_to_import(ingress_client: TestClient) -> None:
     assert 'href="/settings/import"' in ingress_client.get("/settings").text
+
+
+def test_import_brings_instructions(session: Session) -> None:
+    import_document(session, _document(instructions=["## Teig", "Mehl sieben.", "  ", "Kneten."]))
+
+    assert _imported(session).instructions == "## Teig\nMehl sieben.\nKneten."
+
+
+def test_reimport_fills_missing_instructions(session: Session) -> None:
+    import_document(session, _document())
+    assert _imported(session).instructions is None
+
+    import_document(session, _document(instructions=["Ofen vorheizen."]))
+
+    assert _imported(session).instructions == "Ofen vorheizen."
+
+
+def test_reimport_never_overwrites_instructions(session: Session) -> None:
+    import_document(session, _document(instructions=["Von der Quelle."]))
+    _imported(session).instructions = "Beim Kochen verbessert."
+
+    import_document(session, _document(instructions=["Neu von der Quelle."]))
+    import_document(session, _document())
+
+    assert _imported(session).instructions == "Beim Kochen verbessert."
+
+
+def test_invalid_instructions_are_ignored(session: Session) -> None:
+    import_document(session, _document(instructions="kein Array"))
+
+    assert _imported(session).instructions is None

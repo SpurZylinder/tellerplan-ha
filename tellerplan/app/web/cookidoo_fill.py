@@ -14,6 +14,11 @@ Was nicht klappt, bleibt Platzhalter und kommt beim nächsten Mal wieder dran:
 - Titel passt nicht → überspringen (womöglich eine andere Seite), der Grund wird gezeigt.
 - Cookidoo nicht erreichbar → abbrechen, damit nicht jede Seite ihre Zeitüberschreitung
   abwartet.
+
+Die Kochschritte stehen nicht auf der Seite, sie kommen angemeldet über
+`recipe_steps`. Fehlen sie oder ist Cookidoo dafür nicht erreichbar, wird der Platzhalter
+trotzdem gefüllt, nur ohne Schritte; das Hilfsskript `scripts/fetch_cookidoo_steps` holt
+sie später nach. Nach dem ersten Ausfall versucht ein Lauf keine Schritte mehr.
 """
 
 import logging
@@ -24,8 +29,14 @@ from typing import Any, Protocol
 
 from sqlalchemy.orm import Session
 
-from cookidoo import CookidooError, RecipePageMissingError
+from cookidoo import (
+    CookidooError,
+    RecipePageMissingError,
+    RecipeSteps,
+    RecipeStepsMissingError,
+)
 from modules.importers.cookidoo_page import RecipePageError, draft_from_page, same_title
+from modules.importers.cookidoo_steps import steps_from_groups
 from modules.importers.service import ImportResult, import_drafts
 from modules.planner.service import adopt_standard_servings
 from modules.recipes.models import COOKIDOO_SOURCE, Recipe
@@ -42,6 +53,8 @@ class RecipePages(Protocol):
     """Was das Füllen von Cookidoo braucht; erfüllt von `cookidoo.CookidooAccount`."""
 
     def recipe_page(self, recipe_id: str) -> str: ...
+
+    def recipe_steps(self, recipe_id: str) -> RecipeSteps: ...
 
 
 @dataclass(frozen=True)
@@ -77,6 +90,7 @@ def fill_placeholders(
     placeholders = [recipe for recipe in recipes if recipe.is_placeholder and recipe.source_id]
     result = FillResult()
     drafts: list[dict[str, Any]] = []
+    steps = StepLoader(pages)
     for number, recipe in enumerate(placeholders):
         if number >= MAX_PAGES_PER_RUN:
             result.skipped.append(Skipped(recipe.title, "Für diesmal genug Seiten geladen."))
@@ -91,6 +105,7 @@ def fill_placeholders(
         except CookidooError as error:
             result.skipped += [Skipped(rest.title, str(error)) for rest in placeholders[number:]]
             break
+        draft["instructions"] = steps.lines(recipe)
         drafts.append(draft)
     if not drafts:
         return result
@@ -109,3 +124,24 @@ def _draft(pages: RecipePages, recipe: Recipe) -> dict[str, Any]:
     if not same_title(draft["title"], recipe.title):
         raise RecipePageError(f"Titel passt nicht, die Rezeptseite heißt „{draft['title']}“.")
     return draft
+
+
+class StepLoader:
+    """Holt Kochschritte für einen Lauf; nach einem Ausfall von Cookidoo keine mehr."""
+
+    def __init__(self, pages: RecipePages) -> None:
+        self._pages = pages
+        self._available = True
+
+    def lines(self, recipe: Recipe) -> list[str]:
+        """Zeilen für `recipe.instructions`; leer, wenn es keine Schritte gibt."""
+        if not self._available or recipe.source_id is None:
+            return []
+        try:
+            return steps_from_groups(self._pages.recipe_steps(recipe.source_id).groups)
+        except RecipeStepsMissingError as error:
+            logger.info("Keine Kochschritte zu %s: %s", recipe.source_id, error)
+        except CookidooError as error:
+            logger.warning("Kochschritte von Cookidoo nicht geladen: %s", error)
+            self._available = False
+        return []

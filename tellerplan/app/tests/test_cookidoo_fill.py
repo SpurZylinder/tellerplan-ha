@@ -208,3 +208,48 @@ def test_import_page_without_connection_has_no_fill_button(
         session.commit()
 
     assert "Platzhalter füllen" not in ingress_client.get("/settings/import").text
+
+
+# --- Kochschritte beim Füllen --------------------------------------------------------
+
+
+def test_placeholder_gets_its_steps(session: Session) -> None:
+    recipe = _placeholder(session, "r1", "Linsen-Dal")
+    pages = FakeCalendar()
+    pages.pages["r1"] = _page("Linsen-Dal")
+    pages.steps["r1"] = [
+        ("Dal", ["Linsen <nobr>20 Min./100°C/\ue003/Stufe 1</nobr> garen."]),
+        ("Reis", ["Reis kochen."]),
+    ]
+
+    fill_placeholders(session, pages, [recipe])
+
+    assert (
+        recipe.instructions
+        == "## Dal\nLinsen 20 Min./100°C/Linkslauf/Stufe 1 garen.\n## Reis\nReis kochen."
+    )
+
+
+def test_missing_steps_still_fill_the_placeholder(session: Session) -> None:
+    recipe = _placeholder(session, "r1", "Linsen-Dal")
+    pages = FakeCalendar()
+    pages.pages["r1"] = _page("Linsen-Dal")
+
+    result = fill_placeholders(session, pages, [recipe])
+
+    assert result.filled == 1 and not recipe.is_placeholder
+    assert recipe.instructions is None
+
+
+def test_after_a_steps_outage_no_more_steps_are_requested(session: Session) -> None:
+    first = _placeholder(session, "r1", "Linsen-Dal")
+    second = _placeholder(session, "r2", "Bohnen-Chili")
+    pages = FakeCalendar()
+    pages.pages.update({"r1": _page("Linsen-Dal"), "r2": _page("Bohnen-Chili")})
+    pages.steps_unreachable = True
+
+    result = fill_placeholders(session, pages, [first, second])
+
+    assert result.filled == 2
+    assert pages.step_requests == ["r1"]
+    assert first.instructions is None and second.instructions is None

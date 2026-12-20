@@ -3,6 +3,9 @@
 Welches Lebensmittel eine Zeile rechnet: das bewusst gewählte Produkt der Zeile,
 sonst das Standardprodukt ihrer Grundzutat (`resolved_food`). Grundzutaten
 „ohne Nährwerte“ (Gewürze) zählen als vollständig mit 0 kcal.
+
+Kochschritte stehen als Text in `recipe.instructions`, ein Schritt pro Zeile. Eine Zeile
+mit `SECTION_PREFIX` davor ist eine Abschnittsüberschrift (z. B. „## Reis“), kein Schritt.
 """
 
 import enum
@@ -40,6 +43,18 @@ class RecipeInput:
     source_url: str | None = None
     note: str | None = None
     instructions: str | None = None
+
+
+# Vorsilbe einer Abschnittsüberschrift in den Kochschritten, z. B. „## Reis“
+SECTION_PREFIX = "## "
+
+
+@dataclass(frozen=True)
+class InstructionLine:
+    """Eine Zeile der Kochschritte: ein Schritt oder eine Abschnittsüberschrift."""
+
+    text: str
+    is_section: bool = False
 
 
 @dataclass(frozen=True)
@@ -170,10 +185,23 @@ def toggle_favorite(session: Session, recipe: Recipe) -> Recipe:
     return recipe
 
 
+def instruction_lines(recipe: Recipe) -> list[InstructionLine]:
+    """Kochschritte als Liste; leere Zeilen fallen weg, `## …` wird zur Überschrift."""
+    lines = []
+    for raw in (recipe.instructions or "").splitlines():
+        line = raw.strip()
+        if line.startswith(SECTION_PREFIX.strip()):
+            title = line.lstrip("#").strip()
+            if title:
+                lines.append(InstructionLine(title, is_section=True))
+        elif line:
+            lines.append(InstructionLine(line))
+    return lines
+
+
 def instruction_steps(recipe: Recipe) -> list[str]:
-    """Kochschritte als Liste: jede nicht leere Zeile ist ein Schritt."""
-    lines = (recipe.instructions or "").splitlines()
-    return [line.strip() for line in lines if line.strip()]
+    """Nur die Schritte, ohne Abschnittsüberschriften."""
+    return [line.text for line in instruction_lines(recipe) if not line.is_section]
 
 
 def describe_ingredient(quantity: float | None, unit: str | None, food_name: str) -> str:

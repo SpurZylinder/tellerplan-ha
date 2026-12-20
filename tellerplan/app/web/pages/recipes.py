@@ -28,7 +28,7 @@ from modules.recipes.service import (
     get_ingredient,
     get_recipe,
     ingredient_label,
-    instruction_steps,
+    instruction_lines,
     line_breakdown,
     list_categories,
     recipe_summaries,
@@ -196,7 +196,7 @@ def recipe_cook(request: Request, session: SessionDep, recipe_id: int) -> HTMLRe
         tab="recipes",
         recipe=recipe,
         lines=[(ingredient_label(i), i) for i in recipe.ingredients],
-        steps=instruction_steps(recipe),
+        steps=instruction_lines(recipe),
     )
 
 

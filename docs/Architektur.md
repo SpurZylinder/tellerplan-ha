@@ -57,7 +57,7 @@ Neun Fachmodule (Abhängigkeiten siehe Regel 7 in `CLAUDE.md`) mit klaren Grenze
 | `foods` | Lebensmittel mit Nährwerten pro 100 g aus BLS 4.0, Open Food Facts und eigenen Einträgen; Suche; Einheiten pro Lebensmittel | – |
 | `nutrition` | Menge + Einheit → Gramm → Nährwerte; Summen für Rezept, Portion, Tag | `foods` |
 | `recipes` | Rezepte, Zutatenlisten, Zuordnung Zutat → Lebensmittel, Alias-Lernen, Matching-Status | `foods`, `nutrition` |
-| `importers` | Quelle → Rezeptentwurf (Titel, Portionen, Link, rohe Zutatenzeilen); keine Nährwerte | `recipes` |
+| `importers` | Quelle → Rezeptentwurf (Titel, Portionen, Link, rohe Zutatenzeilen, Kochschritte); keine Nährwerte | `recipes` |
 | `planner` | Wochenplan über 1–2 Wochen: Tag → Rezepte mit geplanten Portionen (Vorgabe: Standardportionen des Rezepts) | `recipes` |
 | `shopping` | Einkaufsliste aus dem Plan: Zutaten zusammenfassen, Vorratsartikel aussortieren, an Bring senden | `planner`, `recipes` |
 | `diary` | Tagebuch mit vier Mahlzeiten, Tageslimit als Halbkreis, Makro-Balken; Übernahme aus dem Plan mit gegessenen Portionen; je Benutzer getrennt | `nutrition`, `recipes`, `planner`, `users` |
@@ -99,7 +99,7 @@ Vier Abläufe tragen die App: Rezept anlegen, Zutaten zuordnen, planen, loggen.
 **Rezept importieren**
 
 1. Eingabe: URL, Cookidoo-ID, Kurzbefehl-Share oder eingefügter Text.
-2. Importer erzeugt einen Entwurf: Titel, Standardportionen, Link, rohe Zutatenzeilen.
+2. Importer erzeugt einen Entwurf: Titel, Standardportionen, Link, rohe Zutatenzeilen und Kochschritte (seit 0.7.1).
 3. Parser zerlegt jede Zeile in Menge, Einheit und Zutat („200 g Sahne“ → 200 / g / Sahne).
 4. Rezept wird gespeichert, auch wenn noch keine Zutat zugeordnet ist.
 
@@ -178,6 +178,8 @@ Stand der ersten Runde: 185 Favoriten, 24 Produkte mit Nährwerten (23 über Ope
 ## Importer
 
 Alle Importer erfüllen dasselbe Interface `parse(eingabe) → RecipeDraft` und liefern nie Nährwerte.
+
+**Kochschritte** (seit 0.7.1, [[Version-0.8.0]]): Ein Entwurf darf Kochschritte mitbringen (Feld `instructions`, Liste von Zeilen). Der Import setzt sie nur, wenn das Rezept noch keine hat, auch bei einem erneuten Import; beim Kochen überarbeitete Schritte bleiben immer. Eine Zeile `## Titel` ist eine Abschnittsüberschrift: Die Kochen-Seite zeigt sie ohne Nummer, die Schritte zählen über die Abschnitte weiter. Cookidoo zeigt die Schritte nicht auf der öffentlichen Seite; sie kommen angemeldet über `cookidoo.CookidooAccount.recipe_steps` (`get_recipe_details`), `modules/importers/cookidoo_steps.py` macht daraus Text (Tags weg, Thermomix-Symbole als Wörter: Linkslauf, Sanftrührstufe, Teigstufe).
 
 | Quelle | Eingabe | Weg | Stand |
 | --- | --- | --- | --- |
@@ -403,7 +405,7 @@ Vor dem Tag `v0.1.0` behoben (2026-10-25): K1, K2, K3, K5, C-B, dazu C-F.
 - [ ] Liefern Chefkoch und Einfach Backen strukturierte Rezeptdaten? Vor Stufe 5 prüfen.
 - [x] Welche Nährstoffe werden übernommen? Aus BLS die sieben vorhandenen Felder (kcal, Eiweiß, Fett, KH, Ballaststoffe, Zucker, Salz); weitere lassen sich aus der Excel-Datei nachziehen. Offen bleibt, welche davon die Oberfläche zeigt.
 - [ ] HTTPS für die API auf Port 8099, vor dem Cookidoo-Kurzbefehl in Stufe 4: Bisher spricht der Port direkt HTTP, ein Token von unterwegs ginge unverschlüsselt. Optionen: Zertifikate von Home Assistant einbinden (`map: ssl` in `config.yaml`, uvicorn mit `/ssl/fullchain.pem` und `/ssl/privkey.pem`) oder Zugriff über einen vorhandenen Reverse Proxy. Ingress ist nicht betroffen, dort übernimmt Home Assistant HTTPS. Lokal bleibt HTTP; Browser-Funktionen wie Kamera (Barcode, Stufe 5) oder Bildschirm wach halten brauchen auf dem iPhone eine HTTPS-Verbindung, also Ingress.
-- [ ] Kochschritte von Cookidoo übernehmen? Entschieden am 2026-10-25: im ersten Schritt nicht, zum Kochen genügt „In Cookidoo öffnen“. Später ergänzen (JSON-LD `recipeInstructions`, `tools/cookidoo_fetch.py`); dafür Regel 2 erweitern. **Eingeplant in 0.8.0** (Entscheidung 2026-12-20, siehe [[Version-0.8.0]]).
+- [x] Kochschritte von Cookidoo übernehmen? Entschieden am 2026-10-25: im ersten Schritt nicht, zum Kochen genügt „In Cookidoo öffnen“. Später ergänzen; dafür Regel 2 erweitern. **Umgesetzt in 0.7.1** (Regel 2 erweitert, neue Platzhalter bringen ihre Schritte mit; für den Bestand folgt das Hilfsskript, siehe [[Version-0.8.0]]). Die öffentliche Seite hat keine Schritte, sie kommen über die Anmeldung.
 - [ ] Wie groß ist die Sammlung „Fürth“, und soll sie komplett oder schrittweise importiert werden?
 
 **Zuordnung: weitere Ideen aus der Prüfung vom 2026-10-28**

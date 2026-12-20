@@ -9,7 +9,13 @@ from types import SimpleNamespace
 from typing import Any
 
 import pytest
-from cookidoo_api import CookidooAuthData, CookidooAuthException, CookidooRequestException
+from aiohttp import ClientResponseError
+from cookidoo_api import (
+    CookidooAuthData,
+    CookidooAuthException,
+    CookidooParseException,
+    CookidooRequestException,
+)
 from fastapi.testclient import TestClient
 
 import clock
@@ -20,6 +26,7 @@ from cookidoo import (
     CookidooError,
     NotConnectedError,
     RecipePageMissingError,
+    RecipeStepsMissingError,
     is_recipe_id,
     week_starts,
 )
@@ -38,6 +45,8 @@ class FakeCookidoo:
     fail_requests = False
     # Datum, das Cookidoo statt des echten Tags liefert, z. B. für kaputte Antworten
     day_id: str | None = None
+    # Kochschritte je ID als (Gruppentitel, Schritte); "parse" bzw. eine Zahl = Fehler
+    recipe_details: dict[str, list[tuple[str, list[str]]] | str | int]
 
     def __init__(self, session: object, cfg: Any, on_auth_data_update: Any = None) -> None:
         self.cfg = cfg
@@ -81,6 +90,25 @@ class FakeCookidoo:
             if monday <= planned < monday + timedelta(days=7) and recipes
         ]
 
+    async def get_recipe_details(self, recipe_id: str) -> SimpleNamespace:
+        details = self.recipe_details[recipe_id]
+        if details == "parse":
+            raise CookidooParseException("Unerwartete Antwort")
+        if isinstance(details, int):
+            cause = ClientResponseError(None, (), status=details)  # type: ignore[arg-type]
+            raise CookidooRequestException("Anfrage gescheitert") from cause
+        assert not isinstance(details, str)
+        groups = [
+            SimpleNamespace(
+                title=title,
+                recipe_steps=[
+                    SimpleNamespace(title=str(n), formatted_text=s) for n, s in enumerate(steps)
+                ],
+            )
+            for title, steps in details
+        ]
+        return SimpleNamespace(name=f"Rezept {recipe_id}", step_groups=groups)
+
     async def add_recipes_to_calendar(self, day: date, recipe_ids: list[str]) -> None:
         self.calendar.setdefault(day, []).extend((rid, False) for rid in recipe_ids)
 
@@ -100,6 +128,7 @@ def fake(monkeypatch: pytest.MonkeyPatch) -> type[FakeCookidoo]:
     FakeCookidoo.details = {}
     FakeCookidoo.fail_requests = False
     FakeCookidoo.day_id = None
+    FakeCookidoo.recipe_details = {}
     monkeypatch.setattr(cookidoo_module, "Cookidoo", FakeCookidoo)
     monkeypatch.setattr(cookidoo_module, "get_localization_options", _localization)
     return FakeCookidoo
@@ -515,3 +544,48 @@ def test_token_file_is_only_readable_by_the_owner(account: CookidooAccount) -> N
         os.umask(old_umask)
 
     assert account.token_path.stat().st_mode & 0o777 == 0o600
+
+
+def _connected(account: CookidooAccount) -> CookidooAccount:
+    account.connect("ich@example.org", PASSWORD)
+    return account
+
+
+def test_recipe_steps_keep_groups_and_html(
+    account: CookidooAccount, fake: type[FakeCookidoo]
+) -> None:
+    fake.recipe_details["r1"] = [("Reis", ["<nobr>20 Min.</nobr> garen."]), ("Sauce", ["Rühren."])]
+
+    steps = _connected(account).recipe_steps("r1")
+
+    assert steps.name == "Rezept r1"
+    assert steps.groups == [("Reis", ["<nobr>20 Min.</nobr> garen."]), ("Sauce", ["Rühren."])]
+
+
+@pytest.mark.parametrize("failure", ["parse", 404])
+def test_recipe_steps_missing_for_this_recipe_only(
+    account: CookidooAccount, fake: type[FakeCookidoo], failure: str | int
+) -> None:
+    fake.recipe_details["r1"] = failure
+
+    with pytest.raises(RecipeStepsMissingError):
+        _connected(account).recipe_steps("r1")
+
+
+def test_recipe_steps_other_status_means_unreachable(
+    account: CookidooAccount, fake: type[FakeCookidoo]
+) -> None:
+    fake.recipe_details["r1"] = 503
+
+    with pytest.raises(CookidooError) as error:
+        _connected(account).recipe_steps("r1")
+
+    assert not isinstance(error.value, RecipeStepsMissingError)
+    assert "nicht erreichbar" in str(error.value)
+
+
+def test_recipe_steps_need_a_connection_and_a_valid_id(account: CookidooAccount) -> None:
+    with pytest.raises(NotConnectedError):
+        account.recipe_steps("r1")
+    with pytest.raises(CookidooError):
+        _connected(account).recipe_steps("../r1")

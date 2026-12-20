@@ -12,7 +12,7 @@ Die vollständige Architektur steht in `docs/Architektur.md`. Lies sie vor jeder
 ## Unverrückbare Regeln
 
 1. **Nährwerte existieren nur an `food`** (pro 100 g). Rezepte, Plan und Tagebuch speichern keine eigenen Nährwertfelder. Einzige Ausnahme: `recipe_reference` hält Vergleichswerte der Quelle, die nur angezeigt und nie gerechnet werden.
-2. **Importer liefern nie Nährwerte.** Ein Import erzeugt nur Titel, Standardportionen, Quell-Link, Quell-ID und rohe Zutatenzeilen. Nährwertangaben der Quelle (Cookidoo, Chefkoch …) fließen nie in die Rechnung; sie dürfen nur als Vergleichswert (`recipe_reference`) mitkommen.
+2. **Importer liefern nie Nährwerte.** Ein Import erzeugt nur Titel, Standardportionen, Quell-Link, Quell-ID, rohe Zutatenzeilen und Kochschritte. Nährwertangaben der Quelle (Cookidoo, Chefkoch …) fließen nie in die Rechnung; sie dürfen nur als Vergleichswert (`recipe_reference`) mitkommen. Kochschritte setzt ein Import nur in ein Rezept, das noch keine hat; beim Kochen überarbeitete Schritte überschreibt er nie.
 3. **Nur `modules/nutrition` rechnet Nährwerte.** Alle anderen Module fragen es.
 4. **`diary_entry` speichert einen Nährwert-Snapshot.** Spätere Rezeptänderungen dürfen vergangene Tage nicht verändern.
 5. **Portionen:** Rezept = Standardportionen; `plan_entry` = Rezept an einem Tag mit geplanten Portionen (Vorgabe: Standardportionen; keine Mahlzeit); `diary_entry` = gegessene Portionen. Nur das Tagebuch zählt für die Tageswerte, eingetragen wird nur auf „Heute“.
