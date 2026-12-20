@@ -6,9 +6,11 @@ Einstieg in die Projektdoku. Dieser Ordner ist der sichtbare Teil des Obsidian-V
 
 - [[Architektur]] – Ziele, Module, Datenmodell, Abläufe, Ausbaustufen
 - [[Entwicklung]] – lokal einrichten, starten, prüfen, migrieren, veröffentlichen
+- [[Docker]] – Tellerplan im Container: was wo liegt (`/app`, `/data`), hineinschauen mit `docker exec`, lokal ohne Container
 - [[Datenpflege]] – Rezepte (Cookidoo) und Produkte (REWE, Open Food Facts) aufbereiten und importieren
 - [[Version-0.6.0]] – 0.6.0 (veröffentlicht 2026-11-29): Befunde, dann mehrere Benutzer und Rollen
 - [[Version-0.7.0]] – 0.7.0 (veröffentlicht 2026-12-19): Kellerinventar (Kisten, Regale, Suche, Pflege mit Fotos)
+- [[Version-0.8.0]] – 0.8.0 (in Planung): Kochschritte von Cookidoo, Chefkoch und Einfach Backen, Springform umrechnen
 - [[Kellerinventar]] – Anforderungen, Austauschformat, Etikett-Layout und 3D-Konzept fürs Kellerinventar
 - [[Versionsplan]] – nächste Versionen 0.8.0 bis 0.14.0 und die Regel für Befunde
 - [[Cookidoo-Sync]] – Abgleich mit dem Cookidoo-Kalender (0.5.0): Plan, Regeln, Tests, Sicherheitsprüfung
