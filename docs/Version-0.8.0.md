@@ -9,14 +9,14 @@ Plan vom 2026-12-20. Rahmen und Regel für Befunde: [[Versionsplan]]. Aufbau wie
 - **Bestand einmal nachziehen:** Ein Hilfsskript geht alle Cookidoo-Rezepte durch. Bei jedem Rezept ohne Kochschritte ruft es die Rezeptseite auf und übernimmt die Schritte. Es wird per Bash in der HA-Instanz gestartet. In der Oberfläche gibt es dafür keinen Knopf.
 - **Chefkoch und Einfach Backen:** Rezepte von chefkoch.de und einfachbacken.de lassen sich über ihren Link importieren, so wie Cookidoo-Rezepte: Titel, Standardportionen, Link, Quell-ID, rohe Zutatenzeilen und Kochschritte. Danach werden die Zutaten wie gewohnt zugeordnet.
 
-Die Kochschritte kommen zuerst: Sie bauen auf dem vorhandenen Cookidoo-Abruf auf und sind schnell nutzbar. Die Chefkoch- und Einfach-Backen-Importer nutzen danach dasselbe Lesen der Schritte.
+Die Kochschritte kommen zuerst: Sie bauen auf der vorhandenen Cookidoo-Anbindung auf und sind schnell nutzbar. Danach folgen die Importer für Chefkoch und Einfach Backen.
 
 ## Ausgangslage
 
 - Kochschritte gibt es seit Migration 0004 als `recipe.instructions` (ein Schritt pro Zeile). Angezeigt werden sie nur auf der Kochen-Seite (`instruction_steps` in `modules/recipes/service.py`).
 - `modules/importers/cookidoo_page.py` liest aus dem JSON-LD (`schema.org/Recipe`) nur Titel, Portionen, Gesamtzeit, Zutaten und Nährwerte zum Vergleich. `recipeInstructions` liest es noch nicht.
 - Ein erneuter Import lässt Kochschritte schon heute stehen (`_with_instructions` in `modules/importers/service.py`). Das bleibt so.
-- Die Rezeptseite holt `cookidoo.CookidooAccount.recipe_page`: Sie ist öffentlich, also ohne Anmeldung, gedrosselt und mit Größen- und Zeitgrenze. Das Füllen von Platzhaltern (`web/cookidoo_fill.py`) prüft vor dem Import den Titel (`same_title`).
+- Die Rezeptseite holt `cookidoo.CookidooAccount.recipe_page`: Sie ist öffentlich, also ohne Anmeldung, gedrosselt und mit Größen- und Zeitgrenze. **Sie enthält aber keine Kochschritte** (K1). Das Füllen von Platzhaltern (`web/cookidoo_fill.py`) prüft vor dem Import den Titel (`same_title`).
 - Am 2026-10-25 war entschieden: Kochschritte von Cookidoo werden zunächst nicht übernommen, sondern später ergänzt, und Regel 2 wird dafür erweitert ([[Architektur#Ausbaustufen und offene Punkte]]). Das geschieht jetzt.
 
 ## Entscheidungen
@@ -25,7 +25,7 @@ Punkte 1 bis 4, 8 und 9 hat Fabian am 2026-12-20 entschieden. Eine erste Fassung
 
 1. **Nie überschreiben (entschieden 2026-12-20):** Ein Import, das Hilfsskript eingeschlossen, setzt Kochschritte nur, wenn `recipe.instructions` leer ist (leer oder nur Leerraum). Vorhandene Schritte bleiben immer stehen, auch wenn die Quelle andere liefert. **Grund:** Schritte werden beim Kochen überarbeitet, und diese Fassung ist wertvoller als die der Quelle.
 2. **Kein Knopf, nur ein Hilfsskript (entschieden 2026-12-20):** `scripts/fetch_cookidoo_steps.py` wird per Bash in der HA-Instanz gestartet. Ein Knopf würde verwirren, weil die Aktion nur einmal für den Bestand gebraucht wird.
-3. **Was das Skript macht (entschieden 2026-12-20):** Es nimmt alle Rezepte mit Quelle `cookidoo` und `source_id`. Ist ein Rezept ohne Kochschritte, ruft es die Rezeptseite auf, liest die Schritte und schreibt nur diese. Rezepte mit Schritten fasst es nicht an und ruft für sie auch keine Seite ab.
+3. **Was das Skript macht (entschieden 2026-12-20):** Es nimmt alle Rezepte mit Quelle `cookidoo` und `source_id`. Ist ein Rezept ohne Kochschritte, holt es die Schritte von Cookidoo und schreibt nur diese. Rezepte mit Schritten fasst es nicht an und fragt für sie auch nichts ab. Nach K1 kommen die Schritte nicht von der öffentlichen Seite, sondern über die Anmeldung aus `cookidoo-api` (`get_recipe_details`). Das Skript braucht also den verbundenen Cookidoo-Zugang.
 4. **Neue Imports bringen Schritte mit (entschieden 2026-12-20):** Regel 2 wird erweitert: Ein Import liefert Titel, Standardportionen, Quell-Link, Quell-ID, rohe Zutatenzeilen **und Kochschritte**, aber nie Nährwerte. Das gilt für jede Quelle.
 5. **Nur die Schritte:** Das Skript nutzt eine eigene Funktion `fill_missing_instructions` in `modules/importers/service.py`, nicht `import_document`. So bleiben Titel, Portionen, Notiz, Kategorie, Zutaten und Vergleichswerte unberührt. Nährwerte, Plan und Tagebuch sind nicht betroffen, denn Schritte fließen nicht in die Rechnung ein (Regeln 1, 3 und 4).
 6. **Titelprüfung wie beim Füllen:** Passt der Titel der Seite nicht zum Rezept, überspringt das Skript das Rezept und gibt den Grund aus.
@@ -44,28 +44,59 @@ Punkte 1 bis 4, 8 und 9 hat Fabian am 2026-12-20 entschieden. Eine erste Fassung
 
 ## Schritte
 
-### K1: Recherche (vor 0.7.1)
+### K1: Recherche (erledigt 2026-12-20)
 
-- [ ] Eine echte Cookidoo-Rezeptseite prüfen: In welcher Form kommt `recipeInstructions`? Möglich sind eine Liste von `HowToStep` mit `text`, `HowToSection` mit `itemListElement` oder ein einfacher Text. Wie stehen Thermomix-Angaben im Text (z. B. „10 Sek./Stufe 5“, Symbole, HTML-Entitäten)? Eine gekürzte Seite als Testdatei ablegen, wie in `test_cookidoo_page.py`.
-- [ ] Dasselbe für chefkoch.de und einfachbacken.de: Gibt es JSON-LD mit `recipeIngredient`, `recipeYield` und `recipeInstructions`? Wie sehen Links und IDs aus? Was sagen die Nutzungsbedingungen zum Abruf einzelner Rezepte für den eigenen Gebrauch? Das Ergebnis kommt in diese Notiz, bevor C1 beginnt.
-- [ ] Prüfen, wie man im Add-on-Container eine Shell bekommt: Wie heißt der Container (`addon_<repo-hash>_tellerplan`)? Geht `docker exec` aus dem SSH-Add-on, und muss dafür der Schutzmodus aus sein? Das Ergebnis kommt in `DOCS.md`.
+Geprüft mit je einer öffentlichen Seite pro Quelle (Abruf mit dem User-Agent von Tellerplan, gedrosselt). Die Seiten liegen nur im Scratchpad, nicht im Repo.
 
-### K2: Kochschritte aus der Seite lesen und beim Import mitnehmen (0.7.1)
+**Cookidoo** (Rezept `r821223`):
 
-- [ ] `cookidoo_page.py`: Eine Funktion `_instructions(data)` macht aus `recipeInstructions` eine Liste von Schritten. Sie versteht `HowToStep`, `HowToSection` (Entscheidung 7), einfachen Text und eine Liste von Texten. Texte werden gesäubert (`html.unescape`, Leerraum). Die Grenzen sind `MAX_STEP_LENGTH` (deutlich über `MAX_TEXT_LENGTH`, Schritte sind länger als Zutatenzeilen) und `MAX_STEPS`. Die Seite gilt weiter als nicht vertrauenswürdig.
-- [ ] `draft_from_page` liefert `instructions` (Liste) im Entwurf. Das Format „tellerplan-recipes“ bekommt das optionale Feld `instructions`. `FORMAT_VERSION` bleibt 1, weil ältere Dateien ohne das Feld gültig bleiben.
+- Die öffentliche Seite enthält **keine Kochschritte**, weder im JSON-LD (`recipeInstructions` fehlt) noch im HTML. Sichtbar sind nur Zutaten, Zeiten und Nährwerte, dazu „Kostenlos registrieren“. Die Schritte gibt es nur angemeldet.
+- `cookidoo-api` 0.19.0 hat `Cookidoo.get_recipe_details(id)`. Mit Anmeldung liefert es `step_groups`: Gruppen mit `title` (darf leer sein), darin `recipe_steps` mit `title` und `formatted_text` (**HTML**, wie es die API schickt). Das ist der Weg für die Kochschritte. Tellerplan hat die Anmeldung schon (Tokens aus dem Cookidoo-Abgleich, `CookidooAccount._run`).
+- Noch offen (in K2 mit dem echten Zugang prüfen): Wie sieht `formatted_text` genau aus (Thermomix-Angaben wie „10 Sek./Stufe 5“, Symbole für Linkslauf oder Rühren, Zutaten als Auszeichnung)? Braucht der Abruf ein aktives Abo, oder genügt das Konto?
+- `recipeCategory` im JSON-LD (z. B. „Suppen“) passt nicht zu unseren Kategorien. Für Cookidoo bleibt es dabei, die Kategorie selbst zu wählen.
+
+**Chefkoch** (Kartoffelsalat, Shake, Kartoffelpüree, Bruschetta, Tiramisu, Porridge, Kürbis-Gulasch):
+
+- Links: `https://www.chefkoch.de/rezepte/<Zahl>/<Titel>.html`. Die Zahl ist die Quell-ID.
+- Normale Rezepte haben JSON-LD mit `recipeIngredient`, `recipeYield` (`["4", "4 Portionen"]`) und `recipeInstructions` als `HowToSection` „Zubereitung“ mit `HowToStep`. Die Texte enden teils mit Leerzeichen.
+- **Rezepte mit „Chefkoch Plus“** (`isPlus`, z. B. das Gulasch) haben **kein JSON-LD**. Alle Daten stehen dort nur im eingebetteten Seitenzustand `__NUXT_DATA__` (JSON im Devalue-Format: ein flaches Array, Objekte verweisen über Indizes). Das gilt auch für normale Rezepte.
+- **Die Mahlzeit steht nicht sichtbar auf der Seite**, die Filter „Mahlzeit“ gibt es nur in der Suche. Im JSON-LD ist sie unzuverlässig: `keywords` enthält mal „Beilage“, „Vorspeise“ oder „Frühstück“, beim Tiramisu fehlt „Dessert“. `recipeCategory` ist mal „Dessert“, mal „Kochen“ oder „Kalt“. **Verlässlich sind die Tags im Seitenzustand** (`fullTags`, Liste aus `id` und `name`). Dort stehen Mahlzeit und Rezeptkategorie zusammen, z. B. Kürbis-Gulasch: Hauptspeise, Eintopf, Gemüse …; Tiramisu: Dessert, Creme …; Shake: Getränk, Shake (dazu Frühstück); Kartoffelsalat: Salat.
+- Der Seitenzustand hat außerdem `servings`, `instructions` (ein Text mit Absätzen, teils nummeriert „1. …“), `ingredientGroups` (Überschrift und Zutaten mit `amount`, `unit`, `name`, `usageInfo`) und `isPlus`.
+- `robots.txt`: `/rezepte/` ist für allgemeine Programme erlaubt (gesperrt sind nur Unterseiten wie Kommentare und Wertungen sowie eine lange Liste von KI-Crawlern). Die Nutzungsbedingungen habe ich noch nicht gelesen.
+
+**Einfach Backen** (Bananenbrot):
+
+- Links: `https://www.einfachbacken.de/rezepte/<slug>`. Der Slug ist die Quell-ID.
+- Vollständiges JSON-LD: `recipeIngredient`, `recipeYield` („1 Brot“, also 1 Portion), `recipeInstructions` als Liste von `HowToStep` (mit geschützten Leerzeichen im Text), `recipeCategory` „Rührkuchen“, Nährwerte ohne Einheit („232“). Die Kategorie ist bei uns ohnehin immer „Dessert“.
+- `robots.txt`: `/rezepte/` ist für allgemeine Programme erlaubt, gesperrt ist nur `/search/`. Die Nutzungsbedingungen habe ich noch nicht gelesen.
+
+**Folgen für den Plan:**
+
+- Cookidoo-Schritte kommen über die Anmeldung (`get_recipe_details`), nicht von der Seite. K2 und K3 sind entsprechend angepasst.
+- Chefkoch: Kategorie aus `fullTags` im Seitenzustand. Titel, Zutaten und Schritte aus dem JSON-LD, wo es eins gibt (siehe offene Frage zu Chefkoch Plus).
+- Einfach Backen: reines JSON-LD, wie in C1 geplant.
+
+**Noch offen:** die Shell im Add-on-Container (Name `addon_<repo-hash>_tellerplan`, `docker exec` aus dem SSH-Add-on, Schutzmodus?). Das wird beim ersten Lauf auf dem Pi geprüft und kommt in `DOCS.md`.
+
+### K2: Kochschritte von Cookidoo über die Anmeldung (0.7.1)
+
+- [ ] `cookidoo.py`: `CookidooAccount.recipe_steps(recipe_id)` ruft über `_run` `get_recipe_details` auf und gibt die `step_groups` als einfache Daten zurück (Gruppentitel, Schritttitel, HTML-Text). Fehler werden zu `CookidooError`, wie bei den übrigen Aufrufen. Die ID wird wie bei `recipe_page` geprüft.
+- [ ] `modules/importers/cookidoo_steps.py` ist reine Logik: Es macht aus den Gruppen eine Liste von Schritten. Tags werden entfernt, Entitäten aufgelöst, Leerraum vereinheitlicht. Ein Gruppentitel wird als eigene Zeile vorangestellt (Entscheidung 7). Die Grenzen sind `MAX_STEP_LENGTH` und `MAX_STEPS`. Der Text der API gilt als nicht vertrauenswürdig.
+- [ ] Mit dem echten Zugang prüfen, wie `formatted_text` aussieht (siehe K1), eine gekürzte Antwort als Testdatei ablegen (ohne persönliche Daten) und die Umwandlung danach ausrichten.
+- [ ] Das Format „tellerplan-recipes“ bekommt das optionale Feld `instructions` (Liste). `FORMAT_VERSION` bleibt 1, weil ältere Dateien ohne das Feld gültig bleiben.
 - [ ] `import_document`: Neue Rezepte bekommen die Schritte. Bei vorhandenen Rezepten, gefüllte Platzhalter eingeschlossen, setzt `_with_instructions` die Schritte des Entwurfs nur, wenn das Rezept noch keine hat (Entscheidung 1).
+- [ ] Platzhalter füllen (`web/cookidoo_fill.py`): Zusätzlich zur Seite werden die Schritte geholt und in den Entwurf gelegt. Scheitert nur der Abruf der Schritte, wird der Platzhalter trotzdem gefüllt, ohne Schritte; das Hilfsskript holt sie später nach.
 - [ ] Regel 2 in `CLAUDE.md` und [[Architektur]] erweitern (Entscheidung 4).
-- [ ] Tests: Schritte als `HowToStep`, als `HowToSection`, als Text und gar nicht vorhanden; HTML-Entitäten; Grenzen für Länge und Anzahl; neues Rezept mit Schritten; Platzhalter füllen bringt Schritte mit; erneuter Import mit anderen Schritten lässt vorhandene Schritte unverändert; erneuter Import füllt leere Schritte.
+- [ ] Tests mit einer Attrappe für `recipe_steps`: Gruppen mit und ohne Titel, HTML und Entitäten, Grenzen für Länge und Anzahl, leere Antwort; neues Rezept mit Schritten; Platzhalter füllen bringt Schritte mit; Abruf der Schritte scheitert, der Platzhalter wird trotzdem gefüllt; erneuter Import mit anderen Schritten lässt vorhandene Schritte unverändert; erneuter Import füllt leere Schritte.
 
 ### K3: Hilfsskript für den Bestand (0.7.2)
 
 - [ ] `modules/importers/service.py`: `fill_missing_instructions(session, source, drafts)` schreibt nur `recipe.instructions` und nur, wenn sie leer sind (Entscheidungen 1 und 5). Sie gibt zurück, wie viele Rezepte gefüllt wurden, welche schon Schritte hatten und welche auf der Seite keine Schritte haben.
-- [ ] `scripts/fetch_cookidoo_steps.py` (wie `scripts/import_inventory.py`): Es liest `settings` wie die App (`TELLERPLAN_OPTIONS`, im Add-on `/data/options.json`) und wählt die Cookidoo-Rezepte mit leeren Schritten aus. Die Seiten holt es nacheinander über `cookidoo.CookidooAccount.recipe_page`, gedrosselt auf 1 Seite/s, mit Titelprüfung (Entscheidung 6). Es schreibt in kleinen Blöcken fest, damit die laufende App nicht lange gesperrt ist und ein Abbruch den Fortschritt behält. Ist Cookidoo nicht erreichbar, bricht es ab. Am Ende steht eine Zusammenfassung auf der Konsole (gefüllt, ohne Schritte auf der Seite, übersprungen mit Grund).
+- [ ] `scripts/fetch_cookidoo_steps.py` (wie `scripts/import_inventory.py`): Es liest `settings` wie die App (`TELLERPLAN_OPTIONS`, im Add-on `/data/options.json`) und wählt die Cookidoo-Rezepte mit leeren Schritten aus. Die Schritte holt es nacheinander über `cookidoo.CookidooAccount.recipe_steps` (K2), gedrosselt auf 1 Abruf/s, mit Titelprüfung gegen den Titel aus `get_recipe_details` (Entscheidung 6). Ohne verbundenen Cookidoo-Zugang bricht es mit einer klaren Meldung ab. Es schreibt in kleinen Blöcken fest, damit die laufende App nicht lange gesperrt ist und ein Abbruch den Fortschritt behält. Ist Cookidoo nicht erreichbar, bricht es ab. Am Ende steht eine Zusammenfassung auf der Konsole (gefüllt, ohne Schritte bei Cookidoo, übersprungen mit Grund).
 - [ ] Optionen des Skripts: `--dry-run` zeigt nur, welche Rezepte betroffen wären, ohne Abruf; `--limit N` begrenzt die Zahl der Seiten für einen ersten Probelauf.
 - [ ] Mehrfach ausführbar: Ein zweiter Lauf findet nur noch Rezepte, die beim ersten leer geblieben sind.
 - Keine eigene Sicherung im Skript (entschieden 2026-12-20): Vor dem Lauf wird von Hand eine HA-Sicherung angelegt, das genügt.
-- [ ] Tests mit einer Attrappe für `recipe_page`: Nur leere Rezepte werden abgerufen und gefüllt. Rezepte mit Schritten bleiben byte-gleich, ohne Abruf. Alle anderen Felder bleiben unverändert (Titel, Portionen, Zutaten, Kategorie, Notiz, Vergleichswerte, Tagebuch-Snapshot). Rezepte anderer Quellen werden nicht angefasst. Ein falscher Titel wird übersprungen. Eine Seite ohne Schritte lässt das Rezept leer. Ein Abbruch bei `CookidooError` behält den Fortschritt. `--dry-run` schreibt nichts. Ein zweiter Lauf ändert nichts mehr. Die Netzsperre in den Tests bleibt aktiv.
+- [ ] Tests mit einer Attrappe für `recipe_steps`: Nur leere Rezepte werden abgerufen und gefüllt. Rezepte mit Schritten bleiben byte-gleich, ohne Abruf. Alle anderen Felder bleiben unverändert (Titel, Portionen, Zutaten, Kategorie, Notiz, Vergleichswerte, Tagebuch-Snapshot). Rezepte anderer Quellen werden nicht angefasst. Ein falscher Titel wird übersprungen. Eine Antwort ohne Schritte lässt das Rezept leer. Ein Abbruch bei `CookidooError` behält den Fortschritt. `--dry-run` schreibt nichts. Ein zweiter Lauf ändert nichts mehr. Die Netzsperre in den Tests bleibt aktiv.
 
 ### K4: Kategorie „Vorspeise“, auf der Rezeptseite ausgeblendet (0.7.2)
 
@@ -79,8 +110,9 @@ Punkte 1 bis 4, 8 und 9 hat Fabian am 2026-12-20 entschieden. Eine erste Fassung
 
 ### C1: Importer Chefkoch (0.7.3)
 
-- [ ] Das Lesen des JSON-LD (`recipe_data`, `clean_text`, `_servings`, `_duration`, `_instructions`, `_reference`) wandert aus `cookidoo_page.py` in ein gemeinsames `modules/importers/schema_recipe.py`. `cookidoo_page.py` nutzt es danach ebenfalls.
-- [ ] `modules/importers/chefkoch_page.py`: reine Logik, Seite → Entwurf mit Kochschritten, Quelle `chefkoch`. Die Quell-ID und der geprüfte Link entstehen aus dem eingegebenen Link (Muster aus K1), nicht aus der Seite.
+- [ ] Das Lesen des JSON-LD (`recipe_data`, `clean_text`, `_servings`, `_duration`, `_reference`) wandert aus `cookidoo_page.py` in ein gemeinsames `modules/importers/schema_recipe.py`. `cookidoo_page.py` nutzt es danach ebenfalls. Neu dazu kommt `_instructions(data)` für `recipeInstructions`: `HowToStep`, `HowToSection` (Entscheidung 7), einfacher Text und eine Liste von Texten. Texte werden gesäubert, auch geschützte Leerzeichen und Leerzeichen am Ende.
+- [ ] `modules/importers/chefkoch_page.py`: reine Logik, Seite → Entwurf mit Kochschritten, Quelle `chefkoch`. Die Quell-ID (die Zahl im Link) und der geprüfte Link entstehen aus dem eingegebenen Link, nicht aus der Seite. Titel, Portionen, Zutaten und Schritte kommen aus dem JSON-LD.
+- [ ] Die Tags für die Kategorie kommen aus `fullTags` in `__NUXT_DATA__` (K1). Dafür gibt es einen kleinen, begrenzten Leser für das Devalue-Format: nur Verweise auflösen, Tiefe und Größe begrenzt, bei unbekanntem Aufbau keine Kategorie statt eines Fehlers.
 - [ ] Abruf außerhalb des Fachmoduls (z. B. `recipe_sites.py` neben `cookidoo.py`), nach dem Muster von `CookidooAccount._fetch_page`: `aiohttp`, `GET` ohne Anmeldung, keine Weiterleitungen, Zeitgrenze, höchstens 2 MiB, nur Status 200. Erlaubt ist nur `https://www.chefkoch.de/rezepte/…`. Den allgemeinen Teil teilen sich Cookidoo und die neuen Quellen.
 - [ ] Kategorie aus Mahlzeit und Rezeptkategorie der Seite, mit den Regeln aus Entscheidung 9. Tests für jede Regel, für die Reihenfolge (ein Salat als Beilage wird „Salat“, nicht „Beilage“) und für einen Wert, der nicht in den Optionen steht.
 - [ ] Unterschiede im Zeilenformat fängt der Zeilenparser ab, nicht der Importer.
@@ -118,7 +150,9 @@ Punkte 1 bis 4, 8 und 9 hat Fabian am 2026-12-20 entschieden. Eine erste Fassung
 
 ## Offene Fragen
 
-- Soll `tools/cookidoo_fetch.py` die Schritte ebenfalls ausgeben? Das wäre nur für einen Neuimport der Sammlung nötig; den Bestand deckt das Hilfsskript ab.
+- `tools/cookidoo_fetch.py` kann keine Schritte liefern, weil die öffentliche Seite keine enthält (K1). Nach einem Neuimport der Sammlung holt das Hilfsskript sie nach. Damit ist die Frage erledigt.
+- **Chefkoch Plus:** Rezepte mit `isPlus` haben kein JSON-LD, die Daten stehen nur im Seitenzustand. Sollen sie importierbar sein (Titel, Zutaten aus `ingredientGroups`, Schritte aus `instructions`), oder lehnt der Import sie mit einem Hinweis ab? Plus ist ein Bezahlangebot von Chefkoch; vorher die Nutzungsbedingungen lesen. (vor C1)
+- Nutzungsbedingungen von Chefkoch und Einfach Backen zum Abruf einzelner Rezepte für den eigenen Gebrauch lesen. (vor C1)
 - Teilen-Menü per Kurzbefehl: erst mit 0.10.0 (Zugriff von außen) nützlich, bleibt dort.
 
 ## Befunde
