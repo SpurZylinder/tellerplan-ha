@@ -64,7 +64,7 @@ Geprüft mit je einer öffentlichen Seite pro Quelle (Abruf mit dem User-Agent v
 
 - Die öffentliche Seite enthält **keine Kochschritte**, weder im JSON-LD (`recipeInstructions` fehlt) noch im HTML. Sichtbar sind nur Zutaten, Zeiten und Nährwerte, dazu „Kostenlos registrieren“. Die Schritte gibt es nur angemeldet.
 - `cookidoo-api` 0.19.0 hat `Cookidoo.get_recipe_details(id)`. Mit Anmeldung liefert es `step_groups`: Gruppen mit `title` (darf leer sein), darin `recipe_steps` mit `title` und `formatted_text` (**HTML**, wie es die API schickt). Das ist der Weg für die Kochschritte. Tellerplan hat die Anmeldung schon (Tokens aus dem Cookidoo-Abgleich, `CookidooAccount._run`).
-- Noch offen (in K2 mit dem echten Zugang prüfen): Wie sieht `formatted_text` genau aus (Thermomix-Angaben wie „10 Sek./Stufe 5“, Symbole für Linkslauf oder Rühren, Zutaten als Auszeichnung)? Braucht der Abruf ein aktives Abo, oder genügt das Konto?
+- Format von `formatted_text`: siehe „Test mit dem Cookidoo-Zugang“ unten.
 - `recipeCategory` im JSON-LD (z. B. „Suppen“) passt nicht zu unseren Kategorien. Für Cookidoo bleibt es dabei, die Kategorie selbst zu wählen.
 
 **Chefkoch** (Kartoffelsalat, Shake, Kartoffelpüree, Bruschetta, Tiramisu, Porridge, Kürbis-Gulasch):
@@ -84,11 +84,18 @@ Geprüft mit je einer öffentlichen Seite pro Quelle (Abruf mit dem User-Agent v
 
 **Springform (Nachtrag 2026-12-20):** Chefkoch liefert die Form strukturiert im Seitenzustand: `applianceSizes` mit `{"id": "springform", "size": "SF-26"}` (auch bei Plus-Rezepten), meist zusätzlich im Text („Eine 26er Springform einfetten“). Einfach Backen liefert sie ebenfalls strukturiert, in den eingebetteten Seitendaten als `"backformSize": "26_rund"` (die Seite zeigt daraus die Auswahl „Backform: Ø 26 cm“, Hinweis von Fabian). Bei Rezepten ohne runde Form (z. B. Bananenbrot in der Kastenform) ist der Wert `null`. Bei einer Torte mit zwei Formen (Ø 20 und 26 cm) steht nur eine Größe drin (`20_rund`). Im Text der Schritte steht die Form zusätzlich. Der Chefkoch-Käsekuchen hat nur die Tags „Backen“ und „Kuchen“, keine Mahlzeit.
 
-**Test mit dem Cookidoo-Zugang (2026-12-20):** Das Token in `dev/cookidoo/token.json` (vom 31.10.) ist abgelaufen, das Erneuern lehnt Cookidoo ab (Status 400). Das Format von `formatted_text` ist daher noch offen. Für den Test lokal neu verbinden (Einstellungen → Cookidoo) oder beim ersten Lauf auf dem Pi prüfen.
+**Test mit dem Cookidoo-Zugang (2026-12-20):** Das alte Token in `dev/cookidoo/token.json` (vom 31.10.) war abgelaufen, Erneuern lehnte Cookidoo ab (Status 400). Getestet wurde darum mit einer Kopie des Tokens vom Pi, **ohne Erneuern** (Testskript bricht ab, wenn das Access-Token in weniger als 10 min abläuft, `cookidoo-api` erneuert schon 5 min vorher; Erneuern würde das Refresh-Token auf dem Pi ungültig machen). Drei Rezepte aus „Meine Woche“ (`r821223`, `r172508`, `r403864`), alle mit Schritten:
+
+- `get_recipe_details` funktioniert mit dem Konto aus dem Cookidoo-Abgleich, die Schritte kommen vollständig (4, 8 und 6 Schritte).
+- Je Rezept eine Gruppe mit leerem Titel. Der `title` eines Schritts ist nur seine Nummer („1“, „2“ …) und wird nicht übernommen.
+- `formatted_text` enthält als Auszeichnung **nur `<nobr>`** (auch großgeschrieben und verschachtelt: `<NOBR><nobr>4 Sek./Stufe 6</nobr></NOBR>`). Darin stehen die Thermomix-Angaben, z. B. „3 Min./90°C/…/Stufe 1.5“, Mengen („250 g Wasser“) oder Maße („(5 mm)“).
+- **Symbole als Zeichen aus dem privaten Unicode-Bereich** (Schrift von Cookidoo, ohne sie unlesbar): `U+E003` steht nach der Temperatur, also **Linkslauf**; `U+E002` steht anstelle der Stufe, also **Sanftrührstufe**. Beide werden beim Umwandeln in Text übersetzt („Linkslauf“, „Sanftrührstufe“). Andere Zeichen aus diesem Bereich (z. B. Teigstufe, Turbo) sind in den drei Rezepten nicht vorgekommen. Unbekannte werden entfernt und im Protokoll gemeldet, damit sie sich nachtragen lassen.
+- Umlaute kommen als normales UTF-8, Entitäten sind nicht vorgekommen (trotzdem auflösen).
+- Testdaten: nicht die Texte von Cookidoo ins Repo, sondern eigene, kurze Beispieltexte im selben Format (`<nobr>`, verschachtelt, beide Symbole, leere und gefüllte Gruppentitel).
 
 **Folgen für den Plan:**
 
-- Cookidoo-Schritte kommen über die Anmeldung (`get_recipe_details`), nicht von der Seite. K2 und K3 sind entsprechend angepasst.
+- Cookidoo-Schritte kommen über die Anmeldung (`get_recipe_details`), nicht von der Seite; mit dem Konto vom Pi bestätigt. K2 und K3 sind entsprechend angepasst.
 - Chefkoch: Kategorie aus `fullTags` im Seitenzustand. Titel, Zutaten und Schritte aus dem JSON-LD. Plus-Rezepte werden abgelehnt (Entscheidung 11).
 - Einfach Backen: reines JSON-LD, wie in C1 geplant.
 
@@ -97,13 +104,13 @@ Geprüft mit je einer öffentlichen Seite pro Quelle (Abruf mit dem User-Agent v
 ### K2: Kochschritte von Cookidoo über die Anmeldung (0.7.1)
 
 - [ ] `cookidoo.py`: `CookidooAccount.recipe_steps(recipe_id)` ruft über `_run` `get_recipe_details` auf und gibt die `step_groups` als einfache Daten zurück (Gruppentitel, Schritttitel, HTML-Text). Fehler werden zu `CookidooError`, wie bei den übrigen Aufrufen. Die ID wird wie bei `recipe_page` geprüft.
-- [ ] `modules/importers/cookidoo_steps.py` ist reine Logik: Es macht aus den Gruppen eine Liste von Schritten. Tags werden entfernt, Entitäten aufgelöst, Leerraum vereinheitlicht. Ein Gruppentitel wird als eigene Zeile vorangestellt (Entscheidung 7). Die Grenzen sind `MAX_STEP_LENGTH` und `MAX_STEPS`. Der Text der API gilt als nicht vertrauenswürdig.
-- [ ] Mit dem echten Zugang prüfen, wie `formatted_text` aussieht (siehe K1), eine gekürzte Antwort als Testdatei ablegen (ohne persönliche Daten) und die Umwandlung danach ausrichten.
+- [ ] `modules/importers/cookidoo_steps.py` ist reine Logik: Es macht aus den Gruppen eine Liste von Schritten. Tags werden entfernt (`<nobr>` in jeder Schreibweise, verschachtelt), Entitäten aufgelöst, Leerraum vereinheitlicht. Thermomix-Symbole werden übersetzt: `U+E003` → „Linkslauf“, `U+E002` → „Sanftrührstufe“ (aus „Stufe \ue002“ wird „Sanftrührstufe“). Unbekannte Zeichen aus dem privaten Bereich werden entfernt und protokolliert. Der Schritttitel (nur die Nummer) wird nicht übernommen. Ein Gruppentitel wird als eigene Zeile vorangestellt (Entscheidung 7). Die Grenzen sind `MAX_STEP_LENGTH` und `MAX_STEPS`. Der Text der API gilt als nicht vertrauenswürdig.
+- [x] Format von `formatted_text` mit dem echten Zugang geprüft (K1, 2026-12-20).
 - [ ] Das Format „tellerplan-recipes“ bekommt das optionale Feld `instructions` (Liste). `FORMAT_VERSION` bleibt 1, weil ältere Dateien ohne das Feld gültig bleiben.
 - [ ] `import_document`: Neue Rezepte bekommen die Schritte. Bei vorhandenen Rezepten, gefüllte Platzhalter eingeschlossen, setzt `_with_instructions` die Schritte des Entwurfs nur, wenn das Rezept noch keine hat (Entscheidung 1).
 - [ ] Platzhalter füllen (`web/cookidoo_fill.py`): Zusätzlich zur Seite werden die Schritte geholt und in den Entwurf gelegt. Scheitert nur der Abruf der Schritte, wird der Platzhalter trotzdem gefüllt, ohne Schritte; das Hilfsskript holt sie später nach.
 - [ ] Regel 2 in `CLAUDE.md` und [[Architektur]] erweitern (Entscheidung 4).
-- [ ] Tests mit einer Attrappe für `recipe_steps`: Gruppen mit und ohne Titel, HTML und Entitäten, Grenzen für Länge und Anzahl, leere Antwort; neues Rezept mit Schritten; Platzhalter füllen bringt Schritte mit; Abruf der Schritte scheitert, der Platzhalter wird trotzdem gefüllt; erneuter Import mit anderen Schritten lässt vorhandene Schritte unverändert; erneuter Import füllt leere Schritte.
+- [ ] Tests mit einer Attrappe für `recipe_steps` und eigenen Beispieltexten: Gruppen mit und ohne Titel, `<nobr>`/`<NOBR>` verschachtelt, beide Symbole, ein unbekanntes Symbol, Entitäten, Grenzen für Länge und Anzahl, leere Antwort; neues Rezept mit Schritten; Platzhalter füllen bringt Schritte mit; Abruf der Schritte scheitert, der Platzhalter wird trotzdem gefüllt; erneuter Import mit anderen Schritten lässt vorhandene Schritte unverändert; erneuter Import füllt leere Schritte.
 
 ### K3: Hilfsskript für den Bestand (0.7.2)
 
