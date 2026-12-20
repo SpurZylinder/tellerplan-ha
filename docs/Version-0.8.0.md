@@ -22,7 +22,7 @@ Die Kochschritte kommen zuerst: Sie bauen auf der vorhandenen Cookidoo-Anbindung
 
 ## Entscheidungen
 
-Punkte 1 bis 4 und 8 bis 10 hat Fabian am 2026-12-20 entschieden. Eine erste Fassung vom selben Tag (Knopf in den Einstellungen, vorhandene Schritte ersetzen) ist damit verworfen. Die übrigen Punkte sind Vorschläge und werden vor dem jeweiligen Schritt bestätigt.
+Punkte 1 bis 4 und 8 bis 11 hat Fabian am 2026-12-20 entschieden. Eine erste Fassung vom selben Tag (Knopf in den Einstellungen, vorhandene Schritte ersetzen) ist damit verworfen. Die übrigen Punkte sind Vorschläge und werden vor dem jeweiligen Schritt bestätigt.
 
 1. **Nie überschreiben (entschieden 2026-12-20):** Ein Import, das Hilfsskript eingeschlossen, setzt Kochschritte nur, wenn `recipe.instructions` leer ist (leer oder nur Leerraum). Vorhandene Schritte bleiben immer stehen, auch wenn die Quelle andere liefert. **Grund:** Schritte werden beim Kochen überarbeitet, und diese Fassung ist wertvoller als die der Quelle.
 2. **Kein Knopf, nur ein Hilfsskript (entschieden 2026-12-20):** `scripts/fetch_cookidoo_steps.py` wird per Bash in der HA-Instanz gestartet. Ein Knopf würde verwirren, weil die Aktion nur einmal für den Bestand gebraucht wird.
@@ -52,6 +52,8 @@ Punkte 1 bis 4 und 8 bis 10 hat Fabian am 2026-12-20 entschieden. Eine erste Fas
     - Das Umrechnen gehört zu `modules/recipes` (die Zutaten gehören dem Rezept), nicht zum Import. Es geht auch bei Rezepten, deren Form man von Hand einträgt (z. B. Cookidoo oder eigene Rezepte).
     - Kochschritte werden nicht umgeschrieben (sie nennen ggf. noch „26er Springform“). Auf der Kochen-Seite steht darum ein Hinweis: „Umgerechnet auf 28 cm (Quelle: 26 cm), Backzeit prüfen.“
 
+11. **Chefkoch Plus wird nicht importiert (entschieden 2026-12-20):** Es gibt kein Plus-Abo. Ein Rezept mit `isPlus` lehnt der Import mit dem Hinweis „Chefkoch-Plus-Rezepte werden nicht importiert“ ab, nichts wird angelegt.
+
 ## Schritte
 
 ### K1: Recherche (erledigt 2026-12-20)
@@ -80,14 +82,14 @@ Geprüft mit je einer öffentlichen Seite pro Quelle (Abruf mit dem User-Agent v
 - Vollständiges JSON-LD: `recipeIngredient`, `recipeYield` („1 Brot“, also 1 Portion), `recipeInstructions` als Liste von `HowToStep` (mit geschützten Leerzeichen im Text), `recipeCategory` „Rührkuchen“, Nährwerte ohne Einheit („232“). Die Kategorie ist bei uns ohnehin immer „Dessert“.
 - `robots.txt`: `/rezepte/` ist für allgemeine Programme erlaubt, gesperrt ist nur `/search/`. Die Nutzungsbedingungen habe ich noch nicht gelesen.
 
-**Springform (Nachtrag 2026-12-20):** Chefkoch liefert die Form strukturiert im Seitenzustand: `applianceSizes` mit `{"id": "springform", "size": "SF-26"}` (auch bei Plus-Rezepten), meist zusätzlich im Text („Eine 26er Springform einfetten“). Einfach Backen nennt sie nur im Text der Schritte, z. B. „Springformen (Ø 20 cm und Ø 26 cm)“, teils mehrere Formen. Der Chefkoch-Käsekuchen hat nur die Tags „Backen“ und „Kuchen“, keine Mahlzeit.
+**Springform (Nachtrag 2026-12-20):** Chefkoch liefert die Form strukturiert im Seitenzustand: `applianceSizes` mit `{"id": "springform", "size": "SF-26"}` (auch bei Plus-Rezepten), meist zusätzlich im Text („Eine 26er Springform einfetten“). Einfach Backen liefert sie ebenfalls strukturiert, in den eingebetteten Seitendaten als `"backformSize": "26_rund"` (die Seite zeigt daraus die Auswahl „Backform: Ø 26 cm“, Hinweis von Fabian). Bei Rezepten ohne runde Form (z. B. Bananenbrot in der Kastenform) ist der Wert `null`. Bei einer Torte mit zwei Formen (Ø 20 und 26 cm) steht nur eine Größe drin (`20_rund`). Im Text der Schritte steht die Form zusätzlich. Der Chefkoch-Käsekuchen hat nur die Tags „Backen“ und „Kuchen“, keine Mahlzeit.
 
 **Test mit dem Cookidoo-Zugang (2026-12-20):** Das Token in `dev/cookidoo/token.json` (vom 31.10.) ist abgelaufen, das Erneuern lehnt Cookidoo ab (Status 400). Das Format von `formatted_text` ist daher noch offen. Für den Test lokal neu verbinden (Einstellungen → Cookidoo) oder beim ersten Lauf auf dem Pi prüfen.
 
 **Folgen für den Plan:**
 
 - Cookidoo-Schritte kommen über die Anmeldung (`get_recipe_details`), nicht von der Seite. K2 und K3 sind entsprechend angepasst.
-- Chefkoch: Kategorie aus `fullTags` im Seitenzustand. Titel, Zutaten und Schritte aus dem JSON-LD, wo es eins gibt (siehe offene Frage zu Chefkoch Plus).
+- Chefkoch: Kategorie aus `fullTags` im Seitenzustand. Titel, Zutaten und Schritte aus dem JSON-LD. Plus-Rezepte werden abgelehnt (Entscheidung 11).
 - Einfach Backen: reines JSON-LD, wie in C1 geplant.
 
 **Noch offen:** die Shell im Add-on-Container (Name `addon_<repo-hash>_tellerplan`, `docker exec` aus dem SSH-Add-on, Schutzmodus?). Das wird beim ersten Lauf auf dem Pi geprüft und kommt in `DOCS.md`.
@@ -139,6 +141,7 @@ Geprüft mit je einer öffentlichen Seite pro Quelle (Abruf mit dem User-Agent v
 - [ ] Die Tags für die Kategorie kommen aus `fullTags` in `__NUXT_DATA__` (K1). Dafür gibt es einen kleinen, begrenzten Leser für das Devalue-Format: nur Verweise auflösen, Tiefe und Größe begrenzt, bei unbekanntem Aufbau keine Kategorie statt eines Fehlers.
 - [ ] Abruf außerhalb des Fachmoduls (z. B. `recipe_sites.py` neben `cookidoo.py`), nach dem Muster von `CookidooAccount._fetch_page`: `aiohttp`, `GET` ohne Anmeldung, keine Weiterleitungen, Zeitgrenze, höchstens 2 MiB, nur Status 200. Erlaubt ist nur `https://www.chefkoch.de/rezepte/…`. Den allgemeinen Teil teilen sich Cookidoo und die neuen Quellen.
 - [ ] Kategorie aus Mahlzeit und Rezeptkategorie der Seite, mit den Regeln aus Entscheidung 9. Tests für jede Regel, für die Reihenfolge (ein Salat als Beilage wird „Salat“, nicht „Beilage“; ein Kuchen ohne Mahlzeit wird „Dessert“) und für einen Wert, der nicht in den Optionen steht.
+- [ ] Plus-Rezepte (`isPlus` im Seitenzustand oder kein JSON-LD) mit Hinweis ablehnen (Entscheidung 11). Test dafür.
 - [ ] Springform aus `applianceSizes` im Seitenzustand (`{"id": "springform", "size": "SF-26"}` → 26 cm, K1). Andere Formen (Kastenform, Blech) vorerst nicht.
 - [ ] Unterschiede im Zeilenformat fängt der Zeilenparser ab, nicht der Importer.
 - [ ] Tests mit einer gekürzten Testseite: Entwurf mit Schritten, fremde Links abgelehnt, Nährwerte nur in `reference`, ein erneuter Import legt nichts doppelt an und überschreibt keine Schritte.
@@ -146,7 +149,7 @@ Geprüft mit je einer öffentlichen Seite pro Quelle (Abruf mit dem User-Agent v
 ### C2: Importer Einfach Backen (0.7.5)
 
 - [ ] Wie C1 mit `einfachbacken_page.py`, Quelle `einfachbacken` und nur Links von `einfachbacken.de`. Kategorie immer „Dessert“ (Entscheidung 9).
-- [ ] Springform aus dem Text der Schritte: Muster wie „Springform (Ø 26 cm)“ oder „26er Springform“. Nur wenn genau eine Größe vorkommt, sonst bleibt sie leer und wird von Hand eingetragen (z. B. Torten mit zwei Formen).
+- [ ] Springform aus `backformSize` in den eingebetteten Seitendaten (`"<cm>_rund"` → cm, `null` oder eine andere Form → leer). Kommen im Text der Schritte mehrere Größen vor (Torte mit zwei Formen), bleibt die Form leer und wird von Hand eingetragen, weil sich das Rezept nicht mit einem Faktor umrechnen lässt.
 - [ ] Tests wie bei C1.
 
 ### C3: Import per Link in der Oberfläche (0.7.6)
@@ -178,7 +181,6 @@ Geprüft mit je einer öffentlichen Seite pro Quelle (Abruf mit dem User-Agent v
 ## Offene Fragen
 
 - `tools/cookidoo_fetch.py` kann keine Schritte liefern, weil die öffentliche Seite keine enthält (K1). Nach einem Neuimport der Sammlung holt das Hilfsskript sie nach. Damit ist die Frage erledigt.
-- **Chefkoch Plus:** Rezepte mit `isPlus` haben kein JSON-LD, die Daten stehen nur im Seitenzustand. Sollen sie importierbar sein (Titel, Zutaten aus `ingredientGroups`, Schritte aus `instructions`), oder lehnt der Import sie mit einem Hinweis ab? Plus ist ein Bezahlangebot von Chefkoch; vorher die Nutzungsbedingungen lesen. (vor C1)
 - Nutzungsbedingungen von Chefkoch und Einfach Backen zum Abruf einzelner Rezepte für den eigenen Gebrauch lesen. (vor C1)
 - Teilen-Menü per Kurzbefehl: erst mit 0.10.0 (Zugriff von außen) nützlich, bleibt dort.
 
