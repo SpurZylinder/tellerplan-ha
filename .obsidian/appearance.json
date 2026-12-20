@@ -1,5 +1,6 @@
 {
   "enabledCssSnippets": [
     "nur-docs"
-  ]
+  ],
+  "showRibbon": true
 }
