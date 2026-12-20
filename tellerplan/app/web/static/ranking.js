@@ -1,5 +1,6 @@
 // Rezept-Ranking wie im Widget „Protein-Ranking Fürth“:
 // Score = w·P̂ + (1−w)·(1−K̂), P̂ und K̂ auf Min/Max der gezeigten Rezepte normiert.
+// Rezepte mit data-hidden (Option hidden_recipe_categories) zeigen nur ihr Chip und die Suche.
 (() => {
   const controls = document.querySelector("[data-ranking-controls]");
   const list = document.querySelector("[data-ranking-list]");
@@ -22,6 +23,7 @@
   function isVisible(item) {
     const query = search.value.trim().toLowerCase();
     if (category && item.dataset.category !== category) return false;
+    if (!category && !query && "hidden" in item.dataset) return false;
     if (favoritesOnly && !isFavorite(item)) return false;
     return !query || item.dataset.title.includes(query);
   }

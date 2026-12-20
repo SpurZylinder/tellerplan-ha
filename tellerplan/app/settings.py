@@ -35,6 +35,8 @@ COOKIDOO_TOKEN_FILE = "cookidoo_token.json"
 INVENTORY_PHOTO_DIR = "inventory_photos"
 # Basis-URL ohne Pfad, z. B. „http://homeassistant.local:8123“; leer = automatisch
 HOMEASSISTANT_URL_PATTERN = r"^(https?://[^/\s]+)?$"
+# Kategorien, die die Rezeptliste unter „Alle“ und „★ Favoriten“ ausblendet
+DEFAULT_HIDDEN_RECIPE_CATEGORIES = ("Vorspeise",)
 
 
 class OptionsFileError(RuntimeError):
@@ -77,6 +79,11 @@ class Settings(BaseModel):
     # zurückliegenden Tagen oft gegessen wurden
     frequency_window_days: int = Field(ge=7, le=365)
     recipe_categories: list[str] = Field(min_length=1)
+    # Nur über ihren Chip sichtbar (z. B. Vorspeisen für Feiern); Werte außerhalb von
+    # recipe_categories werden ignoriert
+    hidden_recipe_categories: list[str] = Field(
+        default_factory=lambda: list(DEFAULT_HIDDEN_RECIPE_CATEGORIES)
+    )
     meal_categories: list[MealCategory]
     standard_units: list[StandardUnit]
     ranking_protein_weight: float = Field(ge=0, le=1)
@@ -128,6 +135,11 @@ class Settings(BaseModel):
     def standard_unit_grams(self) -> dict[str, float]:
         """Standard-Einheiten als Zuordnung Einheit → Gramm, z. B. {"EL": 15.0}."""
         return {item.unit: item.grams for item in self.standard_units}
+
+    @property
+    def hidden_categories(self) -> set[str]:
+        """Ausgeblendete Kategorien, soweit sie in `recipe_categories` stehen."""
+        return set(self.hidden_recipe_categories) & set(self.recipe_categories)
 
     def categories_for_meal(self, meal: str | None) -> list[str]:
         """Kategorien, die beim Eintragen für diese Mahlzeit vorgefiltert werden."""

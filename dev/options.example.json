@@ -23,7 +23,11 @@
     "Salat",
     "Dessert",
     "Getränk",
-    "Grundrezept"
+    "Grundrezept",
+    "Vorspeise"
+  ],
+  "hidden_recipe_categories": [
+    "Vorspeise"
   ],
   "meal_categories": [
     {

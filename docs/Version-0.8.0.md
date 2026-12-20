@@ -164,17 +164,19 @@ Hähnchen 4 Sek./Linkslauf/Stufe 4 zerkleinern und umfüllen.
 
 **Lauf auf dem Pi (2026-12-20, 0.7.3):** 175 Cookidoo-Rezepte ohne Kochschritte gefunden, 173 gefüllt, keines ohne Schritte bei Cookidoo, 2 wegen der Titelprüfung übersprungen: `r244510` (Cookidoo hängt „(饺子)“ an den Titel) und `r498851` (in Tellerplan „Kräuterquark (je 100 g)“, bei Cookidoo „Kräuterquark“). Beide sind die richtigen Rezepte; sie wurden einmalig per Befehl im Container mit `steps_from_groups` und `fill_missing_instructions` gefüllt, ohne Titelprüfung (12 und 2 Zeilen). Die Titelprüfung im Skript bleibt streng, damit nie Schritte eines fremden Rezepts landen. Der Bestand ist damit vollständig, das Skript wird nicht mehr gebraucht. Kochen-Seite mit Abschnitten auf dem Pi geprüft (r799378: erste Gruppe bei Cookidoo ohne Titel, darum ohne Überschrift, zweite „Pfeffersauce“).
 
-### K4: Kategorie „Vorspeise“, auf der Rezeptseite ausgeblendet (0.7.2)
+### K4: Kategorie „Vorspeise“, auf der Rezeptseite ausgeblendet (0.7.4)
 
-- [ ] „Vorspeise“ in die Vorgabe von `recipe_categories` aufnehmen (`config.yaml`, `dev/options.example.json`, `DOCS.md`). `test_config_consistency.py` muss weiter grün sein.
-- [ ] Neue Option `hidden_recipe_categories` (Liste, Vorgabe `["Vorspeise"]`) in `settings.py`, `config.yaml`, `dev/options.example.json` und `DOCS.md`. Nur Werte aus `recipe_categories` gelten, andere werden ignoriert.
-- [ ] Rezeptseite (`recipes/list.html`, `ranking.js`): Unter „Alle“ fehlen die ausgeblendeten Kategorien. Der Chip der Kategorie zeigt sie, „★ Favoriten“ zeigt Favoriten ohne die ausgeblendeten Kategorien. Ohne JavaScript bleibt die Liste vollständig.
-- [ ] Prüfen, ob die Rezeptauswahl im Plan und beim Eintragen (`picker.js`) dieselbe Regel braucht. Vorschlag: Dort bleibt die Suche vollständig, damit man eine Vorspeise für eine Feier auch ohne Umweg einplanen kann.
-- [ ] Tests: Die Seite gibt die ausgeblendeten Kategorien an `ranking.js` weiter (z. B. als `data-hidden`), eine leere Option blendet nichts aus, ein unbekannter Wert wird ignoriert.
-- [ ] Prüfen, ob eine neue Kategorie irgendwo im Code oder in Migration 0013 als feste Liste steckt.
+- [x] „Vorspeise“ in die Vorgabe von `recipe_categories` aufnehmen (`config.yaml`, `dev/options.example.json`, `DOCS.md`). `test_config_consistency.py` muss weiter grün sein.
+- [x] Neue Option `hidden_recipe_categories` (Liste, Vorgabe `["Vorspeise"]`) in `settings.py`, `config.yaml`, `dev/options.example.json` und `DOCS.md`. Nur Werte aus `recipe_categories` gelten, andere werden ignoriert.
+- [x] Rezeptseite (`recipes/list.html`, `ranking.js`): Unter „Alle“ fehlen die ausgeblendeten Kategorien. Der Chip der Kategorie zeigt sie, „★ Favoriten“ zeigt Favoriten ohne die ausgeblendeten Kategorien. Ohne JavaScript bleibt die Liste vollständig.
+- [x] Prüfen, ob die Rezeptauswahl im Plan und beim Eintragen (`picker.js`) dieselbe Regel braucht. Entschieden: Dort bleibt die Suche vollständig, damit man eine Vorspeise für eine Feier auch ohne Umweg einplanen kann.
+- [x] Tests: Die Seite gibt die ausgeblendeten Kategorien an `ranking.js` weiter (z. B. als `data-hidden`), eine leere Option blendet nichts aus, ein unbekannter Wert wird ignoriert.
+- [x] Prüfen, ob eine neue Kategorie irgendwo im Code oder in Migration 0013 als feste Liste steckt. Ergebnis: nein; Migration 0013 und `CATEGORY_NAMES` benennen nur die alten Sammelkategorien um.
 - [ ] Auf dem Pi „Vorspeise“ in `recipe_categories` der Add-on-Konfiguration ergänzen; `hidden_recipe_categories` kommt mit der Vorgabe (siehe Test auf dem Pi).
 
-### S1: Springform (0.7.3)
+**Umgesetzt in 0.7.4 (2026-12-20):** `Settings.hidden_recipe_categories` mit Vorgabe aus `DEFAULT_HIDDEN_RECIPE_CATEGORIES`, dazu `Settings.hidden_categories` (Schnittmenge mit `recipe_categories`). Die Rezeptliste markiert jede Zeile einer ausgeblendeten Kategorie mit `data-hidden`; `ranking.js` lässt sie weg, solange kein Kategorie-Chip gewählt und das Suchfeld leer ist. Ergänzung zum Plan: **Die Suche findet auch ausgeblendete Rezepte**, aus demselben Grund wie beim Eintragen (wer „Bruschetta“ tippt, sucht sie). Tests in `tests/test_hidden_categories.py`; 900 Tests grün.
+
+### S1: Springform (0.7.5)
 
 - [ ] Migration 0022: `recipe.springform_cm` (Zahl, leer = keine Springform bzw. unbekannt) und `recipe.springform_source_cm` (Form der Quelle, für den Hinweis auf der Kochen-Seite). Alembic, nie von Hand.
 - [ ] Option `default_springform_cm` (Vorgabe 28) in `settings.py`, `config.yaml`, `dev/options.example.json` und `DOCS.md`.
@@ -184,7 +186,7 @@ Hähnchen 4 Sek./Linkslauf/Stufe 4 zerkleinern und umfüllen.
 - [ ] Wer darf umrechnen? Wie beim Bearbeiten von Rezepten (Rollen aus 0.6.0).
 - [ ] Tests: Faktor 26 → 28, Mengen und Portionen skaliert, Nährwerte pro Portion gleich, Zeile ohne Menge unverändert, zweites Umrechnen auf dieselbe Größe ändert nichts, ohne bekannte Form kein Knopf, Tagebuch-Snapshot und Planportionen unverändert, Rolle ohne Bearbeitungsrecht abgelehnt.
 
-### C1: Importer Chefkoch (0.7.4)
+### C1: Importer Chefkoch (0.7.6)
 
 - [ ] Das Lesen des JSON-LD (`recipe_data`, `clean_text`, `_servings`, `_duration`, `_reference`) wandert aus `cookidoo_page.py` in ein gemeinsames `modules/importers/schema_recipe.py`. `cookidoo_page.py` nutzt es danach ebenfalls. Neu dazu kommt `_instructions(data)` für `recipeInstructions`: `HowToStep`, `HowToSection` (Entscheidung 7), einfacher Text und eine Liste von Texten. Texte werden gesäubert, auch geschützte Leerzeichen und Leerzeichen am Ende.
 - [ ] `modules/importers/chefkoch_page.py`: reine Logik, Seite → Entwurf mit Kochschritten, Quelle `chefkoch`. Die Quell-ID (die Zahl im Link) und der geprüfte Link entstehen aus dem eingegebenen Link, nicht aus der Seite. Titel, Portionen, Zutaten und Schritte kommen aus dem JSON-LD.
@@ -196,13 +198,13 @@ Hähnchen 4 Sek./Linkslauf/Stufe 4 zerkleinern und umfüllen.
 - [ ] Unterschiede im Zeilenformat fängt der Zeilenparser ab, nicht der Importer.
 - [ ] Tests mit einer gekürzten Testseite: Entwurf mit Schritten, fremde Links abgelehnt, Nährwerte nur in `reference`, ein erneuter Import legt nichts doppelt an und überschreibt keine Schritte.
 
-### C2: Importer Einfach Backen (0.7.5)
+### C2: Importer Einfach Backen (0.7.7)
 
 - [ ] Wie C1 mit `einfachbacken_page.py`, Quelle `einfachbacken` und nur Links von `einfachbacken.de`. Kategorie immer „Dessert“ (Entscheidung 9).
 - [ ] Springform aus `backformSize` in den eingebetteten Seitendaten (`"<cm>_rund"` → cm, `null` oder eine andere Form → leer). Kommen im Text der Schritte mehrere Größen vor (Torte mit zwei Formen), bleibt die Form leer und wird von Hand eingetragen, weil sich das Rezept nicht mit einem Faktor umrechnen lässt.
 - [ ] Tests wie bei C1.
 
-### C3: Import per Link in der Oberfläche (0.7.6)
+### C3: Import per Link in der Oberfläche (0.7.8)
 
 - [ ] Auf der Rezeptliste gibt es „Rezept aus Link importieren“: Link einfügen, die Quelle wird am Host erkannt (Cookidoo, Chefkoch, Einfach Backen), sonst kommt eine verständliche Meldung. Danach geht es direkt zur Zuordnen-Seite des neuen Rezepts.
 - [ ] Ein Link, der schon importiert ist, öffnet das vorhandene Rezept (gleiche Quelle und Quell-ID) und legt nichts neu an.
@@ -224,7 +226,7 @@ Hähnchen 4 Sek./Linkslauf/Stufe 4 zerkleinern und umfüllen.
 4. Ein Rezept mit von Hand überarbeiteten Schritten ist danach unverändert, ebenso Zutaten und Portionen. Die Tageswerte vergangener Tage sind unverändert.
 5. Ein zweiter Lauf meldet nichts mehr zu tun (außer Rezepten, deren Seite keine Schritte hat).
 6. Ein neues Rezept über „⇄ Cookidoo“ in den Plan holen: Der gefüllte Platzhalter hat seine Schritte.
-7. „Vorspeise“ in `recipe_categories` der Add-on-Konfiguration ergänzen und prüfen, dass `hidden_recipe_categories` sie enthält. Danach steht sie in der Auswahl der Rezeptkategorie. Auf der Rezeptseite fehlt eine Vorspeise unter „Alle“ und erscheint erst mit dem Chip „Vorspeise“.
+7. „Vorspeise“ in `recipe_categories` der Add-on-Konfiguration ergänzen und prüfen, dass `hidden_recipe_categories` sie enthält. Danach steht sie in der Auswahl der Rezeptkategorie. Auf der Rezeptseite fehlt eine Vorspeise unter „Alle“ und „★ Favoriten“ und erscheint mit dem Chip „Vorspeise“ oder über die Suche.
 8. Einen Chefkoch-Kuchen mit 26er Springform importieren: Die Form wird erkannt, „Auf 28 cm umrechnen“ skaliert Mengen und Portionen, die Kochen-Seite zeigt den Hinweis. Die Kategorie ist „Dessert“.
 9. Je ein Rezept von Chefkoch (Hauptspeise, Salat als Beilage, Getränk) und von Einfach Backen per Link importieren, die Kategorien prüfen, Zutaten zuordnen und auf der Kochen-Seite ansehen. Die Schritte von Hand ändern, den Link noch einmal einfügen: Es öffnet sich das vorhandene Rezept, die geänderten Schritte bleiben.
 

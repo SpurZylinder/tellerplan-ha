@@ -163,6 +163,7 @@ def recipes_page(request: Request, session: SessionDep) -> HTMLResponse:
         ),
         categories=_ordered_categories(request, list_categories(session)),
         protein_weight=request.app.state.settings.ranking_protein_weight,
+        hidden_categories=request.app.state.settings.hidden_categories,
     )
 
 

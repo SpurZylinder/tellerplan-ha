@@ -38,6 +38,7 @@
         {% set recipe = summary.recipe %}
         <li data-title="{{ recipe.title|lower }}"
             data-category="{{ recipe.category or '' }}"
+            {% if recipe.category in hidden_categories %}data-hidden{% endif %}
             data-kcal="{{ summary.per_serving.kcal|round(1) }}"
             data-protein="{{ summary.per_serving.protein_g|round(1) }}"
             data-rankable="{{ 'true' if summary.match.matched else 'false' }}">
