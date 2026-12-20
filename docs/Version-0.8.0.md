@@ -6,8 +6,9 @@ Plan vom 2026-12-20. Rahmen und Regel für Befunde: [[Versionsplan]]. Aufbau wie
 
 - **Kochschritte bei jedem Import:** Neue Rezepte bringen ihre Kochschritte immer mit, egal aus welcher Quelle (Cookidoo, Chefkoch, Einfach Backen, Sammlung aus `tools/cookidoo_fetch.py`).
 - **Vorhandene Schritte sind tabu:** Ein Import schreibt Kochschritte nur in ein Rezept, das noch **keine** hat. Wer Rezept oder Schritte beim Kochen überarbeitet hat, behält seine Fassung.
-- **Bestand einmal nachziehen:** Ein Hilfsskript geht alle Cookidoo-Rezepte durch. Bei jedem Rezept ohne Kochschritte ruft es die Rezeptseite auf und übernimmt die Schritte. Es wird per Bash in der HA-Instanz gestartet. In der Oberfläche gibt es dafür keinen Knopf.
+- **Bestand einmal nachziehen:** Ein Hilfsskript geht alle Cookidoo-Rezepte durch. Bei jedem Rezept ohne Kochschritte holt es die Schritte über den verbundenen Cookidoo-Zugang (die öffentliche Seite enthält keine, siehe K1) und übernimmt sie. Es wird per Bash in der HA-Instanz gestartet. In der Oberfläche gibt es dafür keinen Knopf.
 - **Chefkoch und Einfach Backen:** Rezepte von chefkoch.de und einfachbacken.de lassen sich über ihren Link importieren, so wie Cookidoo-Rezepte: Titel, Standardportionen, Link, Quell-ID, rohe Zutatenzeilen und Kochschritte. Danach werden die Zutaten wie gewohnt zugeordnet.
+- **Springform:** Kuchenrezepte lassen sich auf unsere Standardform (Springform 28 cm) umrechnen. Der Import erkennt die Form der Quelle, ein Knopf am Rezept rechnet Mengen und Portionen um.
 
 Die Kochschritte kommen zuerst: Sie bauen auf der vorhandenen Cookidoo-Anbindung auf und sind schnell nutzbar. Danach folgen die Importer für Chefkoch und Einfach Backen.
 
@@ -21,7 +22,7 @@ Die Kochschritte kommen zuerst: Sie bauen auf der vorhandenen Cookidoo-Anbindung
 
 ## Entscheidungen
 
-Punkte 1 bis 4, 8 und 9 hat Fabian am 2026-12-20 entschieden. Eine erste Fassung vom selben Tag (Knopf in den Einstellungen, vorhandene Schritte ersetzen) ist damit verworfen. Die übrigen Punkte sind Vorschläge und werden vor dem jeweiligen Schritt bestätigt.
+Punkte 1 bis 4 und 8 bis 10 hat Fabian am 2026-12-20 entschieden. Eine erste Fassung vom selben Tag (Knopf in den Einstellungen, vorhandene Schritte ersetzen) ist damit verworfen. Die übrigen Punkte sind Vorschläge und werden vor dem jeweiligen Schritt bestätigt.
 
 1. **Nie überschreiben (entschieden 2026-12-20):** Ein Import, das Hilfsskript eingeschlossen, setzt Kochschritte nur, wenn `recipe.instructions` leer ist (leer oder nur Leerraum). Vorhandene Schritte bleiben immer stehen, auch wenn die Quelle andere liefert. **Grund:** Schritte werden beim Kochen überarbeitet, und diese Fassung ist wertvoller als die der Quelle.
 2. **Kein Knopf, nur ein Hilfsskript (entschieden 2026-12-20):** `scripts/fetch_cookidoo_steps.py` wird per Bash in der HA-Instanz gestartet. Ein Knopf würde verwirren, weil die Aktion nur einmal für den Bestand gebraucht wird.
@@ -36,11 +37,20 @@ Punkte 1 bis 4, 8 und 9 hat Fabian am 2026-12-20 entschieden. Eine erste Fassung
    - **Chefkoch** hat zwei Eigenschaften: „Mahlzeit“ (Hauptspeise, Vorspeise, Beilage, Dessert, Snack, Frühstück …) und eine Rezeptkategorie (z. B. Salat, Getränke, Shake). Beide werden aus der Seite gelesen und in dieser Reihenfolge geprüft, die erste passende Regel gilt:
      1. Rezeptkategorie „Getränke“ oder „Shake“ → „Getränk“.
      2. Mahlzeit „Beilage“ und Rezeptkategorie „Salat“ → „Salat“.
-     3. Sonst die Mahlzeit, übersetzt mit einer festen Tabelle im Importer: Hauptspeise → Hauptgericht, Vorspeise → Vorspeise, Beilage → Beilage, Dessert → Dessert, Snack → Snack, Frühstück → Frühstück. Das Muster gibt es schon als `CATEGORY_NAMES` in `modules/importers/service.py`.
+     3. Tag „Kuchen“ oder „Torte“ → „Dessert“ (entschieden 2026-12-20, nach K1: Chefkoch-Kuchen haben oft keine Mahlzeit, nur „Backen“ und „Kuchen“).
+     4. Sonst die Mahlzeit, übersetzt mit einer festen Tabelle im Importer: Hauptspeise → Hauptgericht, Vorspeise → Vorspeise, Beilage → Beilage, Dessert → Dessert, Snack → Snack, Frühstück → Frühstück. Das Muster gibt es schon als `CATEGORY_NAMES` in `modules/importers/service.py`.
    - **Neue Kategorie „Vorspeise“** in `recipe_categories` (Vorgabe in `config.yaml` und `dev/options.example.json`, Beschreibung in `DOCS.md`). Eine bestehende Installation behält ihre Optionen: Auf dem Pi trägt man „Vorspeise“ einmal von Hand in der Add-on-Konfiguration nach (oder auf der Einstellseite, falls sie die Kategorien pflegt). Gebraucht wird sie vor allem für Feiern und Gäste, gekocht wird dann nach den Kochschritten. Deshalb ist sie auf der Rezeptseite **standardmäßig ausgeblendet** (entschieden 2026-12-20): Der Chip „Alle“ zeigt alle Rezepte außer den Vorspeisen, erst der Chip „Vorspeise“ zeigt sie. Welche Kategorien unter „Alle“ fehlen, legt die neue Option `hidden_recipe_categories` fest (Regel 6, Vorgabe `["Vorspeise"]`). Einen Vorfilter je Mahlzeit in `meal_categories` bekommt „Vorspeise“ nicht, sonst stünde sie jeden Tag oben in der Liste.
    - Übernommen wird nur ein Wert, der in `recipe_categories` aus den Optionen steht. Sonst bleibt die Kategorie leer und wird beim Zuordnen gewählt.
    - Eine schon gesetzte Kategorie bleibt bei einem erneuten Import stehen, wie heute.
    - In K1 prüfen: Stehen Mahlzeit und Rezeptkategorie im JSON-LD (`recipeCategory`, `keywords`) oder nur im HTML (Tags, Brotkrumen)? Wie heißen die Werte genau (z. B. „Getränke“ oder „Getränk“)?
+
+10. **Springform umrechnen (entschieden 2026-12-20):** Unsere Standardform ist eine Springform mit 28 cm.
+    - Der Import übernimmt die Zutaten **so, wie die Quelle sie angibt** (Regel 2: rohe Zeilen) und merkt sich die Springform der Quelle in der neuen Spalte `recipe.springform_cm`.
+    - Am Rezept steht dann „Springform 26 cm“ mit dem Knopf **„Auf 28 cm umrechnen“**. Das Ziel ist vorgegeben durch die neue Option `default_springform_cm` (Vorgabe 28, Regel 6) und lässt sich vor dem Umrechnen ändern.
+    - Umgerechnet wird über die Fläche: Faktor = (Ziel / Quelle)², z. B. 26 → 28 cm ≈ 1,16. Alle Zutatenmengen werden **dauerhaft** mit dem Faktor multipliziert (Zeilen ohne Menge wie „Salz“ bleiben). Danach gilt `springform_cm` = Ziel; ein umgerechnetes Rezept bleibt so.
+    - **Die Standardportionen wachsen mit** (ein Stück bleibt gleich groß, 12 Stück werden ca. 14). Die Nährwerte pro Portion bleiben damit gleich. Planeinträge behalten ihre Portionen, das Tagebuch seine Snapshots (Regel 4).
+    - Das Umrechnen gehört zu `modules/recipes` (die Zutaten gehören dem Rezept), nicht zum Import. Es geht auch bei Rezepten, deren Form man von Hand einträgt (z. B. Cookidoo oder eigene Rezepte).
+    - Kochschritte werden nicht umgeschrieben (sie nennen ggf. noch „26er Springform“). Auf der Kochen-Seite steht darum ein Hinweis: „Umgerechnet auf 28 cm (Quelle: 26 cm), Backzeit prüfen.“
 
 ## Schritte
 
@@ -69,6 +79,10 @@ Geprüft mit je einer öffentlichen Seite pro Quelle (Abruf mit dem User-Agent v
 - Links: `https://www.einfachbacken.de/rezepte/<slug>`. Der Slug ist die Quell-ID.
 - Vollständiges JSON-LD: `recipeIngredient`, `recipeYield` („1 Brot“, also 1 Portion), `recipeInstructions` als Liste von `HowToStep` (mit geschützten Leerzeichen im Text), `recipeCategory` „Rührkuchen“, Nährwerte ohne Einheit („232“). Die Kategorie ist bei uns ohnehin immer „Dessert“.
 - `robots.txt`: `/rezepte/` ist für allgemeine Programme erlaubt, gesperrt ist nur `/search/`. Die Nutzungsbedingungen habe ich noch nicht gelesen.
+
+**Springform (Nachtrag 2026-12-20):** Chefkoch liefert die Form strukturiert im Seitenzustand: `applianceSizes` mit `{"id": "springform", "size": "SF-26"}` (auch bei Plus-Rezepten), meist zusätzlich im Text („Eine 26er Springform einfetten“). Einfach Backen nennt sie nur im Text der Schritte, z. B. „Springformen (Ø 20 cm und Ø 26 cm)“, teils mehrere Formen. Der Chefkoch-Käsekuchen hat nur die Tags „Backen“ und „Kuchen“, keine Mahlzeit.
+
+**Test mit dem Cookidoo-Zugang (2026-12-20):** Das Token in `dev/cookidoo/token.json` (vom 31.10.) ist abgelaufen, das Erneuern lehnt Cookidoo ab (Status 400). Das Format von `formatted_text` ist daher noch offen. Für den Test lokal neu verbinden (Einstellungen → Cookidoo) oder beim ersten Lauf auf dem Pi prüfen.
 
 **Folgen für den Plan:**
 
@@ -108,22 +122,34 @@ Geprüft mit je einer öffentlichen Seite pro Quelle (Abruf mit dem User-Agent v
 - [ ] Prüfen, ob eine neue Kategorie irgendwo im Code oder in Migration 0013 als feste Liste steckt.
 - [ ] Auf dem Pi „Vorspeise“ in `recipe_categories` der Add-on-Konfiguration ergänzen; `hidden_recipe_categories` kommt mit der Vorgabe (siehe Test auf dem Pi).
 
-### C1: Importer Chefkoch (0.7.3)
+### S1: Springform (0.7.3)
+
+- [ ] Migration 0022: `recipe.springform_cm` (Zahl, leer = keine Springform bzw. unbekannt) und `recipe.springform_source_cm` (Form der Quelle, für den Hinweis auf der Kochen-Seite). Alembic, nie von Hand.
+- [ ] Option `default_springform_cm` (Vorgabe 28) in `settings.py`, `config.yaml`, `dev/options.example.json` und `DOCS.md`.
+- [ ] `modules/recipes/service.py`: `rescale_springform(session, recipe, target_cm)` multipliziert Mengen und Standardportionen mit (Ziel/Quelle)² und setzt `springform_cm`. Nur bei bekannter Form und Ziel ≠ Form. Die Mengen werden genau gespeichert, gerundet wird nur in der Anzeige.
+- [ ] Format „tellerplan-recipes“: optionales Feld `springform_cm`. Der Import setzt es nur bei einem neuen Rezept oder wenn das Rezept noch keine Form hat (wie Entscheidung 1).
+- [ ] Rezeptansicht: Zeile „Springform 26 cm“ mit dem Knopf „Auf 28 cm umrechnen“ (Zielwert änderbar), davor eine Bestätigung mit Faktor und neuen Portionen. Die Form lässt sich im Rezeptformular von Hand eintragen. Kochen-Seite: Hinweis nach Entscheidung 10.
+- [ ] Wer darf umrechnen? Wie beim Bearbeiten von Rezepten (Rollen aus 0.6.0).
+- [ ] Tests: Faktor 26 → 28, Mengen und Portionen skaliert, Nährwerte pro Portion gleich, Zeile ohne Menge unverändert, zweites Umrechnen auf dieselbe Größe ändert nichts, ohne bekannte Form kein Knopf, Tagebuch-Snapshot und Planportionen unverändert, Rolle ohne Bearbeitungsrecht abgelehnt.
+
+### C1: Importer Chefkoch (0.7.4)
 
 - [ ] Das Lesen des JSON-LD (`recipe_data`, `clean_text`, `_servings`, `_duration`, `_reference`) wandert aus `cookidoo_page.py` in ein gemeinsames `modules/importers/schema_recipe.py`. `cookidoo_page.py` nutzt es danach ebenfalls. Neu dazu kommt `_instructions(data)` für `recipeInstructions`: `HowToStep`, `HowToSection` (Entscheidung 7), einfacher Text und eine Liste von Texten. Texte werden gesäubert, auch geschützte Leerzeichen und Leerzeichen am Ende.
 - [ ] `modules/importers/chefkoch_page.py`: reine Logik, Seite → Entwurf mit Kochschritten, Quelle `chefkoch`. Die Quell-ID (die Zahl im Link) und der geprüfte Link entstehen aus dem eingegebenen Link, nicht aus der Seite. Titel, Portionen, Zutaten und Schritte kommen aus dem JSON-LD.
 - [ ] Die Tags für die Kategorie kommen aus `fullTags` in `__NUXT_DATA__` (K1). Dafür gibt es einen kleinen, begrenzten Leser für das Devalue-Format: nur Verweise auflösen, Tiefe und Größe begrenzt, bei unbekanntem Aufbau keine Kategorie statt eines Fehlers.
 - [ ] Abruf außerhalb des Fachmoduls (z. B. `recipe_sites.py` neben `cookidoo.py`), nach dem Muster von `CookidooAccount._fetch_page`: `aiohttp`, `GET` ohne Anmeldung, keine Weiterleitungen, Zeitgrenze, höchstens 2 MiB, nur Status 200. Erlaubt ist nur `https://www.chefkoch.de/rezepte/…`. Den allgemeinen Teil teilen sich Cookidoo und die neuen Quellen.
-- [ ] Kategorie aus Mahlzeit und Rezeptkategorie der Seite, mit den Regeln aus Entscheidung 9. Tests für jede Regel, für die Reihenfolge (ein Salat als Beilage wird „Salat“, nicht „Beilage“) und für einen Wert, der nicht in den Optionen steht.
+- [ ] Kategorie aus Mahlzeit und Rezeptkategorie der Seite, mit den Regeln aus Entscheidung 9. Tests für jede Regel, für die Reihenfolge (ein Salat als Beilage wird „Salat“, nicht „Beilage“; ein Kuchen ohne Mahlzeit wird „Dessert“) und für einen Wert, der nicht in den Optionen steht.
+- [ ] Springform aus `applianceSizes` im Seitenzustand (`{"id": "springform", "size": "SF-26"}` → 26 cm, K1). Andere Formen (Kastenform, Blech) vorerst nicht.
 - [ ] Unterschiede im Zeilenformat fängt der Zeilenparser ab, nicht der Importer.
 - [ ] Tests mit einer gekürzten Testseite: Entwurf mit Schritten, fremde Links abgelehnt, Nährwerte nur in `reference`, ein erneuter Import legt nichts doppelt an und überschreibt keine Schritte.
 
-### C2: Importer Einfach Backen (0.7.4)
+### C2: Importer Einfach Backen (0.7.5)
 
 - [ ] Wie C1 mit `einfachbacken_page.py`, Quelle `einfachbacken` und nur Links von `einfachbacken.de`. Kategorie immer „Dessert“ (Entscheidung 9).
+- [ ] Springform aus dem Text der Schritte: Muster wie „Springform (Ø 26 cm)“ oder „26er Springform“. Nur wenn genau eine Größe vorkommt, sonst bleibt sie leer und wird von Hand eingetragen (z. B. Torten mit zwei Formen).
 - [ ] Tests wie bei C1.
 
-### C3: Import per Link in der Oberfläche (0.7.5)
+### C3: Import per Link in der Oberfläche (0.7.6)
 
 - [ ] Auf der Rezeptliste gibt es „Rezept aus Link importieren“: Link einfügen, die Quelle wird am Host erkannt (Cookidoo, Chefkoch, Einfach Backen), sonst kommt eine verständliche Meldung. Danach geht es direkt zur Zuordnen-Seite des neuen Rezepts.
 - [ ] Ein Link, der schon importiert ist, öffnet das vorhandene Rezept (gleiche Quelle und Quell-ID) und legt nichts neu an.
@@ -133,7 +159,7 @@ Geprüft mit je einer öffentlichen Seite pro Quelle (Abruf mit dem User-Agent v
 ### D1: Doku (0.7.x)
 
 - [ ] [[Architektur]]: Regel 2, Importer, Kochschritte (nur setzen, wenn leer), Quellen in der Systemübersicht. Den offenen Punkt „Kochschritte von Cookidoo“ abhaken.
-- [ ] `DOCS.md`: Import per Link; Hilfsskript mit Aufruf in der HA-Instanz (Shell im Container, Befehl, `--dry-run`, `--limit`).
+- [ ] `DOCS.md`: Springform umrechnen und `default_springform_cm`; Import per Link; Hilfsskript mit Aufruf in der HA-Instanz (Shell im Container, Befehl, `--dry-run`, `--limit`).
 - [ ] `CLAUDE.md`: Regel 2, Struktur (neue Dateien unter `modules/importers` und `scripts/`) und den Befehl fürs Hilfsskript unter „Befehle“.
 - [ ] [[Cookidoo-Sync]] bzw. [[Cookidoo-API-Architektur]]: Die Rezeptseite liefert jetzt auch Schritte.
 
@@ -146,7 +172,8 @@ Geprüft mit je einer öffentlichen Seite pro Quelle (Abruf mit dem User-Agent v
 5. Ein zweiter Lauf meldet nichts mehr zu tun (außer Rezepten, deren Seite keine Schritte hat).
 6. Ein neues Rezept über „⇄ Cookidoo“ in den Plan holen: Der gefüllte Platzhalter hat seine Schritte.
 7. „Vorspeise“ in `recipe_categories` der Add-on-Konfiguration ergänzen und prüfen, dass `hidden_recipe_categories` sie enthält. Danach steht sie in der Auswahl der Rezeptkategorie. Auf der Rezeptseite fehlt eine Vorspeise unter „Alle“ und erscheint erst mit dem Chip „Vorspeise“.
-8. Je ein Rezept von Chefkoch (Hauptspeise, Salat als Beilage, Getränk) und von Einfach Backen per Link importieren, die Kategorien prüfen, Zutaten zuordnen und auf der Kochen-Seite ansehen. Die Schritte von Hand ändern, den Link noch einmal einfügen: Es öffnet sich das vorhandene Rezept, die geänderten Schritte bleiben.
+8. Einen Chefkoch-Kuchen mit 26er Springform importieren: Die Form wird erkannt, „Auf 28 cm umrechnen“ skaliert Mengen und Portionen, die Kochen-Seite zeigt den Hinweis. Die Kategorie ist „Dessert“.
+9. Je ein Rezept von Chefkoch (Hauptspeise, Salat als Beilage, Getränk) und von Einfach Backen per Link importieren, die Kategorien prüfen, Zutaten zuordnen und auf der Kochen-Seite ansehen. Die Schritte von Hand ändern, den Link noch einmal einfügen: Es öffnet sich das vorhandene Rezept, die geänderten Schritte bleiben.
 
 ## Offene Fragen
 

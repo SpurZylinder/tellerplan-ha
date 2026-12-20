@@ -99,7 +99,7 @@ Ausgearbeitet in [[Version-0.7.0]] (2026-11-29). Grundlage ist das Starterpaket 
 
 ## 0.8.0 – Kochschritte von Cookidoo, Rezepte von Chefkoch und Einfach Backen
 
-Von 0.11.0 vorgezogen (Entscheidung 2026-12-19). Ausgearbeitet in [[Version-0.8.0]] (2026-12-20). Neu dazu (Entscheidung 2026-12-20): Jeder Import bringt die Kochschritte mit, setzt sie aber nur, wenn das Rezept noch keine hat (beim Kochen überarbeitete Schritte bleiben). Die vorhandenen Cookidoo-Rezepte ohne Schritte füllt einmal ein Hilfsskript, das per Bash in der HA-Instanz läuft (kein Knopf). Regel 2 wird dafür erweitert.
+Von 0.11.0 vorgezogen (Entscheidung 2026-12-19). Ausgearbeitet in [[Version-0.8.0]] (2026-12-20). Neu dazu (Entscheidung 2026-12-20): Jeder Import bringt die Kochschritte mit, setzt sie aber nur, wenn das Rezept noch keine hat (beim Kochen überarbeitete Schritte bleiben). Die vorhandenen Cookidoo-Rezepte ohne Schritte füllt einmal ein Hilfsskript, das per Bash in der HA-Instanz läuft (kein Knopf). Regel 2 wird dafür erweitert. Dazu kommt das Umrechnen von Kuchen auf die Standard-Springform (28 cm).
 
 **Befunde:** Neue Befunde nach dem Release von 0.7.0 kommen hierher (Regel 1).
 
