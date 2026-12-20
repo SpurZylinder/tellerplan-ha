@@ -191,6 +191,18 @@ def import_drafts(session: Session, source: str, drafts: list[dict[str, Any]]) -
     return import_document(session, document)
 
 
+def fill_missing_instructions(recipe: Recipe, lines: list[str]) -> bool:
+    """Setzt Kochschritte nur, wenn das Rezept noch keine hat; True, wenn gesetzt.
+
+    Für das Nachholen bei vorhandenen Rezepten: ändert nichts außer `instructions`.
+    """
+    text = _instructions(lines)
+    if has_instructions(recipe) or text is None:
+        return False
+    recipe.instructions = text
+    return True
+
+
 def has_instructions(recipe: Recipe) -> bool:
     """Hat das Rezept schon Kochschritte (nicht nur Leerraum)?"""
     return bool((recipe.instructions or "").strip())

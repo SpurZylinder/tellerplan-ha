@@ -63,7 +63,7 @@ tellerplan-ha/
         ├── web/               templates/ · static/
         ├── data/              bls_4_0.csv (aus BLS 4.0, CC BY 4.0, Quelle nennen)
         ├── migrations/        0005 spielt BLS ein, 0006 Einkaufsname, 0007 Portionen im Plan, 0008 Einkaufsliste gesendet, 0009 Sitzungen, 0010 Zuordnung und Vergleichswerte, 0011 Grundzutaten, 0012 Barcode und Packung, 0013 Rezeptkategorien, 0014 toleranter Namensschlüssel, 0015 Cookidoo-Abgleich, 0016 REWE-Produktnummer, 0017 sieben Nährwerte im Tagebuch, 0018 Benutzer, 0019 Tagebuch je Benutzer, 0020 Ziele je Benutzer, 0021 Kellerinventar
-        ├── scripts/           seed_demo.py · import_inventory.py (Kellerinventar einspielen)
+        ├── scripts/           seed_demo.py · import_inventory.py (Kellerinventar einspielen) · fetch_cookidoo_steps.py (Kochschritte nachholen)
         └── tests/
 ```
 
@@ -83,6 +83,9 @@ TELLERPLAN_OPTIONS=../../dev/options.json python -m serve
 
 # Demo-Set laden (Lebensmittel + Rezepte, mehrfach ausführbar)
 TELLERPLAN_OPTIONS=../../dev/options.json python -m scripts.seed_demo
+
+# Kochschritte für Cookidoo-Rezepte ohne Schritte nachholen (im Add-on per docker exec, siehe docs/Docker.md)
+TELLERPLAN_OPTIONS=../../dev/options.json python -m scripts.fetch_cookidoo_steps --dry-run
 
 # Kellerinventar einspielen (JSON mit fotos/ daneben oder ZIP aus dem Export, mehrfach ausführbar)
 TELLERPLAN_OPTIONS=../../dev/options.json python -m scripts.import_inventory ../../lager/data/inventar.json

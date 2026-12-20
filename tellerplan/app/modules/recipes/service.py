@@ -11,7 +11,7 @@ mit `SECTION_PREFIX` davor ist eine Abschnittsüberschrift (z. B. „## Reis“)
 import enum
 from dataclasses import asdict, dataclass
 
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.orm import QueryableAttribute, Session, selectinload
 from sqlalchemy.orm.strategy_options import _AbstractLoad
 
@@ -430,6 +430,25 @@ def alias_key(name: str) -> str:
     if words:
         words[-1] = _stem(words[-1])
     return " ".join(words)
+
+
+def list_without_instructions(session: Session, source: str) -> list[Recipe]:
+    """Rezepte einer Quelle mit Quell-ID und Zutaten, aber ohne Kochschritte (ältestes zuerst).
+
+    Platzhalter (noch ohne Zutaten) fehlen: Sie bekommen ihre Schritte beim Füllen.
+    """
+    statement = (
+        select(Recipe)
+        .where(
+            Recipe.source == source,
+            Recipe.source_id.is_not(None),
+            Recipe.ingredients.any(),
+            # trim() ohne zweites Argument entfernt in SQLite nur Leerzeichen
+            func.trim(func.coalesce(Recipe.instructions, ""), " \t\r\n") == "",
+        )
+        .order_by(Recipe.id)
+    )
+    return list(session.scalars(statement))
 
 
 def find_recipe_by_source(session: Session, source: str, source_id: str) -> Recipe | None:

@@ -22,7 +22,7 @@ Die Kochschritte kommen zuerst: Sie bauen auf der vorhandenen Cookidoo-Anbindung
 
 ## Entscheidungen
 
-Punkte 1 bis 4 und 8 bis 11 hat Fabian am 2026-12-20 entschieden. Eine erste Fassung vom selben Tag (Knopf in den Einstellungen, vorhandene Schritte ersetzen) ist damit verworfen. Die übrigen Punkte sind Vorschläge und werden vor dem jeweiligen Schritt bestätigt.
+Punkte 1 bis 4 und 8 bis 12 hat Fabian am 2026-12-20 entschieden. Eine erste Fassung vom selben Tag (Knopf in den Einstellungen, vorhandene Schritte ersetzen) ist damit verworfen. Die übrigen Punkte sind Vorschläge und werden vor dem jeweiligen Schritt bestätigt.
 
 1. **Nie überschreiben (entschieden 2026-12-20):** Ein Import, das Hilfsskript eingeschlossen, setzt Kochschritte nur, wenn `recipe.instructions` leer ist (leer oder nur Leerraum). Vorhandene Schritte bleiben immer stehen, auch wenn die Quelle andere liefert. **Grund:** Schritte werden beim Kochen überarbeitet, und diese Fassung ist wertvoller als die der Quelle.
 2. **Kein Knopf, nur ein Hilfsskript (entschieden 2026-12-20):** `scripts/fetch_cookidoo_steps.py` wird per Bash in der HA-Instanz gestartet. Ein Knopf würde verwirren, weil die Aktion nur einmal für den Bestand gebraucht wird.
@@ -53,6 +53,7 @@ Punkte 1 bis 4 und 8 bis 11 hat Fabian am 2026-12-20 entschieden. Eine erste Fas
     - Kochschritte werden nicht umgeschrieben (sie nennen ggf. noch „26er Springform“). Auf der Kochen-Seite steht darum ein Hinweis: „Umgerechnet auf 28 cm (Quelle: 26 cm), Backzeit prüfen.“
 
 11. **Chefkoch Plus wird nicht importiert (entschieden 2026-12-20):** Es gibt kein Plus-Abo. Ein Rezept mit `isPlus` lehnt der Import mit dem Hinweis „Chefkoch-Plus-Rezepte werden nicht importiert“ ab, nichts wird angelegt.
+12. **Abgleich bleibt, wie er ist (entschieden 2026-12-20, nach dem Pi-Test von 0.7.1):** „⇄ Cookidoo“ holt Schritte nur für Platzhalter, nicht für schon bekannte Rezepte ohne Schritte. Den Bestand füllt einmal das Hilfsskript (K3); danach bringen neue Rezepte ihre Schritte selbst mit. Eine Erweiterung des Abgleichs wäre danach überflüssig.
 
 ## Schritte
 
@@ -142,12 +143,21 @@ Hähnchen 4 Sek./Linkslauf/Stufe 4 zerkleinern und umfüllen.
 
 ### K3: Hilfsskript für den Bestand (0.7.2)
 
-- [ ] `modules/importers/service.py`: `fill_missing_instructions(session, source, drafts)` schreibt nur `recipe.instructions` und nur, wenn sie leer sind (Entscheidungen 1 und 5). Sie gibt zurück, wie viele Rezepte gefüllt wurden, welche schon Schritte hatten und welche auf der Seite keine Schritte haben.
-- [ ] `scripts/fetch_cookidoo_steps.py` (wie `scripts/import_inventory.py`): Es liest `settings` wie die App (`TELLERPLAN_OPTIONS`, im Add-on `/data/options.json`) und wählt die Cookidoo-Rezepte mit leeren Schritten aus. Die Schritte holt es nacheinander über `cookidoo.CookidooAccount.recipe_steps` (K2), gedrosselt auf 1 Abruf/s, mit Titelprüfung gegen den Titel aus `get_recipe_details` (Entscheidung 6). Ohne verbundenen Cookidoo-Zugang bricht es mit einer klaren Meldung ab. Es schreibt in kleinen Blöcken fest, damit die laufende App nicht lange gesperrt ist und ein Abbruch den Fortschritt behält. Ist Cookidoo nicht erreichbar, bricht es ab. Am Ende steht eine Zusammenfassung auf der Konsole (gefüllt, ohne Schritte bei Cookidoo, übersprungen mit Grund).
-- [ ] Optionen des Skripts: `--dry-run` zeigt nur, welche Rezepte betroffen wären, ohne Abruf; `--limit N` begrenzt die Zahl der Seiten für einen ersten Probelauf.
-- [ ] Mehrfach ausführbar: Ein zweiter Lauf findet nur noch Rezepte, die beim ersten leer geblieben sind.
+- [x] `modules/importers/service.py`: `fill_missing_instructions(session, source, drafts)` schreibt nur `recipe.instructions` und nur, wenn sie leer sind (Entscheidungen 1 und 5). Sie gibt zurück, wie viele Rezepte gefüllt wurden, welche schon Schritte hatten und welche auf der Seite keine Schritte haben.
+- [x] `scripts/fetch_cookidoo_steps.py` (wie `scripts/import_inventory.py`): Es liest `settings` wie die App (`TELLERPLAN_OPTIONS`, im Add-on `/data/options.json`) und wählt die Cookidoo-Rezepte mit leeren Schritten aus. Die Schritte holt es nacheinander über `cookidoo.CookidooAccount.recipe_steps` (K2), gedrosselt auf 1 Abruf/s, mit Titelprüfung gegen den Titel aus `get_recipe_details` (Entscheidung 6). Ohne verbundenen Cookidoo-Zugang bricht es mit einer klaren Meldung ab. Es schreibt in kleinen Blöcken fest, damit die laufende App nicht lange gesperrt ist und ein Abbruch den Fortschritt behält. Ist Cookidoo nicht erreichbar, bricht es ab. Am Ende steht eine Zusammenfassung auf der Konsole (gefüllt, ohne Schritte bei Cookidoo, übersprungen mit Grund).
+- [x] Optionen des Skripts: `--dry-run` zeigt nur, welche Rezepte betroffen wären, ohne Abruf; `--limit N` begrenzt die Zahl der Seiten für einen ersten Probelauf.
+- [x] Mehrfach ausführbar: Ein zweiter Lauf findet nur noch Rezepte, die beim ersten leer geblieben sind.
 - Keine eigene Sicherung im Skript (entschieden 2026-12-20): Vor dem Lauf wird von Hand eine HA-Sicherung angelegt, das genügt.
-- [ ] Tests mit einer Attrappe für `recipe_steps`: Nur leere Rezepte werden abgerufen und gefüllt. Rezepte mit Schritten bleiben byte-gleich, ohne Abruf. Alle anderen Felder bleiben unverändert (Titel, Portionen, Zutaten, Kategorie, Notiz, Vergleichswerte, Tagebuch-Snapshot). Rezepte anderer Quellen werden nicht angefasst. Ein falscher Titel wird übersprungen. Eine Antwort ohne Schritte lässt das Rezept leer. Ein Abbruch bei `CookidooError` behält den Fortschritt. `--dry-run` schreibt nichts. Ein zweiter Lauf ändert nichts mehr. Die Netzsperre in den Tests bleibt aktiv.
+- [x] Tests mit einer Attrappe für `recipe_steps`: Nur leere Rezepte werden abgerufen und gefüllt. Rezepte mit Schritten bleiben byte-gleich, ohne Abruf. Alle anderen Felder bleiben unverändert (Titel, Portionen, Zutaten, Kategorie, Notiz, Vergleichswerte, Tagebuch-Snapshot). Rezepte anderer Quellen werden nicht angefasst. Ein falscher Titel wird übersprungen. Eine Antwort ohne Schritte lässt das Rezept leer. Ein Abbruch bei `CookidooError` behält den Fortschritt. `--dry-run` schreibt nichts. Ein zweiter Lauf ändert nichts mehr. Die Netzsperre in den Tests bleibt aktiv.
+
+**Umgesetzt in 0.7.2 (2026-12-20):** `scripts/fetch_cookidoo_steps.py` (`fill_steps`, `--dry-run`, `--limit`), `list_without_instructions` in `modules/recipes/service.py`, `fill_missing_instructions` in `modules/importers/service.py`, Aufruf in `DOCS.md`, `CLAUDE.md` und [[Docker]]. Tests in `tests/test_fetch_cookidoo_steps.py`; 890 Tests grün. Ergänzungen zum Plan:
+
+- Statt einer Funktion `fill_missing_instructions(session, source, drafts)` gibt es zwei kleine Bausteine: die Abfrage `list_without_instructions` (Quelle mit Quell-ID und Zutaten, Schritte leer) und `fill_missing_instructions(recipe, lines)`, die nur leere Schritte setzt. Die Steuerung (Abruf, Drosselung, Blöcke) liegt im Skript.
+- Platzhalter (ohne Zutaten) nimmt das Skript nicht, sie bekommen ihre Schritte beim Füllen.
+- Fund beim Testen: `trim()` entfernt in SQLite nur Leerzeichen; Schritte aus Leerzeilen galten dadurch als vorhanden. Die Abfrage gibt die Zeichen jetzt ausdrücklich mit.
+- Vor dem Schreiben prüft das Skript erneut, dass die Schritte noch leer sind (falls jemand währenddessen welche einträgt).
+- Ohne verbundenen Cookidoo-Zugang bricht es mit einer Meldung ab (Rückgabe 2), bei Ausfall von Cookidoo mit Rückgabe 1 und behält das Gefüllte. `--dry-run` geht auch ohne Verbindung.
+- Das Skript führt keine Migration aus; das erledigt die App beim Start.
 
 ### K4: Kategorie „Vorspeise“, auf der Rezeptseite ausgeblendet (0.7.2)
 

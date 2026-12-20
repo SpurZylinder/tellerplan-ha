@@ -65,4 +65,15 @@ Einstellungen → Cookidoo → „Verbinden“ meldet Tellerplan bei Cookidoo an
 
 **Abgleich mit „Meine Woche“:** Im Plan oben „⇄ Cookidoo“. Tellerplan zeigt zuerst eine Vorschau für heute bis zum Planende und schreibt erst nach „Übernehmen“. Was in Cookidoo eingeplant ist, landet im Plan, und Cookidoo-Rezepte aus dem Plan landen in „Meine Woche“. Bei Widersprüchen gewinnt Cookidoo; vergangene Tage und Portionen bleiben unberührt. Rezepte, die Tellerplan noch nicht kennt, lädt es nach dem Übernehmen gleich von ihrer Rezeptseite in Cookidoo (Zutatenzeilen und Portionen; Nährwerte der Seite nur zum Vergleich), dazu die Kochschritte über die Anmeldung. Abschnitte wie „Reis“ oder „Sauce“ erscheinen auf der Kochen-Seite als Zwischenüberschrift. Kochschritte, die schon im Rezept stehen, ändert ein Import nie. Klappt das nicht (Seite nicht erreichbar, Titel passt nicht), bleiben sie Platzhalter mit Titel und Link; „Einstellungen → Importieren → Platzhalter füllen“ versucht es erneut und nennt den Grund. Abgeglichen wird nur auf Knopfdruck.
 
+**Kochschritte für vorhandene Rezepte nachholen:** Rezepte, die schon vor 0.7.1 aus Cookidoo kamen, haben keine Kochschritte. Ein Hilfsskript holt sie einmal nach, ohne Knopf in der App. Es braucht den verbundenen Cookidoo-Zugang und ändert nur Rezepte ohne Schritte, und an ihnen nur die Schritte. Vorher eine Sicherung in Home Assistant anlegen. Aufruf über das Add-on „Advanced SSH & Web Terminal“ (Schutzmodus vorübergehend aus):
+
+```bash
+docker ps --format '{{.Names}}' | grep -i teller          # Name, z. B. app_<hash>_tellerplan
+docker exec -it app_<hash>_tellerplan python -m scripts.fetch_cookidoo_steps --dry-run
+docker exec -it app_<hash>_tellerplan python -m scripts.fetch_cookidoo_steps --limit 3
+docker exec -it app_<hash>_tellerplan python -m scripts.fetch_cookidoo_steps
+```
+
+`--dry-run` listet nur, welche Rezepte betroffen wären. Das Skript fragt ein Rezept je Sekunde ab und meldet am Ende, was gefüllt, übersprungen (z. B. Titel in Tellerplan geändert) oder bei Cookidoo ohne Schritte war. Es lässt sich gefahrlos wiederholen.
+
 Cookidoo bietet keine offizielle Schnittstelle; Tellerplan nutzt die Bibliothek `cookidoo-api`, auf der auch die Cookidoo-Integration von Home Assistant aufbaut. Ändert Vorwerk etwas, kann der Abgleich zeitweise ausfallen; der Plan funktioniert dann weiter wie bisher.
