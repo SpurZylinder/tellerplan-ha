@@ -30,7 +30,7 @@ Punkte 1 bis 4 und 8 bis 11 hat Fabian am 2026-12-20 entschieden. Eine erste Fas
 4. **Neue Imports bringen Schritte mit (entschieden 2026-12-20):** Regel 2 wird erweitert: Ein Import liefert Titel, Standardportionen, Quell-Link, Quell-ID, rohe Zutatenzeilen **und Kochschritte**, aber nie Nährwerte. Das gilt für jede Quelle.
 5. **Nur die Schritte:** Das Skript nutzt eine eigene Funktion `fill_missing_instructions` in `modules/importers/service.py`, nicht `import_document`. So bleiben Titel, Portionen, Notiz, Kategorie, Zutaten und Vergleichswerte unberührt. Nährwerte, Plan und Tagebuch sind nicht betroffen, denn Schritte fließen nicht in die Rechnung ein (Regeln 1, 3 und 4).
 6. **Titelprüfung wie beim Füllen:** Passt der Titel der Seite nicht zum Rezept, überspringt das Skript das Rezept und gibt den Grund aus.
-7. **Format der Schritte:** Ein Schritt pro Zeile, wie bisher. Zeilenumbrüche innerhalb eines Schritts werden zu Leerzeichen. Bei `HowToSection` (Abschnitte, z. B. „Teig“, „Füllung“) wird der Abschnittsname als eigene Zeile vorangestellt (z. B. „Teig:“). Es gibt keine Schemaänderung.
+7. **Format der Schritte:** Ein Schritt pro Zeile, wie bisher. Zeilenumbrüche innerhalb eines Schritts werden zu Leerzeichen. **Abschnitte** (Cookidoo-Gruppen, `HowToSection`) werden als Überschriftenzeile mit `## ` davor gespeichert, z. B. `## Reis`. Die Kochen-Seite zeigt eine solche Zeile als Zwischenüberschrift und zählt sie nicht als Schritt; die Nummerierung läuft über die Abschnitte hinweg weiter (1–11, wie bei Cookidoo). Von Hand lässt sich ein Abschnitt genauso im Rezeptformular eintragen. Hat ein Rezept nur einen Abschnitt, entfällt die Überschrift (bei Chefkoch heißt der einzige Abschnitt fast immer „Zubereitung“). Es gibt keine Schemaänderung. (Nach K1 angepasst am 2026-12-20; vorher war eine Zeile „Teig:“ geplant, die die Kochen-Seite als Schritt gezählt hätte.)
 8. **Keine Sicherung im Skript (entschieden 2026-12-20):** Die HA-Sicherung, die vor dem Lauf von Hand angelegt wird, reicht.
 9. **Kategorie aus der Seite (entschieden 2026-12-20):**
    - **Einfach Backen** ist immer „Dessert“.
@@ -93,6 +93,27 @@ Geprüft mit je einer öffentlichen Seite pro Quelle (Abruf mit dem User-Agent v
 - Umlaute kommen als normales UTF-8, Entitäten sind nicht vorgekommen (trotzdem auflösen).
 - Testdaten: nicht die Texte von Cookidoo ins Repo, sondern eigene, kurze Beispieltexte im selben Format (`<nobr>`, verschachtelt, beide Symbole, leere und gefüllte Gruppentitel).
 
+**Zweiter Test mit dem Cookidoo-Zugang (2026-12-20)**, Rezepte von Fabian ausgewählt: `r754447` (Mexikanische Hähnchen-Bowl, 1 Gruppe, 4 Schritte), `r768490` (Buddha Bowl mit Pulled Chicken, 4 Gruppen, 11 Schritte), `r762571` (Meatballs Tikka Masala, 2 Gruppen, 9 Schritte). Die IDs sind kleingeschrieben (`R754447` → `r754447`).
+
+- **Reihenfolge:** `step_groups` kommen in der Reihenfolge des Rezepts, die Schritte darin ebenso. Die Gruppentitel sind echte Abschnitte („Reis“, „Pulled Chicken“, „Gemüse“, „Joghurt-Koriander-Sauce“; „Fleischbällchen“, „Tikka Masala und Fertigstellung“), bei nur einer Gruppe ist der Titel leer.
+- **Nummern:** Der `title` eines Schritts zählt **über die Gruppen hinweg weiter** (1–11, nicht in jeder Gruppe neu ab 1). Er wird nicht übernommen, die Kochen-Seite zählt selbst (Entscheidung 7).
+- **Auszeichnung:** außer `<nobr>` auch `<strong>`, verschachtelt (`<strong><nobr>3 Sek./Stufe 8</nobr></strong>`). Darum werden alle Tags entfernt, nicht nur `<nobr>`.
+- **Drittes Symbol:** `U+E001` in „`<nobr>`Teig `U+E001`/1 Min. 30 Sek.`</nobr>` kneten“, also die **Teigknetstufe**. Wird übersetzt: „Teig `U+E001`“ → „Teigstufe“. Bekannt sind damit `U+E001` (Teigstufe), `U+E002` (Sanftrührstufe), `U+E003` (Linkslauf).
+- **Leerraum:** doppelte Leerzeichen im Text („dann  Messbecher“). Werden vereinheitlicht.
+- Weitere Angaben, die als Text bleiben: Stufen mit Komma (`Stufe 0.5`), Temperatur oder „Varoma“ (`25 Min./Varoma/Stufe 1`), Zeiten in Minuten und Sekunden (`1 Min. 30 Sek.`).
+
+So würde der Parser `r768490` speichern (gekürzt):
+
+```
+## Reis
+Wasser, Salz und Öl in den Mixtopf geben, … 20 Min./100°C/Stufe 1 garen. …
+## Pulled Chicken
+Sojasauce, Sesamöl und Hähnchenbrust … 8 Min./100°C/Linkslauf/Stufe 0.5 garen. …
+Hähnchen 4 Sek./Linkslauf/Stufe 4 zerkleinern und umfüllen.
+## Gemüse
+…
+```
+
 **Folgen für den Plan:**
 
 - Cookidoo-Schritte kommen über die Anmeldung (`get_recipe_details`), nicht von der Seite; mit dem Konto vom Pi bestätigt. K2 und K3 sind entsprechend angepasst.
@@ -104,13 +125,14 @@ Geprüft mit je einer öffentlichen Seite pro Quelle (Abruf mit dem User-Agent v
 ### K2: Kochschritte von Cookidoo über die Anmeldung (0.7.1)
 
 - [ ] `cookidoo.py`: `CookidooAccount.recipe_steps(recipe_id)` ruft über `_run` `get_recipe_details` auf und gibt die `step_groups` als einfache Daten zurück (Gruppentitel, Schritttitel, HTML-Text). Fehler werden zu `CookidooError`, wie bei den übrigen Aufrufen. Die ID wird wie bei `recipe_page` geprüft.
-- [ ] `modules/importers/cookidoo_steps.py` ist reine Logik: Es macht aus den Gruppen eine Liste von Schritten. Tags werden entfernt (`<nobr>` in jeder Schreibweise, verschachtelt), Entitäten aufgelöst, Leerraum vereinheitlicht. Thermomix-Symbole werden übersetzt: `U+E003` → „Linkslauf“, `U+E002` → „Sanftrührstufe“ (aus „Stufe \ue002“ wird „Sanftrührstufe“). Unbekannte Zeichen aus dem privaten Bereich werden entfernt und protokolliert. Der Schritttitel (nur die Nummer) wird nicht übernommen. Ein Gruppentitel wird als eigene Zeile vorangestellt (Entscheidung 7). Die Grenzen sind `MAX_STEP_LENGTH` und `MAX_STEPS`. Der Text der API gilt als nicht vertrauenswürdig.
+- [ ] `modules/importers/cookidoo_steps.py` ist reine Logik: Es macht aus den Gruppen eine Liste von Schritten. Tags werden entfernt (`<nobr>` in jeder Schreibweise, verschachtelt), Entitäten aufgelöst, Leerraum vereinheitlicht. Thermomix-Symbole werden übersetzt: `U+E003` → „Linkslauf“, `U+E002` → „Sanftrührstufe“ (aus „Stufe \ue002“ wird „Sanftrührstufe“), `U+E001` → „Teigstufe“ (aus „Teig \ue001“ wird „Teigstufe“). Alle Tags werden entfernt (`<nobr>`, `<strong>`). Gruppentitel werden zu `## `-Zeilen, bei nur einer Gruppe entfällt die Überschrift (Entscheidung 7). Unbekannte Zeichen aus dem privaten Bereich werden entfernt und protokolliert. Der Schritttitel (nur die Nummer) wird nicht übernommen. Ein Gruppentitel wird als eigene Zeile vorangestellt (Entscheidung 7). Die Grenzen sind `MAX_STEP_LENGTH` und `MAX_STEPS`. Der Text der API gilt als nicht vertrauenswürdig.
 - [x] Format von `formatted_text` mit dem echten Zugang geprüft (K1, 2026-12-20).
+- [ ] `instruction_steps` in `modules/recipes/service.py` und die Kochen-Seite (`recipes/cook.html`): `## `-Zeilen erscheinen als Zwischenüberschrift ohne Nummer, die Nummerierung der Schritte läuft durch (z. B. ein `<ol>` je Abschnitt mit `start`). Hinweis im Rezeptformular, wie man einen Abschnitt einträgt.
 - [ ] Das Format „tellerplan-recipes“ bekommt das optionale Feld `instructions` (Liste). `FORMAT_VERSION` bleibt 1, weil ältere Dateien ohne das Feld gültig bleiben.
 - [ ] `import_document`: Neue Rezepte bekommen die Schritte. Bei vorhandenen Rezepten, gefüllte Platzhalter eingeschlossen, setzt `_with_instructions` die Schritte des Entwurfs nur, wenn das Rezept noch keine hat (Entscheidung 1).
 - [ ] Platzhalter füllen (`web/cookidoo_fill.py`): Zusätzlich zur Seite werden die Schritte geholt und in den Entwurf gelegt. Scheitert nur der Abruf der Schritte, wird der Platzhalter trotzdem gefüllt, ohne Schritte; das Hilfsskript holt sie später nach.
 - [ ] Regel 2 in `CLAUDE.md` und [[Architektur]] erweitern (Entscheidung 4).
-- [ ] Tests mit einer Attrappe für `recipe_steps` und eigenen Beispieltexten: Gruppen mit und ohne Titel, `<nobr>`/`<NOBR>` verschachtelt, beide Symbole, ein unbekanntes Symbol, Entitäten, Grenzen für Länge und Anzahl, leere Antwort; neues Rezept mit Schritten; Platzhalter füllen bringt Schritte mit; Abruf der Schritte scheitert, der Platzhalter wird trotzdem gefüllt; erneuter Import mit anderen Schritten lässt vorhandene Schritte unverändert; erneuter Import füllt leere Schritte.
+- [ ] Tests mit einer Attrappe für `recipe_steps` und eigenen Beispieltexten: Gruppen mit und ohne Titel, `<nobr>`/`<NOBR>`/`<strong>` verschachtelt, alle drei Symbole, ein unbekanntes Symbol, doppelte Leerzeichen, durchlaufende Nummern über mehrere Gruppen, Kochen-Seite mit Abschnitten (Überschrift ohne Nummer, Schritte nummeriert 1–n), Entitäten, Grenzen für Länge und Anzahl, leere Antwort; neues Rezept mit Schritten; Platzhalter füllen bringt Schritte mit; Abruf der Schritte scheitert, der Platzhalter wird trotzdem gefüllt; erneuter Import mit anderen Schritten lässt vorhandene Schritte unverändert; erneuter Import füllt leere Schritte.
 
 ### K3: Hilfsskript für den Bestand (0.7.2)
 
