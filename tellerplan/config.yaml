@@ -1,5 +1,5 @@
 name: Tellerplan
-version: "0.7.5"
+version: "0.7.6"
 slug: tellerplan
 description: Kalorien zählen, Rezepte verwalten und die Woche planen
 url: https://github.com/SpurZylinder/tellerplan-ha
@@ -50,6 +50,7 @@ options:
   hidden_recipe_categories:
     - Vorspeise
   default_springform_cm: 28
+  import_min_servings: 4
   meal_categories:
     - meal: Frühstück
       category: Frühstück
@@ -110,6 +111,7 @@ schema:
   hidden_recipe_categories:
     - str
   default_springform_cm: int(10,40)
+  import_min_servings: int(1,20)
   meal_categories:
     - meal: str
       category: str

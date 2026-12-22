@@ -216,10 +216,14 @@ def _with_instructions(recipe: Recipe, data: RecipeInput) -> RecipeInput:
 
     Fehlen dem Rezept die Schritte, kommen sie aus dem Entwurf (Entscheidung 1 in
     Version-0.8.0): Schritte, die beim Kochen überarbeitet wurden, bleiben immer.
+    Ein auf eine andere Springform umgerechnetes Rezept behält seine Portionen, sonst
+    stimmten die Nährwerte pro Portion nicht mehr.
     """
+    # Umgerechnet (Springform): Die Mengen sind unsere, die Portionen der Quelle passen nicht
+    rescaled = recipe.springform_source_cm is not None
     return RecipeInput(
         title=data.title,
-        servings=data.servings,
+        servings=recipe.servings if rescaled else data.servings,
         category=recipe.category or data.category,
         source_url=data.source_url,
         note=data.note,

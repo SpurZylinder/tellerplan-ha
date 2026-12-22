@@ -57,6 +57,7 @@ tellerplan-ha/
         ├── web_sessions.py    Sitzungen der Vollbild-App
         ├── supervisor.py      Aufrufe an die Supervisor-API (nur im Add-on)
         ├── cookidoo.py        Aufrufe an Cookidoo („Meine Woche“), Anmeldung über Tokens
+        ├── chefkoch.py        Abruf einzelner Rezepte über die Chefkoch-API (ohne Anmeldung)
         ├── serve.py           Add-on-Start: Sicherung vor Migrationen, Migration, beide Ports
         ├── modules/           foods · nutrition · recipes · importers · planner · shopping · diary · users · inventory
         ├── api/v1/            JSON-API (UI, Kurzbefehle, Skripte)

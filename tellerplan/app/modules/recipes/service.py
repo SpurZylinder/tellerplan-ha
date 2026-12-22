@@ -269,17 +269,35 @@ def rescale_springform(
     change = springform_rescale(recipe, target_cm)
     if change is None:
         return None
-    for ingredient in recipe.ingredients:
-        if ingredient.quantity is not None:
-            ingredient.quantity *= change.factor
-        if ingredient.grams is not None:
-            ingredient.grams *= change.factor
-    recipe.servings = change.servings_after
+    _scale(recipe, change.factor)
     if recipe.springform_source_cm is None:
         recipe.springform_source_cm = change.source_cm
     recipe.springform_cm = change.target_cm
     session.flush()
     return change
+
+
+def _scale(recipe: Recipe, factor: float) -> None:
+    """Mengen, Grammzahlen und Standardportionen mal `factor`; Zeilen ohne Menge bleiben."""
+    for ingredient in recipe.ingredients:
+        if ingredient.quantity is not None:
+            ingredient.quantity *= factor
+        if ingredient.grams is not None:
+            ingredient.grams *= factor
+    recipe.servings *= factor
+
+
+def scale_to_servings(session: Session, recipe: Recipe, servings: float) -> float | None:
+    """Rezept dauerhaft auf `servings` Portionen umrechnen; liefert den Faktor oder None.
+
+    Die Nährwerte pro Portion bleiben gleich, der Originaltext der Zeilen auch.
+    """
+    if servings <= 0 or recipe.servings <= 0 or servings == recipe.servings:
+        return None
+    factor = servings / recipe.servings
+    _scale(recipe, factor)
+    session.flush()
+    return factor
 
 
 def is_rescaled(recipe: Recipe) -> bool:

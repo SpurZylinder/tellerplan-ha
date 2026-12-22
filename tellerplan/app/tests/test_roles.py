@@ -25,6 +25,7 @@ ADMIN_ONLY = [
     ("post", "/settings/cookidoo/disconnect"),
     ("get", "/settings/import"),
     ("post", "/settings/import/placeholders"),
+    ("post", "/settings/import/chefkoch"),
     ("get", "/settings/inventory"),
     ("get", "/settings/inventory/export"),
     ("post", "/settings/inventory"),

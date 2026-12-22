@@ -87,6 +87,9 @@ class Settings(BaseModel):
     meal_categories: list[MealCategory]
     # Unsere Springform in cm; Vorgabe beim Umrechnen eines Kuchens
     default_springform_cm: int = Field(default=28, ge=10, le=40)
+    # Neue Rezepte von Chefkoch mit weniger Portionen werden auf so viele hochgerechnet
+    # (Kuchen mit Springform nicht)
+    import_min_servings: int = Field(default=4, ge=1, le=20)
     standard_units: list[StandardUnit]
     ranking_protein_weight: float = Field(ge=0, le=1)
     # Einkaufsliste: Stichwörter für Vorratsartikel und Ziel-Liste in Home Assistant

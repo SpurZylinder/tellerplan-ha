@@ -30,6 +30,7 @@
     "Vorspeise"
   ],
   "default_springform_cm": 28,
+  "import_min_servings": 4,
   "meal_categories": [
     {
       "meal": "Frühstück",

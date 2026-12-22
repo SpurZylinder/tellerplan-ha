@@ -31,6 +31,7 @@ Erreicht das iPhone Home Assistant unter einer anderen Adresse als Tellerplan (a
 | `recipe_categories` | Auswahl für die Kategorie eines Rezepts, z. B. Hauptgericht, Beilage, Snack, Vorspeise |
 | `hidden_recipe_categories` | Kategorien, die die Rezeptliste unter „Alle“ und „★ Favoriten“ ausblendet; sichtbar über ihren eigenen Chip oder die Suche. Vorgabe `Vorspeise`, leer = nichts ausblenden; nur Werte aus `recipe_categories` gelten |
 | `default_springform_cm` | Deine Springform in cm (10–40, Vorgabe 28). Ein Rezept mit einer anderen Form lässt sich auf diese Größe umrechnen, siehe „Springform umrechnen“ |
+| `import_min_servings` | Ein neu importiertes Rezept von Chefkoch mit weniger Portionen wird auf so viele hochgerechnet (1–20, Vorgabe 4): Mengen und Portionen wachsen, die Nährwerte pro Portion bleiben. Kuchen mit Springform bleiben, wie Chefkoch sie angibt |
 | `meal_categories` | Vorfilter beim Eintragen: je Zeile eine Mahlzeit (`meal`) und eine Kategorie (`category`); mehrere Zeilen je Mahlzeit erlaubt. Mahlzeiten ohne Zeile zeigen alle Rezepte |
 | `standard_units` | Gramm je Einheit für alle Lebensmittel ohne eigene Angabe (`unit`, `grams`), Vorgabe 1 EL = 15 g, 1 TL = 5 g; eine Einheit am Lebensmittel geht vor |
 | `ranking_protein_weight` | Startwert des Reglers Eiweiß/Kalorien in der Rezeptliste (0–1) |
@@ -81,3 +82,9 @@ docker exec -it app_<hash>_tellerplan python -m scripts.fetch_cookidoo_steps
 `--dry-run` listet nur, welche Rezepte betroffen wären. Das Skript fragt ein Rezept je Sekunde ab und meldet am Ende, was gefüllt, übersprungen (z. B. Titel in Tellerplan geändert) oder bei Cookidoo ohne Schritte war. Es lässt sich gefahrlos wiederholen.
 
 Cookidoo bietet keine offizielle Schnittstelle; Tellerplan nutzt die Bibliothek `cookidoo-api`, auf der auch die Cookidoo-Integration von Home Assistant aufbaut. Ändert Vorwerk etwas, kann der Abgleich zeitweise ausfallen; der Plan funktioniert dann weiter wie bisher.
+
+## Chefkoch
+
+Einstellungen → Importieren → „Rezepte von Chefkoch“ (Verwalter): Links oder Rezept-IDs einfügen, je Zeile eines, z. B. alle Rezepte aus deinem Kochbuch bei Chefkoch. Ob der Link den Titel enthält, spielt keine Rolle; `1082671214034473` genügt. Zeilen mit `#` davor sind Notizen. Tellerplan holt Titel, Portionen, Zutatenzeilen, Kochschritte, die Springform und eine Kategorie (Hauptspeise → Hauptgericht, Salat → Salat, Getränk oder Shake → Getränk, Kuchen oder Torte → Dessert; nur Kategorien aus `recipe_categories`). Nährwerte von Chefkoch erscheinen nur zum Vergleich. Schon importierte Rezepte werden nicht noch einmal abgerufen und bleiben, wie sie sind. Je Durchgang holt Tellerplan höchstens 20 Rezepte, eines pro Sekunde; der Rest steht danach wieder im Feld, ein weiteres „Importieren“ holt die nächsten. Chefkoch-Plus-Rezepte werden nicht importiert. Hat ein neues Rezept weniger als `import_min_servings` Portionen (Vorgabe 4), rechnet Tellerplan es beim Anlegen darauf hoch; die Notiz nennt die Portionen von Chefkoch. Kuchen mit Springform bleiben, wie Chefkoch sie angibt. Danach wie gewohnt die Zutaten zuordnen.
+
+Kochbücher selbst kann Tellerplan nicht lesen, sie gibt es bei Chefkoch nur angemeldet; die Links kopierst du aus dem Kochbuch im Browser. Tellerplan nutzt die inoffizielle Schnittstelle von Chefkoch; ändert Chefkoch sie, kann der Import zeitweise ausfallen.

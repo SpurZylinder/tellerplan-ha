@@ -41,6 +41,22 @@ from modules.importers.line_parser import ParsedLine, parse_line
         ("3 Stk Karotten", ParsedLine(3, "Stück", "Karotten", None)),
         ("1 Pkg. Vanillezucker", ParsedLine(1, "Packung", "Vanillezucker", None)),
         ("2 Esslöffel Öl", ParsedLine(2, "EL", "Öl", None)),
+        # Zeilen aus der Chefkoch-API (C1, 0.7.6)
+        ("1 m.-große Zwiebel(n)", ParsedLine(1, "Stück", "Zwiebel", "m.-große")),
+        ("1 große Banane(n)", ParsedLine(1, "Stück", "Banane", "große")),
+        (
+            "6 kleine Gewürzgurke(n), fein geschnittene",
+            ParsedLine(6, "Stück", "Gewürzgurke", "kleine, fein geschnittene"),
+        ),
+        ("1 Ei(er), Größe M", ParsedLine(1, "Stück", "Ei", "Größe M")),
+        ("2 Knoblauchzehe(n)", ParsedLine(2, "Stück", "Knoblauchzehe", None)),
+        ("500 g Hokkaidokürbis(se)", ParsedLine(500, "g", "Hokkaidokürbis", None)),
+        ("n. B. Salz und Pfeffer", ParsedLine(None, None, "Salz und Pfeffer", "n. B.")),
+        (
+            "etwas Petersilie, fein gehackte",
+            ParsedLine(None, None, "Petersilie", "etwas, fein gehackte"),
+        ),
+        ("0,5 Liter Vollmilch", ParsedLine(0.5, "l", "Vollmilch", None)),
     ],
 )
 def test_real_lines(text: str, expected: ParsedLine) -> None:
@@ -54,3 +70,14 @@ def test_unit_word_alone_is_a_name() -> None:
 
 def test_key_ignores_case_and_spacing() -> None:
     assert parse_line("2  Rote   Paprika").key == "rote paprika"
+
+
+@pytest.mark.parametrize("text", ["etwas", "2 große", "Kleine Tomaten"])
+def test_size_and_as_needed_words_alone_stay_in_the_name(text: str) -> None:
+    # Ohne weiteren Namen bzw. ohne Menge davor bleibt das Wort Teil des Namens
+    assert parse_line(text).note is None
+
+
+def test_plural_suffix_only_directly_after_a_word() -> None:
+    # „(Cumin)“ ist eine Notiz, „(n)“ an „Zwiebel(n)“ nur die Mehrzahl
+    assert parse_line("2 TL Kreuzkümmel (Cumin)").note == "Cumin"

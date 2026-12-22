@@ -6,6 +6,10 @@ Einheiten werden vereinheitlicht („Prisen“ → „Prise“, „Pck.“ → �
 sie zu den Einheiten am Lebensmittel passen. Eine Menge ohne Einheit („2 Zwiebeln“)
 bekommt „Stück“ – nie Gramm. Zeilen ohne Menge („Salz“, „Öl zum Braten“) bleiben
 ohne Menge und Einheit.
+
+Schreibweisen von Chefkoch: Größen nach der Menge („1 m.-große Zwiebel“) und „n. B.“ oder
+„etwas“ am Anfang einer Zeile ohne Menge werden zur Notiz; Mehrzahl-Endungen in Klammern
+(„Zwiebel(n)“, „Ei(er)“) fallen weg.
 """
 
 import re
@@ -16,12 +20,35 @@ from modules.recipes.service import alias_key
 
 # Zusätze zwischen Menge und Einheit, die als Notiz erhalten bleiben
 MODIFIERS = ("geh.", "gestr.", "knapp", "gut", "ca.", "etwa")
+# Größen direkt nach der Menge, z. B. „1 m.-große Zwiebel“, „6 kleine Gewürzgurken“
+SIZE_WORDS = (
+    "m.-große",
+    "m.-großer",
+    "m.-großes",
+    "mittelgroße",
+    "mittelgroßer",
+    "mittelgroßes",
+    "große",
+    "großer",
+    "großes",
+    "kleine",
+    "kleiner",
+    "kleines",
+    "gr.",
+    "kl.",
+)
+# Statt einer Menge am Anfang der Zeile, z. B. „n. B. Salz und Pfeffer“, „etwas Petersilie“
+AS_NEEDED_PREFIXES = ("n. B.", "n.B.", "nach Belieben", "nach Bedarf", "etwas", "evtl.")
 FRACTIONS = {"½": 0.5, "¼": 0.25, "¾": 0.75, "⅓": 1 / 3, "⅔": 2 / 3, "⅛": 0.125}
 
 _FRACTION_CHARS = "".join(FRACTIONS)
 _NUMBER = rf"\d+(?:[.,]\d+)?(?:\s*[{_FRACTION_CHARS}])?|\d+/\d+|[{_FRACTION_CHARS}]"
 _QUANTITY = re.compile(rf"^\s*(?P<low>{_NUMBER})(?:\s*[-–]\s*(?P<high>{_NUMBER}))?\s+")
 _PARENTHESES = re.compile(r"\s*\(([^)]*)\)")
+# casefold macht aus „ß“ ein „ss“; darum auch die Liste so vergleichen
+_SIZE_KEYS = {word.casefold() for word in SIZE_WORDS}
+# Mehrzahl-Endung direkt am Wort: „Zwiebel(n)“, „Ei(er)“, „Hokkaidokürbis(se)“
+_PLURAL_SUFFIX = re.compile(r"(?<=\w)\((?:n|en|e|er|s|se|nen)\)")
 # Komma als Trenner nur mit folgendem Leerzeichen, nicht in „3,5 %“
 _NOTE_COMMA = re.compile(r",(?=\s|$)")
 
@@ -66,6 +93,21 @@ def _take_modifiers(text: str) -> tuple[list[str], str]:
     return found, " ".join(words)
 
 
+def _take_size(text: str) -> tuple[list[str], str]:
+    first, _, rest = text.partition(" ")
+    if first.casefold() in _SIZE_KEYS and rest:
+        return [first], rest
+    return [], text
+
+
+def _take_as_needed(text: str) -> tuple[list[str], str]:
+    for prefix in AS_NEEDED_PREFIXES:
+        rest = text[len(prefix) :]
+        if text.casefold().startswith(prefix.casefold()) and rest.startswith(" ") and rest.strip():
+            return [prefix], rest.strip()
+    return [], text
+
+
 def _take_unit(text: str) -> tuple[str | None, str]:
     first, _, rest = text.partition(" ")
     unit = UNIT_SPELLINGS.get(first.casefold().rstrip(","))
@@ -85,12 +127,18 @@ def _split_note(text: str) -> tuple[str, list[str]]:
 
 def parse_line(text: str) -> ParsedLine:
     """Zerlegt eine Zutatenzeile; der Originaltext bleibt beim Aufrufer erhalten."""
-    quantity, rest = _split_quantity(" ".join(text.split()))
+    quantity, rest = _split_quantity(_PLURAL_SUFFIX.sub("", " ".join(text.split())))
     modifiers, rest = _take_modifiers(rest)
     unit = None
     if quantity is not None:
         unit, rest = _take_unit(rest)
+        if unit is None:
+            size, rest = _take_size(rest)
+            modifiers += size
         unit = unit or COUNT_UNIT
+    else:
+        as_needed, rest = _take_as_needed(rest)
+        modifiers += as_needed
     name, notes = _split_note(rest)
     note = ", ".join(modifiers + notes) or None
     return ParsedLine(quantity=quantity, unit=unit, name=name or text.strip(), note=note)
