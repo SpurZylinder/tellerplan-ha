@@ -538,3 +538,6 @@ mark { background: var(--accent-soft); color: inherit; border-radius: 3px; paddi
 .group-head { font-size: 1rem; margin: 18px 0 0; color: var(--muted); }
 .group-head a { color: inherit; }
 .hit-path a { color: inherit; text-decoration: none; }
+
+/* Springform am Rezept: Größe, Ziel und Knopf in einer Zeile */
+.springform { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 10px; }

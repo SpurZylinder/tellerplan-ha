@@ -2,11 +2,12 @@
 
 Regel 2: Ein Entwurf liefert Titel, Portionen, Link, Quell-ID, rohe Zutatenzeilen und
 Kochschritte (`instructions`, optional, eine Liste von Zeilen), nie Nährwerte. Werte der
-Quelle kommen nur als Vergleich (`reference`) mit.
+Quelle kommen nur als Vergleich (`reference`) mit. Optional nennt `springform_cm` die
+Springform der Quelle; die Mengen bleiben so, wie die Quelle sie angibt.
 
 Ein Rezept mit derselben Quelle und Quell-ID wird nicht doppelt angelegt. Bei einem
 erneuten Import werden Titel, Portionen, Link, Notiz und Vergleichswerte aktualisiert;
-Zutaten, Kochschritte und eine schon gesetzte Kategorie bleiben, damit von Hand
+Zutaten, Kochschritte, eine schon gesetzte Kategorie und Springform bleiben, damit von Hand
 Gepflegtes nicht verloren geht. Nur ein Rezept ganz ohne Zutaten (Platzhalter aus dem
 Cookidoo-Kalender) bekommt beim Import seine Zutatenzeilen, nur eines ohne Kochschritte
 seine Schritte. Beim Kochen überarbeitete Schritte überschreibt ein Import nie.
@@ -28,6 +29,7 @@ from modules.recipes.service import (
     resolved_food,
     set_reference,
     update_recipe,
+    valid_springform,
 )
 
 FORMAT = "tellerplan-recipes"
@@ -126,6 +128,7 @@ def _recipe_input(draft: dict[str, Any]) -> RecipeInput:
         source_url=draft.get("source_url") or None,
         note=_note(draft),
         instructions=_instructions(draft.get("instructions")),
+        springform_cm=valid_springform(draft.get("springform_cm")),
     )
 
 
@@ -209,7 +212,7 @@ def has_instructions(recipe: Recipe) -> bool:
 
 
 def _with_instructions(recipe: Recipe, data: RecipeInput) -> RecipeInput:
-    """Vorhandene Kochschritte und Kategorien überstehen einen erneuten Import.
+    """Vorhandene Kochschritte, Kategorien und Springform überstehen einen erneuten Import.
 
     Fehlen dem Rezept die Schritte, kommen sie aus dem Entwurf (Entscheidung 1 in
     Version-0.8.0): Schritte, die beim Kochen überarbeitet wurden, bleiben immer.
@@ -221,4 +224,6 @@ def _with_instructions(recipe: Recipe, data: RecipeInput) -> RecipeInput:
         source_url=data.source_url,
         note=data.note,
         instructions=recipe.instructions if has_instructions(recipe) else data.instructions,
+        # Eine Form am Rezept (womöglich schon umgerechnet) bleibt; die Mengen passen zu ihr
+        springform_cm=recipe.springform_cm or data.springform_cm,
     )

@@ -6,6 +6,9 @@ sonst das Standardprodukt ihrer Grundzutat (`resolved_food`). Grundzutaten
 
 Kochschritte stehen als Text in `recipe.instructions`, ein Schritt pro Zeile. Eine Zeile
 mit `SECTION_PREFIX` davor ist eine Abschnittsüberschrift (z. B. „## Reis“), kein Schritt.
+
+Kuchen lassen sich auf eine andere Springform umrechnen (`rescale_springform`): Mengen und
+Standardportionen wachsen mit der Fläche, die Nährwerte pro Portion bleiben gleich.
 """
 
 import enum
@@ -43,6 +46,7 @@ class RecipeInput:
     source_url: str | None = None
     note: str | None = None
     instructions: str | None = None
+    springform_cm: int | None = None
 
 
 # Vorsilbe einer Abschnittsüberschrift in den Kochschritten, z. B. „## Reis“
@@ -125,6 +129,13 @@ def create_recipe(session: Session, data: RecipeInput) -> Recipe:
 
 
 def update_recipe(session: Session, recipe: Recipe, data: RecipeInput) -> Recipe:
+    """Felder aus `data` übernehmen.
+
+    Eine von Hand geänderte Springform gilt als die Form, zu der die Mengen passen;
+    der Hinweis auf eine frühere Umrechnung entfällt dann.
+    """
+    if data.springform_cm != recipe.springform_cm:
+        recipe.springform_source_cm = None
     for key, value in asdict(data).items():
         setattr(recipe, key, value)
     session.flush()
@@ -202,6 +213,79 @@ def instruction_lines(recipe: Recipe) -> list[InstructionLine]:
 def instruction_steps(recipe: Recipe) -> list[str]:
     """Nur die Schritte, ohne Abschnittsüberschriften."""
     return [line.text for line in instruction_lines(recipe) if not line.is_section]
+
+
+# Durchmesser einer Springform, die Tellerplan annimmt (cm); kleinere oder größere Werte
+# sind Tippfehler oder gar keine Springform
+SPRINGFORM_MIN_CM = 10
+SPRINGFORM_MAX_CM = 40
+
+
+@dataclass(frozen=True)
+class SpringformRescale:
+    """Was das Umrechnen auf eine andere Springform ändert."""
+
+    source_cm: int
+    target_cm: int
+    servings_before: float
+
+    @property
+    def factor(self) -> float:
+        """Verhältnis der Flächen, z. B. 26 → 28 cm ≈ 1,16."""
+        return (self.target_cm / self.source_cm) ** 2
+
+    @property
+    def servings_after(self) -> float:
+        return self.servings_before * self.factor
+
+
+def valid_springform(value: object) -> int | None:
+    """Durchmesser in cm, wenn er als Springform taugt, sonst None."""
+    if isinstance(value, bool) or not isinstance(value, int | float):
+        return None
+    if value != int(value) or not SPRINGFORM_MIN_CM <= value <= SPRINGFORM_MAX_CM:
+        return None
+    return int(value)
+
+
+def springform_rescale(recipe: Recipe, target_cm: int) -> SpringformRescale | None:
+    """Vorschau des Umrechnens; None ohne bekannte Form, bei gleicher Größe oder Unsinn."""
+    source_cm = recipe.springform_cm
+    if source_cm is None or valid_springform(target_cm) is None or target_cm == source_cm:
+        return None
+    return SpringformRescale(source_cm, target_cm, recipe.servings)
+
+
+def rescale_springform(
+    session: Session, recipe: Recipe, target_cm: int
+) -> SpringformRescale | None:
+    """Mengen und Standardportionen dauerhaft auf eine andere Springform umrechnen.
+
+    Faktor ist das Verhältnis der Flächen. Zeilen ohne Menge („Salz“) bleiben, der
+    Originaltext der Zeile auch. Gespeichert wird genau, gerundet nur in der Anzeige.
+    Plan und Tagebuch sind nicht betroffen: Ein Stück bleibt gleich groß, die Nährwerte
+    pro Portion bleiben gleich.
+    """
+    change = springform_rescale(recipe, target_cm)
+    if change is None:
+        return None
+    for ingredient in recipe.ingredients:
+        if ingredient.quantity is not None:
+            ingredient.quantity *= change.factor
+        if ingredient.grams is not None:
+            ingredient.grams *= change.factor
+    recipe.servings = change.servings_after
+    if recipe.springform_source_cm is None:
+        recipe.springform_source_cm = change.source_cm
+    recipe.springform_cm = change.target_cm
+    session.flush()
+    return change
+
+
+def is_rescaled(recipe: Recipe) -> bool:
+    """Wurde das Rezept von der Form der Quelle auf eine andere umgerechnet?"""
+    source = recipe.springform_source_cm
+    return source is not None and source != recipe.springform_cm
 
 
 def describe_ingredient(quantity: float | None, unit: str | None, food_name: str) -> str:

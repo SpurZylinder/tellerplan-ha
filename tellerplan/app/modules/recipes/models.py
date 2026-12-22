@@ -69,6 +69,10 @@ class Recipe(Base):
     note: Mapped[str | None] = mapped_column(Text)
     # Kochschritte, ein Schritt pro Zeile
     instructions: Mapped[str | None] = mapped_column(Text)
+    # Durchmesser der Springform in cm, für die die Mengen gelten; leer = keine oder unbekannt
+    springform_cm: Mapped[int | None]
+    # Form der Quelle vor dem ersten Umrechnen (Hinweis auf der Kochen-Seite)
+    springform_source_cm: Mapped[int | None]
     created_at: Mapped[datetime] = mapped_column(server_default=func.now())
     updated_at: Mapped[datetime] = mapped_column(server_default=func.now(), onupdate=func.now())
 

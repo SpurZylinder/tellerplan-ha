@@ -29,6 +29,9 @@
         </select>
       </label>
     </div>
+    <label class="field">Springform <span class="meta">optional, Durchmesser in cm, für den die Mengen gelten</span>
+      <input class="input" name="springform" value="{{ values.springform or '' }}" inputmode="numeric" placeholder="z. B. 26">
+    </label>
     <label class="field">Link zur Quelle <span class="meta">optional, z. B. Cookidoo-Rezeptseite</span>
       <input class="input" name="source_url" value="{{ values.source_url or '' }}" type="url" inputmode="url">
     </label>

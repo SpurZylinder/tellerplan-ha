@@ -85,6 +85,8 @@ class Settings(BaseModel):
         default_factory=lambda: list(DEFAULT_HIDDEN_RECIPE_CATEGORIES)
     )
     meal_categories: list[MealCategory]
+    # Unsere Springform in cm; Vorgabe beim Umrechnen eines Kuchens
+    default_springform_cm: int = Field(default=28, ge=10, le=40)
     standard_units: list[StandardUnit]
     ranking_protein_weight: float = Field(ge=0, le=1)
     # Einkaufsliste: Stichwörter für Vorratsartikel und Ziel-Liste in Home Assistant

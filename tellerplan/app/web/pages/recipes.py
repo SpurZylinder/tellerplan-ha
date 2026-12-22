@@ -20,8 +20,11 @@ from modules.recipes.matching import (
 )
 from modules.recipes.models import Recipe, RecipeIngredient
 from modules.recipes.service import (
+    SPRINGFORM_MAX_CM,
+    SPRINGFORM_MIN_CM,
     IngredientInput,
     RecipeInput,
+    SpringformRescale,
     add_ingredient,
     create_recipe,
     delete_recipe,
@@ -29,15 +32,19 @@ from modules.recipes.service import (
     get_recipe,
     ingredient_label,
     instruction_lines,
+    is_rescaled,
     line_breakdown,
     list_categories,
     recipe_summaries,
     remove_ingredient,
+    rescale_springform,
     resolved_food,
+    springform_rescale,
     summarize,
     toggle_favorite,
     update_line,
     update_recipe,
+    valid_springform,
 )
 from web.access import require_admin
 from web.forms import (
@@ -77,7 +84,7 @@ async def _recipe_input(
     request: Request, recipe: Recipe | None
 ) -> tuple[RecipeInput | None, dict[str, str], str | None]:
     form = await request.form()
-    keys = ("title", "servings", "category", "source_url", "note", "instructions")
+    keys = ("title", "servings", "category", "source_url", "note", "instructions", "springform")
     values = {key: str(form.get(key, "")) for key in keys}
     try:
         title = clean_text(values["title"])
@@ -99,10 +106,24 @@ async def _recipe_input(
             source_url=source_url,
             note=clean_text(values["note"]),
             instructions=clean_text(values["instructions"]),
+            springform_cm=_springform(values["springform"]),
         )
     except FormError as error:
         return None, values, str(error)
     return data, values, None
+
+
+def _springform(text: str) -> int | None:
+    """Springform aus dem Formular; leer = keine."""
+    value = parse_number(text, "Springform")
+    if value is None:
+        return None
+    springform = valid_springform(value)
+    if springform is None:
+        raise FormError(
+            f"Springform bitte als ganze Zahl von {SPRINGFORM_MIN_CM} bis {SPRINGFORM_MAX_CM} cm."
+        )
+    return springform
 
 
 def _form_values(recipe: Recipe) -> dict[str, str]:
@@ -113,6 +134,7 @@ def _form_values(recipe: Recipe) -> dict[str, str]:
         "source_url": recipe.source_url or "",
         "note": recipe.note or "",
         "instructions": recipe.instructions or "",
+        "springform": str(recipe.springform_cm or ""),
     }
 
 
@@ -144,6 +166,7 @@ def _render_detail(
         breakdown=line_breakdown(recipe),
         units=COMMON_UNITS,
         ingredient_error=ingredient_error,
+        springform_target=request.app.state.settings.default_springform_cm,
     )
 
 
@@ -198,7 +221,71 @@ def recipe_cook(request: Request, session: SessionDep, recipe_id: int) -> HTMLRe
         recipe=recipe,
         lines=[(ingredient_label(i), i) for i in recipe.ingredients],
         steps=instruction_lines(recipe),
+        rescaled=is_rescaled(recipe),
     )
+
+
+def _target_cm(text: str) -> int:
+    """Zielgröße aus dem Formular der Rezeptseite."""
+    target = valid_springform(required_number(text, "Zielgröße"))
+    if target is None:
+        raise FormError(
+            f"Zielgröße bitte als ganze Zahl von {SPRINGFORM_MIN_CM} bis {SPRINGFORM_MAX_CM} cm."
+        )
+    return target
+
+
+@router.get("/{recipe_id}/springform", response_class=HTMLResponse)
+def springform_preview(
+    request: Request, session: SessionDep, recipe_id: int, target: str = ""
+) -> HTMLResponse:
+    """Bestätigung vor dem Umrechnen: Faktor, Portionen und Mengen vorher und nachher."""
+    recipe = _recipe_or_404(session, recipe_id)
+    if recipe.springform_cm is None:
+        raise HTTPException(status_code=404, detail="Rezept hat keine Springform")
+    target = target or str(request.app.state.settings.default_springform_cm)
+    try:
+        target_cm = _target_cm(target)
+    except FormError as error:
+        return _render_springform(request, recipe, target, None, str(error))
+    return _render_springform(request, recipe, target, springform_rescale(recipe, target_cm))
+
+
+def _render_springform(
+    request: Request,
+    recipe: Recipe,
+    target: str,
+    change: SpringformRescale | None,
+    error: str | None = None,
+) -> HTMLResponse:
+    return render(
+        request,
+        "recipes/springform.html",
+        tab="recipes",
+        recipe=recipe,
+        target=target,
+        change=change,
+        lines=[(ingredient_label(i), i) for i in recipe.ingredients],
+        error=error,
+    )
+
+
+@router.post("/{recipe_id}/springform", response_model=None)
+def springform_apply(
+    request: Request,
+    session: SessionDep,
+    recipe_id: int,
+    target: Annotated[str, Form()] = "",
+) -> Response:
+    """Rechnet Mengen und Standardportionen um; gleiche Größe ändert nichts."""
+    recipe = _recipe_or_404(session, recipe_id)
+    try:
+        target_cm = _target_cm(target)
+    except FormError as error:
+        return _render_springform(request, recipe, target, None, str(error))
+    rescale_springform(session, recipe, target_cm)
+    session.commit()
+    return redirect_to(request, "recipe_detail", recipe_id=recipe.id)
 
 
 @router.get("/{recipe_id}/edit", response_class=HTMLResponse)

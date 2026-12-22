@@ -8,7 +8,8 @@
     <div>
       <a class="back" href="{{ url('recipe_detail', recipe_id=recipe.id) }}">← Rezept</a>
       <h1>{{ recipe.title }}</h1>
-      <p class="meta">{{ recipe.servings|amount }} Portion{{ "en" if recipe.servings != 1 }}</p>
+      <p class="meta">{{ recipe.servings|amount }} Portion{{ "en" if recipe.servings != 1 }}{% if recipe.springform_cm %} · Springform {{ recipe.springform_cm }} cm{% endif %}</p>
+      {% if rescaled %}<p class="note">Umgerechnet auf {{ recipe.springform_cm }} cm (Quelle: {{ recipe.springform_source_cm }} cm), Backzeit prüfen.</p>{% endif %}
     </div>
     {{ source_button(recipe) }}
   </header>

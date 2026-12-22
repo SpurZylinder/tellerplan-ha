@@ -29,6 +29,7 @@
   "hidden_recipe_categories": [
     "Vorspeise"
   ],
+  "default_springform_cm": 28,
   "meal_categories": [
     {
       "meal": "Frühstück",

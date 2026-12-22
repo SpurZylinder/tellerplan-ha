@@ -30,6 +30,7 @@ Erreicht das iPhone Home Assistant unter einer anderen Adresse als Tellerplan (a
 | `frequency_window_days` | Beim Eintragen stehen Lebensmittel und Rezepte weiter oben, die du in so vielen zurückliegenden Tagen oft gegessen hast (gleiche Mahlzeit zählt doppelt); Vorgabe 90 |
 | `recipe_categories` | Auswahl für die Kategorie eines Rezepts, z. B. Hauptgericht, Beilage, Snack, Vorspeise |
 | `hidden_recipe_categories` | Kategorien, die die Rezeptliste unter „Alle“ und „★ Favoriten“ ausblendet; sichtbar über ihren eigenen Chip oder die Suche. Vorgabe `Vorspeise`, leer = nichts ausblenden; nur Werte aus `recipe_categories` gelten |
+| `default_springform_cm` | Deine Springform in cm (10–40, Vorgabe 28). Ein Rezept mit einer anderen Form lässt sich auf diese Größe umrechnen, siehe „Springform umrechnen“ |
 | `meal_categories` | Vorfilter beim Eintragen: je Zeile eine Mahlzeit (`meal`) und eine Kategorie (`category`); mehrere Zeilen je Mahlzeit erlaubt. Mahlzeiten ohne Zeile zeigen alle Rezepte |
 | `standard_units` | Gramm je Einheit für alle Lebensmittel ohne eigene Angabe (`unit`, `grams`), Vorgabe 1 EL = 15 g, 1 TL = 5 g; eine Einheit am Lebensmittel geht vor |
 | `ranking_protein_weight` | Startwert des Reglers Eiweiß/Kalorien in der Rezeptliste (0–1) |
@@ -51,6 +52,8 @@ Tageslimit, Makro-Ziele, Bring-Liste und Vorrat lassen sich auch in Tellerplan �
 **Tagebuch je Benutzer:** Jeder sieht auf „Heute“ nur, was er selbst eingetragen hat; Plan, Rezepte und Einkaufsliste sind gemeinsam. Einträge aus der Zeit davor gehören noch niemandem: Ein Verwalter ordnet sie unter Einstellungen → „Bisherige Tagebucheinträge“ einmal einem Benutzer zu.
 
 **Einkaufsliste:** „🛒 Einkaufsliste“ im Plan sendet die Zutaten der noch nicht gesendeten Rezepte der nächsten zwei Wochen an die Bring-Liste. Das läuft im Hintergrund, die Seite zeigt den Fortschritt und am Ende das Ergebnis. Artikel heißen wie die Grundzutat („Tomatenmark“), ein zugeordnetes Markenprodukt steht in den Details. Steht ein Artikel schon mit Angaben offen in Bring, wird er ergänzt („200 g“ + „300 g“ → „500 g“) statt doppelt angelegt; hast du die Angabe in Bring von Hand geändert, wird die neue Menge angehängt. Ein Eintrag ohne Angaben (z. B. von Hand „Oliven“) bleibt, wie er ist; der Artikel aus dem Rezept kommt als eigener Eintrag dazu. Jedes Rezept gilt als gesendet, sobald seine Artikel angekommen sind.
+
+**Springform umrechnen:** Unter „Bearbeiten“ lässt sich an einem Rezept die Springform eintragen, für die seine Mengen gelten (z. B. 26 cm). Die Rezeptseite zeigt dann „Springform 26 cm“ und „Umrechnen“ mit deiner Form aus `default_springform_cm` als Ziel; das Ziel lässt sich vorher ändern. Eine Vorschau nennt den Faktor (über die Fläche, 26 → 28 cm ≈ 1,16) und die neuen Portionen, erst „Umrechnen“ ändert das Rezept. Alle Mengen und die Standardportionen wachsen dauerhaft mit, Zeilen ohne Menge („Salz“) bleiben. Ein Stück bleibt also gleich groß, die Nährwerte pro Portion bleiben gleich; Plan und Tagebuch ändern sich nicht. Die Kochschritte nennen womöglich noch die alte Form, darum steht auf der Kochen-Seite „Umgerechnet auf 28 cm (Quelle: 26 cm), Backzeit prüfen“.
 
 Steht beim Start eine Migration an, sichert das Add-on die Datenbank vorher als `app.db.<Zeitstempel>.bak`; die letzten drei Sicherungen bleiben erhalten.
 

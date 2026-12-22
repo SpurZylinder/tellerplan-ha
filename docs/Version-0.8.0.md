@@ -178,13 +178,20 @@ Hähnchen 4 Sek./Linkslauf/Stufe 4 zerkleinern und umfüllen.
 
 ### S1: Springform (0.7.5)
 
-- [ ] Migration 0022: `recipe.springform_cm` (Zahl, leer = keine Springform bzw. unbekannt) und `recipe.springform_source_cm` (Form der Quelle, für den Hinweis auf der Kochen-Seite). Alembic, nie von Hand.
-- [ ] Option `default_springform_cm` (Vorgabe 28) in `settings.py`, `config.yaml`, `dev/options.example.json` und `DOCS.md`.
-- [ ] `modules/recipes/service.py`: `rescale_springform(session, recipe, target_cm)` multipliziert Mengen und Standardportionen mit (Ziel/Quelle)² und setzt `springform_cm`. Nur bei bekannter Form und Ziel ≠ Form. Die Mengen werden genau gespeichert, gerundet wird nur in der Anzeige.
-- [ ] Format „tellerplan-recipes“: optionales Feld `springform_cm`. Der Import setzt es nur bei einem neuen Rezept oder wenn das Rezept noch keine Form hat (wie Entscheidung 1).
-- [ ] Rezeptansicht: Zeile „Springform 26 cm“ mit dem Knopf „Auf 28 cm umrechnen“ (Zielwert änderbar), davor eine Bestätigung mit Faktor und neuen Portionen. Die Form lässt sich im Rezeptformular von Hand eintragen. Kochen-Seite: Hinweis nach Entscheidung 10.
-- [ ] Wer darf umrechnen? Wie beim Bearbeiten von Rezepten (Rollen aus 0.6.0).
-- [ ] Tests: Faktor 26 → 28, Mengen und Portionen skaliert, Nährwerte pro Portion gleich, Zeile ohne Menge unverändert, zweites Umrechnen auf dieselbe Größe ändert nichts, ohne bekannte Form kein Knopf, Tagebuch-Snapshot und Planportionen unverändert, Rolle ohne Bearbeitungsrecht abgelehnt.
+- [x] Migration 0022: `recipe.springform_cm` (Zahl, leer = keine Springform bzw. unbekannt) und `recipe.springform_source_cm` (Form der Quelle, für den Hinweis auf der Kochen-Seite). Alembic, nie von Hand.
+- [x] Option `default_springform_cm` (Vorgabe 28) in `settings.py`, `config.yaml`, `dev/options.example.json` und `DOCS.md`.
+- [x] `modules/recipes/service.py`: `rescale_springform(session, recipe, target_cm)` multipliziert Mengen und Standardportionen mit (Ziel/Quelle)² und setzt `springform_cm`. Nur bei bekannter Form und Ziel ≠ Form. Die Mengen werden genau gespeichert, gerundet wird nur in der Anzeige.
+- [x] Format „tellerplan-recipes“: optionales Feld `springform_cm`. Der Import setzt es nur bei einem neuen Rezept oder wenn das Rezept noch keine Form hat (wie Entscheidung 1).
+- [x] Rezeptansicht: Zeile „Springform 26 cm“ mit dem Knopf „Auf 28 cm umrechnen“ (Zielwert änderbar), davor eine Bestätigung mit Faktor und neuen Portionen. Die Form lässt sich im Rezeptformular von Hand eintragen. Kochen-Seite: Hinweis nach Entscheidung 10.
+- [x] Wer darf umrechnen? Wie beim Bearbeiten von Rezepten (Rollen aus 0.6.0).
+- [x] Tests: Faktor 26 → 28, Mengen und Portionen skaliert, Nährwerte pro Portion gleich, Zeile ohne Menge unverändert, zweites Umrechnen auf dieselbe Größe ändert nichts, ohne bekannte Form kein Knopf, Tagebuch-Snapshot und Planportionen unverändert, Rolle ohne Bearbeitungsrecht abgelehnt.
+
+**Umgesetzt in 0.7.5 (2026-12-22):** Migration 0022, `Settings.default_springform_cm` (10–40), in `modules/recipes/service.py` `valid_springform`, `springform_rescale` (Vorschau als `SpringformRescale` mit `factor` und `servings_after`), `rescale_springform` und `is_rescaled`. Der Importer übernimmt `springform_cm` nur bei einem Rezept ohne Form. Seiten: Feld „Springform“ im Rezeptformular, Zeile mit Zielgröße und „Umrechnen“ auf der Rezeptseite, Bestätigungsseite `/recipes/{id}/springform` (Faktor, Portionen vorher und nachher, jede Menge nachher), Hinweis auf der Kochen-Seite. Tests in `tests/test_springform.py`; 940 Tests grün. Ergänzungen zum Plan:
+
+- **Rollen:** Rezepte bearbeiten darf jeder freigegebene Benutzer, nur Löschen ist Verwaltern vorbehalten. Umrechnen folgt dem Bearbeiten, ein Test bestätigt, dass ein Benutzer ohne Admin-Rechte umrechnen darf. Den Fall „Rolle ohne Bearbeitungsrecht“ gibt es darum nicht.
+- **Form der Quelle:** `springform_source_cm` wird beim ersten Umrechnen gesetzt und bleibt bei weiteren (26 → 28 → 30 zeigt „Quelle: 26 cm“). Zurück auf die Form der Quelle heißt nicht mehr umgerechnet, der Hinweis entfällt. Wer die Form im Formular von Hand ändert, legt fest, dass die Mengen zu dieser Form passen; der Hinweis entfällt dann ebenfalls.
+- **Gültige Größen:** ganze Zahlen von 10 bis 40 cm (`SPRINGFORM_MIN_CM`, `SPRINGFORM_MAX_CM`). Andere Werte lehnt das Formular mit Meldung ab, der Import übergeht sie still.
+- Gespeichert werden Menge und Grammzahl genau, der Originaltext der Zeile bleibt. Das Umrechnen geht auch ohne JavaScript (GET für die Vorschau, POST zum Umrechnen).
 
 ### C1: Importer Chefkoch (0.7.6)
 
@@ -227,7 +234,7 @@ Hähnchen 4 Sek./Linkslauf/Stufe 4 zerkleinern und umfüllen.
 5. Ein zweiter Lauf meldet nichts mehr zu tun (außer Rezepten, deren Seite keine Schritte hat).
 6. Ein neues Rezept über „⇄ Cookidoo“ in den Plan holen: Der gefüllte Platzhalter hat seine Schritte.
 7. „Vorspeise“ in `recipe_categories` der Add-on-Konfiguration ergänzen und prüfen, dass `hidden_recipe_categories` sie enthält. Danach steht sie in der Auswahl der Rezeptkategorie. Auf der Rezeptseite fehlt eine Vorspeise unter „Alle“ und „★ Favoriten“ und erscheint mit dem Chip „Vorspeise“ oder über die Suche.
-8. Einen Chefkoch-Kuchen mit 26er Springform importieren: Die Form wird erkannt, „Auf 28 cm umrechnen“ skaliert Mengen und Portionen, die Kochen-Seite zeigt den Hinweis. Die Kategorie ist „Dessert“.
+8. Schon mit 0.7.5: An einem eigenen Kuchen unter „Bearbeiten“ eine Springform von 26 cm eintragen, auf der Rezeptseite „Umrechnen“ öffnen, Faktor und Portionen in der Vorschau prüfen, umrechnen. Mengen und Portionen sind größer, kcal pro Portion gleich, ein eingetragener Tag davor unverändert; die Kochen-Seite zeigt den Hinweis. Danach mit C1: Einen Chefkoch-Kuchen mit 26er Springform importieren: Die Form wird erkannt, „Auf 28 cm umrechnen“ skaliert Mengen und Portionen, die Kochen-Seite zeigt den Hinweis. Die Kategorie ist „Dessert“.
 9. Je ein Rezept von Chefkoch (Hauptspeise, Salat als Beilage, Getränk) und von Einfach Backen per Link importieren, die Kategorien prüfen, Zutaten zuordnen und auf der Kochen-Seite ansehen. Die Schritte von Hand ändern, den Link noch einmal einfügen: Es öffnet sich das vorhandene Rezept, die geänderten Schritte bleiben.
 
 ## Offene Fragen

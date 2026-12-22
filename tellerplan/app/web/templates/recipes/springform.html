@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+{% from "_macros.html" import error_message %}
+
+{% block title %}Springform umrechnen: {{ recipe.title }} · Tellerplan{% endblock %}
+
+{% block content %}
+  <header>
+    <a class="back" href="{{ url('recipe_detail', recipe_id=recipe.id) }}">← Rezept</a>
+    <h1>Springform umrechnen</h1>
+    <p class="lede">{{ recipe.title }} · Springform {{ recipe.springform_cm }} cm</p>
+  </header>
+
+  <section class="card">
+    {{ error_message(error) }}
+    <form class="form" method="get" action="{{ url('springform_preview', recipe_id=recipe.id) }}">
+      <label class="field">Zielgröße in cm
+        <input class="input" name="target" value="{{ target }}" inputmode="numeric">
+      </label>
+      <div class="form-actions"><button class="btn ghost" type="submit">Vorschau</button></div>
+    </form>
+  </section>
+
+  {% if change %}
+    <section class="card">
+      <h2>{{ change.source_cm }} cm → {{ change.target_cm }} cm</h2>
+      <p>Faktor {{ change.factor|num(2) }} (über die Fläche). Portionen {{ change.servings_before|amount }} → {{ change.servings_after|amount }}; ein Stück bleibt gleich groß, die Nährwerte pro Portion bleiben gleich.</p>
+      {% if recipe.ingredients %}
+        <ul class="list">
+          {% for label, ingredient in lines %}
+            <li>
+              <div class="grow">{{ label }}</div>
+              {% if ingredient.quantity is not none %}
+                <span class="meta">→ {{ (ingredient.quantity * change.factor)|amount }}</span>
+              {% else %}
+                <span class="meta">bleibt</span>
+              {% endif %}
+            </li>
+          {% endfor %}
+        </ul>
+      {% endif %}
+      <p class="meta">Die Mengen werden dauerhaft geändert. Die Kochschritte bleiben, wie sie sind; die Kochen-Seite weist auf die Umrechnung hin.</p>
+      <form method="post" action="{{ url('springform_apply', recipe_id=recipe.id) }}">
+        <input type="hidden" name="target" value="{{ change.target_cm }}">
+        <div class="form-actions"><button class="btn" type="submit">Umrechnen</button></div>
+      </form>
+    </section>
+  {% elif not error %}
+    <p class="meta">Das Rezept hat schon diese Größe, es gibt nichts umzurechnen.</p>
+  {% endif %}
+{% endblock %}

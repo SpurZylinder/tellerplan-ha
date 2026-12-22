@@ -40,6 +40,19 @@
       <a class="btn ghost" href="{{ url('recipe_edit', recipe_id=recipe.id) }}">Bearbeiten</a>
       {{ source_button(recipe) }}
     </div>
+    {% if recipe.springform_cm %}
+      <form class="springform" method="get" action="{{ url('springform_preview', recipe_id=recipe.id) }}">
+        <span>Springform {{ recipe.springform_cm }} cm</span>
+        {% if recipe.springform_cm != springform_target %}
+          <label class="meta">auf
+            <input class="input small" name="target" value="{{ springform_target }}" inputmode="numeric" size="3" aria-label="Zielgröße in cm"> cm
+          </label>
+          <button class="btn ghost small" type="submit">Umrechnen</button>
+        {% else %}
+          <a class="meta" href="{{ url('springform_preview', recipe_id=recipe.id) }}?target={{ springform_target }}">andere Größe</a>
+        {% endif %}
+      </form>
+    {% endif %}
     {% if recipe.note %}<p class="lede">{{ recipe.note }}</p>{% endif %}
   </section>
 
