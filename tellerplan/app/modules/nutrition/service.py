@@ -3,6 +3,9 @@
 Standard-Einheiten (z. B. 1 EL = 15 g) gelten für jedes Lebensmittel ohne eigene
 Angabe. Sie kommen aus den Einstellungen und werden beim Start der App einmal mit
 `set_standard_units` gesetzt; eine Einheit am Lebensmittel geht immer vor.
+
+Liter rechnen ohne eigene Angabe über Milliliter (1 l = 1000 ml), so wie kg über g;
+die ml-Angabe kommt dann vom Lebensmittel oder aus den Standard-Einheiten.
 """
 
 from collections.abc import Iterable, Mapping
@@ -13,6 +16,8 @@ from modules.foods.models import Food
 GRAMS_PER_100 = 100.0
 # Feste Masseneinheiten; alle anderen Einheiten kommen aus food_unit.
 MASS_UNITS_IN_GRAMS = {"g": 1.0, "gramm": 1.0, "kg": 1000.0}
+# Ohne eigene oder Standard-Angabe über eine kleinere Einheit gerechnet: 1 l = 1000 ml
+DERIVED_UNITS = {"l": ("ml", 1000.0)}
 # Behälter, die ohne eigene Angabe genau eine Packung des Produkts sind („1 Dose Kokosmilch“)
 PACKAGE_UNIT = "packung"
 CONTAINER_UNITS = {"dose", "glas", "flasche", "becher", "beutel", "tüte", "schale", "tube"}
@@ -86,14 +91,33 @@ def _own_unit_grams(food: Food, key: str) -> float | None:
     return None
 
 
+def _unit_grams(food: Food, key: str) -> tuple[float, StandardUnit | None] | None:
+    """Gramm je Einheit und die Standard-Einheit, falls mit ihr gerechnet wird.
+
+    Reihenfolge: eigene Angabe am Lebensmittel, Standard-Einheit, abgeleitete Einheit
+    („l“ über „ml“, wieder mit eigener Angabe vor Standard).
+    """
+    own = _own_unit_grams(food, key)
+    if own is not None:
+        return own, None
+    if key in _standard_units:
+        name, grams = _standard_units[key]
+        return grams, StandardUnit(name, grams)
+    if key in DERIVED_UNITS:
+        base, factor = DERIVED_UNITS[key]
+        found = _unit_grams(food, base)
+        if found is not None:
+            return found[0] * factor, found[1]
+    return None
+
+
 def uses_standard_unit(food: Food, unit: str | None) -> StandardUnit | None:
     """Die Standard-Einheit, mit der gerechnet wird; None bei eigener Angabe oder Gramm."""
     key = _key(unit)
-    if key in MASS_UNITS_IN_GRAMS or _own_unit_grams(food, key) is not None:
+    if key in MASS_UNITS_IN_GRAMS:
         return None
-    if key not in _standard_units:
-        return None
-    return StandardUnit(*_standard_units[key])
+    found = _unit_grams(food, key)
+    return found[1] if found is not None else None
 
 
 def unit_choices(food: Food | None) -> list[StandardUnit]:
@@ -116,12 +140,8 @@ def to_grams(food: Food, quantity: float, unit: str | None) -> float | None:
     key = _key(unit)
     if key in MASS_UNITS_IN_GRAMS:
         return quantity * MASS_UNITS_IN_GRAMS[key]
-    own = _own_unit_grams(food, key)
-    if own is not None:
-        return quantity * own
-    if key in _standard_units:
-        return quantity * _standard_units[key][1]
-    return None
+    found = _unit_grams(food, key)
+    return quantity * found[0] if found is not None else None
 
 
 def nutrients_for(food: Food, grams: float) -> Nutrients:

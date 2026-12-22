@@ -6,6 +6,7 @@ from modules.nutrition.service import (
     Nutrients,
     StandardUnit,
     nutrients_for,
+    set_standard_units,
     to_grams,
     total_nutrients,
     unit_choices,
@@ -46,6 +47,43 @@ def test_own_unit_beats_standard_unit(session: Session) -> None:
     assert to_grams(oil, 2, "EL") == 20
     assert uses_standard_unit(oil, "EL") is None
     assert uses_standard_unit(oil, "TL") == StandardUnit("TL", 5)
+
+
+# Liter über Milliliter (Befund B3, 0.7.7)
+
+
+def test_litre_uses_own_ml_unit(session: Session) -> None:
+    milk = make_food(session, "Milch", units={"ml": 1.03})
+
+    assert to_grams(milk, 100, "ml") == pytest.approx(103)
+    assert to_grams(milk, 0.5, "l") == pytest.approx(515)
+    assert uses_standard_unit(milk, "l") is None
+
+
+def test_own_litre_unit_beats_ml(session: Session) -> None:
+    oil = make_food(session, "Rapsöl", units={"ml": 0.92, "l": 900})
+
+    assert to_grams(oil, 1, "l") == 900
+
+
+def test_without_ml_unit_litre_and_ml_are_unknown(session: Session) -> None:
+    broth = make_food(session, "Gemüsebrühe")
+
+    assert to_grams(broth, 250, "ml") is None
+    assert to_grams(broth, 1, "l") is None
+
+
+def test_standard_ml_unit_applies_to_ml_and_litre(session: Session) -> None:
+    set_standard_units({"EL": 15, "TL": 5, "ml": 1})
+    broth = make_food(session, "Gemüsebrühe")
+    milk = make_food(session, "Milch", units={"ml": 1.03})
+
+    assert to_grams(broth, 250, "ml") == 250
+    assert to_grams(broth, 0.5, "l") == 500
+    assert uses_standard_unit(broth, "l") == StandardUnit("ml", 1)
+    # Eine eigene Angabe geht der Standard-Einheit vor, auch für Liter
+    assert to_grams(milk, 0.5, "l") == pytest.approx(515)
+    assert uses_standard_unit(milk, "ml") is None
 
 
 def test_unit_choices_offer_own_units_and_standard_units(session: Session) -> None:

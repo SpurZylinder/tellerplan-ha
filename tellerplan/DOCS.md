@@ -33,7 +33,7 @@ Erreicht das iPhone Home Assistant unter einer anderen Adresse als Tellerplan (a
 | `default_springform_cm` | Deine Springform in cm (10–40, Vorgabe 28). Ein Rezept mit einer anderen Form lässt sich auf diese Größe umrechnen, siehe „Springform umrechnen“ |
 | `import_min_servings` | Ein neu importiertes Rezept von Chefkoch mit weniger Portionen wird auf so viele hochgerechnet (1–20, Vorgabe 4): Mengen und Portionen wachsen, die Nährwerte pro Portion bleiben. Kuchen mit Springform bleiben, wie Chefkoch sie angibt |
 | `meal_categories` | Vorfilter beim Eintragen: je Zeile eine Mahlzeit (`meal`) und eine Kategorie (`category`); mehrere Zeilen je Mahlzeit erlaubt. Mahlzeiten ohne Zeile zeigen alle Rezepte |
-| `standard_units` | Gramm je Einheit für alle Lebensmittel ohne eigene Angabe (`unit`, `grams`), Vorgabe 1 EL = 15 g, 1 TL = 5 g; eine Einheit am Lebensmittel geht vor |
+| `standard_units` | Gramm je Einheit für alle Lebensmittel ohne eigene Angabe (`unit`, `grams`), Vorgabe 1 EL = 15 g, 1 TL = 5 g, 1 ml = 1 g; eine Einheit am Lebensmittel geht vor (z. B. Öl 1 ml = 0,92 g). Liter rechnen ohne eigene Angabe über ml (1 l = 1000 ml). Bei einer älteren Installation fehlt `ml` noch: einmal mit `grams: 1` von Hand ergänzen |
 | `ranking_protein_weight` | Startwert des Reglers Eiweiß/Kalorien in der Rezeptliste (0–1) |
 | `pantry_keywords` | Vorrat: Stichwörter für Artikel, die nicht auf die Einkaufsliste kommen; trifft Wörter, die damit enden („salz“ → „Meersalz“) |
 | `bring_list_entity` | To-do-Liste der Bring-Integration für die Einkaufsliste, z. B. `todo.furth`; leer = nicht senden |

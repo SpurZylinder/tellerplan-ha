@@ -65,6 +65,10 @@
     {
       "unit": "TL",
       "grams": 5
+    },
+    {
+      "unit": "ml",
+      "grams": 1
     }
   ],
   "ranking_protein_weight": 0.7,
