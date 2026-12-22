@@ -7,6 +7,7 @@ Wie Rezepte und Lebensmittel in die Datenbank kommen und wie man sie später erw
 | Was | Quelle | Werkzeug | Ergebnis (in `dev/`) |
 | --- | --- | --- | --- |
 | Rezepte | Cookidoo-Sammlung (JSON aus dem Ranking-Widget) | `tools/cookidoo_fetch.py` | `cookidoo/…_entwuerfe.json` (Format `tellerplan-recipes`) |
+| Rezepte | Chefkoch-Kochbuch (Sammlung im eigenen Browser) | Skript in der Browser-Konsole, siehe [[#Rezepte aus einem Chefkoch-Kochbuch]] | Liste mit einer Rezept-ID je Zeile, z. B. `chefkoch/<kochbuch>.txt` |
 | Markenprodukte | REWE-Favoriten und -Produktseiten aus dem Browser, Open Food Facts | `tools/rewe_har_extract.py`, `tools/rewe_fetch.py` | `Rewe/rewe_lebensmittel.json` (Format `tellerplan-foods`) |
 | Eigene Lebensmittel, z. B. Backwaren vom Bäcker | Herstellerseite, fddb, fatsecret (von Hand zusammengetragen) | – | z. B. `brothaus_foods.json` (Format `tellerplan-foods`) |
 | Grundzutaten wie Apfel, Zwiebel, Mehl | BLS 4.0 | bereits in der Datenbank (Migration 0005) | – |
@@ -21,6 +22,64 @@ Der Ordner `dev/` ist nicht im Git. Zwischenspeicher (`cookidoo/pages/`, `Rewe/p
    python tools/cookidoo_fetch.py dev/cookidoo/<sammlung>.json dev/cookidoo/<sammlung>_entwuerfe.json
    ```
 3. In Tellerplan hochladen (siehe unten). Nährwerte aus Cookidoo werden nur als Vergleich gespeichert, nie gerechnet.
+
+## Rezepte aus einem Chefkoch-Kochbuch
+
+Tellerplan kann Kochbücher nicht selbst lesen, weil Chefkoch sie nur angemeldet ausliefert (Entscheidung 14 in [[Version-0.8.0]]). Der Import unter **Einstellungen → Importieren → „Rezepte von Chefkoch“** nimmt stattdessen eine Liste mit einem Link oder einer ID je Zeile. Diese Liste holst du am schnellsten mit der Konsole der Entwicklertools aus dem Kochbuch.
+
+1. Bei Chefkoch anmelden und das Kochbuch öffnen (`https://www.chefkoch.de/mein-kochbuch/sammlungen/<Nr>`).
+2. Ganz nach unten scrollen, bis alle Rezepte geladen sind. Die Seite lädt beim Scrollen nach.
+3. F12 → „Konsole“. Edge und Chrome verlangen beim ersten Einfügen einmal die Eingabe `allow pasting`.
+4. Das Skript einfügen und mit Enter ausführen:
+   ```js
+   const ids = [...new Set(
+     [...document.querySelectorAll('a[href*="/rezepte/"]')]
+       .map(a => a.href.match(/\/rezepte\/(\d+)\//)?.[1])
+       .filter(Boolean)
+   )];
+   console.log(ids.length + ' Rezepte');
+   copy(ids.join('\n'));
+   ```
+5. Die Zahl in der Konsole mit der Zahl der Rezepte im Kochbuch vergleichen. Ist sie kleiner, weiter scrollen und das Skript noch einmal ausführen. Hat das Kochbuch mehrere Seiten, das Skript je Seite ausführen und die Listen zusammenfügen.
+6. Die Liste liegt jetzt in der Zwischenablage. Am besten als `dev/chefkoch/<kochbuch>.txt` sichern und dann in das Feld beim Import einfügen. Je Durchgang holt Tellerplan höchstens 20 Rezepte. Der Rest steht danach wieder im Feld, ein weiteres „Importieren“ holt die nächsten.
+
+So arbeitet das Skript:
+
+- `querySelectorAll('a[href*="/rezepte/"]')` sucht alle Links der Seite, deren Ziel `/rezepte/` enthält. `[...]` macht daraus ein Array.
+- `match(/\/rezepte\/(\d+)\//)` sucht das Muster `/rezepte/<Ziffern>/`. Die Klammer merkt sich die Ziffern, `?.[1]` gibt genau diese ID zurück. Passt ein Link nicht (z. B. `/rezepte/kategorien/`), kommt `undefined` heraus statt eines Fehlers.
+- `filter(Boolean)` wirft die Links ohne ID weg.
+- `new Set(...)` entfernt doppelte IDs. Jede Karte verlinkt dasselbe Rezept mehrmals (Bild, Titel).
+- `copy(...)` legt die IDs mit einem Zeilenumbruch dazwischen in die Zwischenablage. Die Funktion gibt es nur in der Konsole der Entwicklertools.
+
+Das Skript liest nur, was der Browser schon geladen hat. Es schickt nichts an Chefkoch und verändert die Seite nicht.
+
+**Varianten**
+
+- Ganze Links statt IDs (der Import nimmt beides): `.map(a => a.href.split('?')[0].split('#')[0])` und als Filter `.filter(h => /\/rezepte\/\d+\//.test(h))`.
+- Tabelle mit ID, Titel und Link zum Einfügen in Excel:
+  ```js
+  const rows = [...new Map(
+    [...document.querySelectorAll('a[href*="/rezepte/"]')]
+      .filter(a => /\/rezepte\/\d+\//.test(a.href))
+      .map(a => {
+        const url = a.href.split('?')[0];
+        const id = url.match(/\/rezepte\/(\d+)\//)[1];
+        const title = (a.innerText || a.title || '').trim().split('\n')[0];
+        return [id, `${id}\t${title}\t${url}`];
+      })
+  ).values()];
+  copy('id\ttitel\turl\n' + rows.join('\n'));
+  ```
+  Bleibt ein Titel leer, hing er an einem anderen Link derselben Karte. ID und Link stimmen trotzdem.
+- Automatisch nach unten scrollen, bevor man sammelt:
+  ```js
+  for (let i = 0; i < 30; i++) { window.scrollTo(0, document.body.scrollHeight); await new Promise(r => setTimeout(r, 800)); }
+  ```
+- Liste als Datei herunterladen statt über die Zwischenablage (nach dem Skript oben):
+  ```js
+  const blob = new Blob([ids.join('\n')], {type: 'text/plain'});
+  Object.assign(document.createElement('a'), {href: URL.createObjectURL(blob), download: 'chefkoch_kochbuch.txt'}).click();
+  ```
 
 ## Platzhalter aus „Meine Woche“ füllen
 
