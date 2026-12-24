@@ -7,11 +7,13 @@ Mit Cookidoo verbunden, füllt „Platzhalter füllen“ die Platzhalter aus „
 direkt von der Rezeptseite, ohne Umweg über den Rechner.
 
 „Rezepte von Chefkoch“ nimmt Links oder IDs entgegen, je Zeile eines (z. B. ein ganzes
-Kochbuch), und holt sie über die Chefkoch-API.
+Kochbuch), und holt sie über die Chefkoch-API. „Rezepte von Einfach Backen“ nimmt Links
+entgegen und liest die Rezeptseiten.
 """
 
 import json
 import logging
+from collections.abc import Callable
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, File, Form, Request, UploadFile
@@ -20,19 +22,23 @@ from sqlalchemy.orm import Session
 
 from chefkoch import ChefkochClient
 from db import get_session
+from einfachbacken import EinfachBackenClient
 from modules.foods.importer import (
     FoodImportError,
     FoodImportResult,
     import_foods,
     is_food_document,
 )
-from modules.importers.chefkoch_recipe import parse_list
+from modules.importers import chefkoch_recipe, einfachbacken_page
+from modules.importers.link_list import RecipeList
 from modules.importers.service import ImportFormatError, ImportResult, import_document
 from modules.recipes.service import list_placeholders
 from web.access import require_admin
-from web.chefkoch_import import ChefkochImportResult, ChefkochRecipes, import_chefkoch
+from web.chefkoch_import import ChefkochRecipes, chefkoch_source
 from web.cookidoo_fill import FillResult, adopt_servings, fill_placeholders
+from web.einfachbacken_import import EinfachBackenPages, einfachbacken_source
 from web.pages.settings_page import cookidoo_account
+from web.recipe_import import ListImportResult, RecipeSource, import_recipes
 from web.templating import render
 
 logger = logging.getLogger(__name__)
@@ -43,13 +49,18 @@ SessionDep = Annotated[Session, Depends(get_session)]
 
 # Großzügig für einige Tausend Rezepte; schützt vor versehentlich gewählten großen Dateien.
 MAX_UPLOAD_BYTES = 10 * 1024 * 1024
-# Liste für Chefkoch: einige Hundert Links
+# Liste von Links: einige Hundert Links
 MAX_LIST_CHARS = 100_000
 
 
 def chefkoch_client() -> ChefkochRecipes:
     """Zugang zur Chefkoch-API; in Tests ersetzt."""
     return ChefkochClient()
+
+
+def einfachbacken_client() -> EinfachBackenPages:
+    """Zugang zu Einfach Backen; in Tests ersetzt."""
+    return EinfachBackenClient()
 
 
 def _render(
@@ -60,8 +71,9 @@ def _render(
     error: str | None = None,
     adopted: int = 0,
     fill_result: FillResult | None = None,
-    chefkoch_result: ChefkochImportResult | None = None,
-    chefkoch_text: str = "",
+    list_source: str = "",
+    list_result: ListImportResult | None = None,
+    list_text: str = "",
 ) -> HTMLResponse:
     connected = cookidoo_account(request.app.state.settings).username() is not None
     return render(
@@ -72,8 +84,9 @@ def _render(
         error=error,
         adopted=adopted,
         fill_result=fill_result,
-        chefkoch_result=chefkoch_result,
-        chefkoch_text=chefkoch_text,
+        list_source=list_source,
+        list_result=list_result,
+        list_text=list_text,
         min_servings=request.app.state.settings.import_min_servings,
         placeholders=list_placeholders(session) if connected else [],
     )
@@ -138,28 +151,53 @@ def import_placeholders(request: Request, session: SessionDep) -> HTMLResponse:
     return _render(request, session, fill_result=fill_result)
 
 
-@router.post("/chefkoch", response_class=HTMLResponse)
-def import_chefkoch_list(
-    request: Request, session: SessionDep, links: Annotated[str, Form()] = ""
+def _import_list(
+    request: Request,
+    session: Session,
+    source: RecipeSource,
+    links: str,
+    parse_list: Callable[[str], RecipeList],
+    as_line: Callable[[str], str],
 ) -> HTMLResponse:
-    """Rezepte von Chefkoch per Link oder ID, je Zeile eines; Offenes steht danach im Feld."""
+    """Rezepte einer Quelle, je Zeile eines; Offenes steht danach (`as_line`) im Feld."""
     if len(links) > MAX_LIST_CHARS:
         return _render(request, session, error="Die Liste ist zu lang, bitte in Teilen.")
     recipes = parse_list(links)
     if not recipes.recipe_ids and not recipes.invalid:
         return _render(request, session, error="Bitte mindestens einen Link oder eine ID eingeben.")
-    settings = request.app.state.settings
-    result = import_chefkoch(
-        session,
-        chefkoch_client(),
-        recipes,
-        settings.recipe_categories,
-        settings.import_min_servings,
-    )
+    min_servings = request.app.state.settings.import_min_servings
+    result = import_recipes(session, source, recipes, min_servings)
     session.commit()
     return _render(
         request,
         session,
-        chefkoch_result=result,
-        chefkoch_text="\n".join(result.remaining),
+        list_source=source.key,
+        list_result=result,
+        list_text="\n".join(as_line(recipe_id) for recipe_id in result.remaining),
+    )
+
+
+@router.post("/chefkoch", response_class=HTMLResponse)
+def import_chefkoch_list(
+    request: Request, session: SessionDep, links: Annotated[str, Form()] = ""
+) -> HTMLResponse:
+    """Rezepte von Chefkoch per Link oder ID, je Zeile eines."""
+    source = chefkoch_source(chefkoch_client(), request.app.state.settings.recipe_categories)
+    return _import_list(request, session, source, links, chefkoch_recipe.parse_list, str)
+
+
+@router.post("/einfachbacken", response_class=HTMLResponse)
+def import_einfachbacken_list(
+    request: Request, session: SessionDep, links: Annotated[str, Form()] = ""
+) -> HTMLResponse:
+    """Rezepte von Einfach Backen per Link, je Zeile einer."""
+    categories = request.app.state.settings.recipe_categories
+    source = einfachbacken_source(einfachbacken_client(), categories)
+    return _import_list(
+        request,
+        session,
+        source,
+        links,
+        einfachbacken_page.parse_list,
+        einfachbacken_page.recipe_url,
     )

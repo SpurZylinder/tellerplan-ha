@@ -22,11 +22,16 @@ Rezeptseite dieser ID zeigt.
 import html
 import re
 from collections.abc import Collection, Iterable
-from dataclasses import dataclass, field
 from typing import Any
 from urllib.parse import urlsplit
 
-from modules.importers.cookidoo_page import MAX_INGREDIENT_LINES, clean_text
+from modules.importers.link_list import RecipeList, parse_lines
+from modules.importers.schema_recipe import (
+    MAX_INGREDIENT_LINES,
+    MAX_STEP_LENGTH,
+    MAX_STEPS,
+    clean_text,
+)
 from modules.recipes.service import valid_springform
 
 # Chefkoch-IDs sind lange Zahlen, z. B. „1082671214034473“
@@ -36,9 +41,6 @@ RECIPE_PATH = re.compile(r"^/rezepte/(\d{4,20})(?:/|$)")
 RECIPE_URL = "https://www.chefkoch.de/rezepte/{recipe_id}"
 # Wie `recipe.source_url`
 MAX_URL_LENGTH = 500
-# Weit über jedem echten Rezept; schützt vor ausufernden Antworten
-MAX_STEPS = 100
-MAX_STEP_LENGTH = 2000
 # Nummern am Anfang eines Absatzes („1. Zwiebeln würfeln“); die Kochen-Seite zählt selbst
 STEP_NUMBER = re.compile(r"^\d{1,3}[.)]\s+")
 MINUTES_PER_HOUR = 60
@@ -78,14 +80,6 @@ class ChefkochPlusError(ChefkochRecipeError):
     """Chefkoch-Plus-Rezept; wird nicht importiert."""
 
 
-@dataclass(frozen=True)
-class RecipeList:
-    """Eingegebene Liste: erkannte IDs (ohne Doppelte, in Reihenfolge) und unklare Zeilen."""
-
-    recipe_ids: list[str] = field(default_factory=list)
-    invalid: list[str] = field(default_factory=list)
-
-
 def recipe_id_from(text: str) -> str | None:
     """ID aus einem Chefkoch-Link oder einer nackten ID; sonst None.
 
@@ -103,17 +97,7 @@ def recipe_id_from(text: str) -> str | None:
 
 def parse_list(text: str) -> RecipeList:
     """Je Zeile ein Link oder eine ID; leere Zeilen und Zeilen mit „#“ davor zählen nicht."""
-    result = RecipeList()
-    for raw in text.splitlines():
-        line = raw.strip()
-        if not line or line.startswith("#"):
-            continue
-        recipe_id = recipe_id_from(line)
-        if recipe_id is None:
-            result.invalid.append(line[:200])
-        elif recipe_id not in result.recipe_ids:
-            result.recipe_ids.append(recipe_id)
-    return result
+    return parse_lines(text, recipe_id_from)
 
 
 def recipe_url(recipe_id: str) -> str:

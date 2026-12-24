@@ -228,13 +228,35 @@ Nach Entscheidung 13 über die API statt über die Seite. Die ursprüngliche Lis
 **Probe mit Fabians Kochbuch (2026-12-22):** Liste mit 42 IDs, alle erkannt und über die API lesbar, kein Plus-Rezept, keines fehlt. Kategorien: 33 Hauptgericht, je 2 Snack, Salat und Vorspeise, je 1 Dessert und Beilage, Taboulé erst nach der Ergänzung „Salat“. Flammkuchen und Mercimek Köfte kommen als „Vorspeise“ (erste Mahlzeit bei Chefkoch) und werden von Hand umgestellt. 13 der 42 haben weniger als 4 Portionen und würden hochgerechnet. Ein zufälliges Rezept (Zucchini-Möhren-Puffer, 356561121031364) wurde vollständig in eine Wegwerf-Datenbank importiert: Link mit Titel, 12 Zeilen sauber zerlegt, 5 Schritte, Vergleichswerte pro Portion; ein zweiter Lauf meldete „schon vorhanden“.
 - Den Import einzelner Links auf der Rezeptliste für alle Benutzer bringt C3.
 
-### C2: Importer Einfach Backen (0.7.7)
+### C2: Importer Einfach Backen (0.7.9)
 
-- [ ] Wie C1 mit `einfachbacken_page.py`, Quelle `einfachbacken` und nur Links von `einfachbacken.de`. Kategorie immer „Dessert“ (Entscheidung 9).
-- [ ] Springform aus `backformSize` in den eingebetteten Seitendaten (`"<cm>_rund"` → cm, `null` oder eine andere Form → leer). Kommen im Text der Schritte mehrere Größen vor (Torte mit zwei Formen), bleibt die Form leer und wird von Hand eingetragen, weil sich das Rezept nicht mit einem Faktor umrechnen lässt.
-- [ ] Tests wie bei C1.
+- [x] Wie C1 mit `einfachbacken_page.py`, Quelle `einfachbacken` und nur Links von `einfachbacken.de`. Kategorie immer „Dessert“ (Entscheidung 9).
+- [x] Springform aus `backformSize` in den eingebetteten Seitendaten (`"<cm>_rund"` → cm, `null` oder eine andere Form → leer). Kommen im Text der Schritte mehrere Größen vor (Torte mit zwei Formen), bleibt die Form leer und wird von Hand eingetragen, weil sich das Rezept nicht mit einem Faktor umrechnen lässt.
+- [x] Tests wie bei C1.
 
-### C3: Import per Link in der Oberfläche (0.7.8)
+**Umgesetzt (2026-12-24, noch nicht veröffentlicht):**
+
+- `einfachbacken.py` holt die Seite zum Slug (höchstens 3 MiB, eine Seite hat rund 900 KB). Weiterleitungen werden nicht verfolgt; ein alter Link (z. B. `donauwelle`) wird mit dem Hinweis auf den neuen Link übersprungen.
+- `modules/importers/schema_recipe.py` liest das JSON-LD für Cookidoo und Einfach Backen. Neu: `@graph` (so liefert es Einfach Backen) und `recipeInstructions`. `modules/importers/link_list.py` liest die Listen beider Quellen.
+- `web/recipe_import.py` ist der gemeinsame Ablauf; `web/chefkoch_import.py` und `web/einfachbacken_import.py` liefern nur noch Abruf und Entwurf. C3 kann darauf aufsetzen.
+- Seite: Einstellungen → Importieren → „Rezepte von Einfach Backen“ (nur Verwalter).
+
+**So läuft der Abruf:**
+
+1. Aus dem Link wird nur der Slug übernommen (`bananenbrot`) und daraus die Adresse neu gebaut. Ein einzelner `GET` ohne Anmeldung holt die normale HTML-Seite, dieselbe wie im Browser (rund 900 KB). Bilder und Skripte werden nicht nachgeladen, JavaScript wird nicht ausgeführt.
+2. Im HTML steht ein Block `<script type="application/ld+json">` für Suchmaschinen (`schema.org/Recipe` unter `@graph`). Daraus kommen Titel, Portionen, Gesamtzeit, Zutatenzeilen, Kochschritte und Vergleichswerte.
+3. Die Springform fehlt in diesem Block und kommt aus den internen Seitendaten (`"backformSize": "26_rund"`). Ändert sich deren Aufbau, bleibt die Form leer und wird von Hand eingetragen; der übrige Import läuft weiter.
+4. Gespeichert wird nur das Rezept, nicht die Seite.
+
+**Warum keine API wie bei Chefkoch (2026-12-24):** Im Code der Website steckt eine GraphQL-Schnittstelle (`/graphql`), gedacht für die eigene Website; ob sie ohne Anmeldung antwortet, ist nicht getestet. `robots.txt` sperrt `/api/`, die Rezeptseiten unter `/rezepte/` nicht. Die Seite enthält schon alles Nötige, und `schema.org` ist als Standard stabiler als eine interne Schnittstelle. Es bleibt darum bei der Seite und bei ganzen Links als Eingabe.
+
+**Abweichungen von Entscheidung 15 und K1** (Stichprobe mit 5 Rezepten):
+
+- Einfach Backen nennt als Portionen oft das ganze Gebäck („1 Brot“, „1 Torte“, „1 Blech“). Nur echte Portionen („Portionen“, „Stücke“, „Personen“) werden auf `import_min_servings` hochgerechnet, sonst würden aus einem Brot vier.
+- Aus demselben Grund kommen die Vergleichswerte nur bei echten Portionen mit; bei „1 Brot“ gelten sie für ein Stück.
+- Die Stückzahl („ergibt ca. 12 Stücke“) steht oft nur im Text des letzten Schritts und wird nicht übernommen, sondern von Hand eingetragen.
+
+### C3: Import per Link in der Oberfläche (0.7.10)
 
 - [ ] Auf der Rezeptliste gibt es „Rezept aus Link importieren“: Link einfügen, die Quelle wird am Host erkannt (Cookidoo, Chefkoch, Einfach Backen), sonst kommt eine verständliche Meldung. Danach geht es direkt zur Zuordnen-Seite des neuen Rezepts.
 - [ ] Ein Link, der schon importiert ist, öffnet das vorhandene Rezept (gleiche Quelle und Quell-ID) und legt nichts neu an.
@@ -265,7 +287,7 @@ Nach Entscheidung 13 über die API statt über die Seite. Die ursprüngliche Lis
 ## Offene Fragen
 
 - `tools/cookidoo_fetch.py` kann keine Schritte liefern, weil die öffentliche Seite keine enthält (K1). Nach einem Neuimport der Sammlung holt das Hilfsskript sie nach. Damit ist die Frage erledigt.
-- Nutzungsbedingungen von Chefkoch und Einfach Backen zum Abruf einzelner Rezepte für den eigenen Gebrauch lesen. (vor C1; noch offen am 2026-12-22, C1 ist trotzdem umgesetzt. Vor dem Release von 0.8.0 entscheiden.)
+- ~~Nutzungsbedingungen von Chefkoch und Einfach Backen zum Abruf einzelner Rezepte für den eigenen Gebrauch lesen.~~ Erledigt 2026-12-24: Fabian hat die AGB beider Seiten gelesen und keinen Hinweis gefunden, dass lokale Kopien oder automatisierte Abrufe verboten sind. Es bleibt beim Abruf einzelner Rezepte für den eigenen Haushalt, gedrosselt.
 - Teilen-Menü per Kurzbefehl: erst mit 0.10.0 (Zugriff von außen) nützlich, bleibt dort.
 
 ## Befunde
@@ -275,3 +297,4 @@ Neue Befunde nach dem Release von 0.7.0 kommen hierher (Regel 1 im [[Versionspla
 - **B1 (2026-12-22, beim Bau von C1, behoben in 0.7.6):** Ein erneuter Import setzte die Standardportionen auf die der Quelle zurück, auch bei einem auf eine andere Springform umgerechneten Rezept (S1). Die Mengen blieben umgerechnet, die kcal pro Portion stimmten dann nicht mehr. Jetzt behält ein umgerechnetes Rezept (`springform_source_cm` gesetzt) seine Portionen; Test `test_reimport_keeps_servings_of_rescaled_recipe`.
 - **B2 (2026-12-22, CI):** pip-audit meldet für Pillow 13.0.0 die Lücke GHSA-rr9w-vmjp-9cg9 (CVE-2026-137940, veröffentlicht 2026-12-22): Ganzzahl-Division und Modulo in `ImageMath` können bei `INT32_MIN / -1` abstürzen. Eine korrigierte Version gibt es noch nicht. Die App nutzt `ImageMath` nicht (nur `Image` und `ImageOps` in `modules/inventory/photos.py`), die Lücke ist also nicht erreichbar. Deshalb ist sie in `ci.yml` vorerst mit `--ignore-vuln` ausgenommen. Offen: Pillow aktualisieren und die Ausnahme entfernen, sobald es eine Fix-Version gibt, spätestens vor dem Release von 0.8.0 erneut prüfen.
 - **B3 (2026-12-22, Pi-Test von 0.7.6, behoben in 0.7.7):** Nach dem Chefkoch-Import meldeten viele Zeilen „Grammzahl für ‚ml‘ fehlt“. Ursache: „ml“ rechnet nur mit einer Dichte am Lebensmittel (`food_unit` „ml“); BLS-Lebensmittel haben keine, nur REWE-Produkte pro 100 ml bekommen sie beim Import. Cookidoo gibt Flüssigkeiten fast immer in Gramm an, darum fiel es erst mit Chefkoch auf. Dazu ein echter Fehler: „l“ wurde nicht über „ml“ gerechnet, „0,5 l Milch“ blieb auch mit ml-Angabe offen. Behoben (entschieden von Fabian): `to_grams` rechnet „l“ ohne eigene Angabe als 1000 „ml“ (`DERIVED_UNITS` in `modules/nutrition/service.py`), und `standard_units` hat die neue Vorgabe **1 ml = 1 g**. Eine eigene Angabe am Lebensmittel geht vor (Öl 0,92, Honig 1,4). Bestehende Installationen behalten ihre Optionen: Auf dem Pi `ml` mit `grams: 1` einmal unter `standard_units` ergänzen. Tests in `test_nutrition.py`.
+- **B4 (2026-12-24, beim Bau von C2, behoben, noch nicht veröffentlicht):** Antworten von Chefkoch und die Rezeptseiten von Cookidoo konnten abgeschnitten ankommen: `content.read(n)` von aiohttp liefert nur, was gerade da ist (Probe bei Einfach Backen: 51 KB von 892 KB). Kleine Antworten kommen meist in einem Stück, darum fiel es nicht auf; möglich waren vereinzelte Meldungen „unlesbar“. Jetzt liest `read_limited` in `http_body.py` bis zum Ende, mit derselben Größengrenze. Die Attrappen in den Tests liefern jetzt ebenfalls Stücke.

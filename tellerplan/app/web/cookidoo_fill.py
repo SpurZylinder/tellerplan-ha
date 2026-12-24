@@ -35,8 +35,9 @@ from cookidoo import (
     RecipeSteps,
     RecipeStepsMissingError,
 )
-from modules.importers.cookidoo_page import RecipePageError, draft_from_page, same_title
+from modules.importers.cookidoo_page import draft_from_page, same_title
 from modules.importers.cookidoo_steps import steps_from_groups
+from modules.importers.schema_recipe import RecipePageError
 from modules.importers.service import ImportResult, import_drafts
 from modules.planner.service import adopt_standard_servings
 from modules.recipes.models import COOKIDOO_SOURCE, Recipe

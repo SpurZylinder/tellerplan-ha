@@ -1,0 +1,32 @@
+{# Ergebnis eines Imports per Liste (`ListImportResult`) #}
+{% macro list_import_result(r, label, expected, min_servings) %}
+  <section class="card">
+    <h2>Rezepte von {{ label }}</h2>
+    <p class="success" role="status">{{ r.created|length }} neu, {{ r.existing|length }} schon vorhanden{% if r.skipped %}, {{ r.skipped|length }} übersprungen{% endif %}.</p>
+    {% if r.error %}<p class="note">{{ r.error }} Abgebrochen; die offenen Rezepte stehen unten im Feld.</p>{% endif %}
+    {% if r.created %}
+      <ul class="list">{% for item in r.created %}<li><a href="{{ url('recipe_detail', recipe_id=item.recipe_id) }}">{{ item.title }}</a> <span class="meta">neu{% if item.scaled_from %}, von {{ item.scaled_from|amount }} auf {{ min_servings }} Portionen hochgerechnet{% endif %}</span></li>{% endfor %}</ul>
+    {% endif %}
+    {% if r.existing %}
+      <details>
+        <summary class="meta">{{ r.existing|length }} schon vorhanden, nicht geändert</summary>
+        <ul class="list">{% for item in r.existing %}<li><a href="{{ url('recipe_detail', recipe_id=item.recipe_id) }}">{{ item.title }}</a></li>{% endfor %}</ul>
+      </details>
+    {% endif %}
+    {% if r.skipped %}
+      <ul class="list">{% for item in r.skipped %}<li>{{ item.source_id }} <span class="meta">– {{ item.reason }}</span></li>{% endfor %}</ul>
+    {% endif %}
+    {% if r.invalid %}
+      <p class="meta">Nicht erkannt ({{ expected }}):</p>
+      <ul class="list">{% for line in r.invalid %}<li><span class="meta">{{ line }}</span></li>{% endfor %}</ul>
+    {% endif %}
+    {% if r.remaining and not r.error %}<p class="meta">{{ r.remaining|length }} weitere stehen unten im Feld; noch einmal „Importieren“ holt die nächsten.</p>{% endif %}
+    {% if r.imported %}<p class="meta">{{ r.imported.matched_lines }} von {{ r.imported.lines }} Zutatenzeilen sind schon zugeordnet.</p>{% endif %}
+    {% if r.created %}
+      <div class="form-actions">
+        <a class="btn" href="{{ url('matching_page') }}">Zutaten zuordnen</a>
+        <a class="btn ghost" href="{{ url('recipes_page') }}">Zu den Rezepten</a>
+      </div>
+    {% endif %}
+  </section>
+{% endmacro %}

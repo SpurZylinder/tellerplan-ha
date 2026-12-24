@@ -12,6 +12,8 @@ import chefkoch as chefkoch_module
 from chefkoch import ChefkochClient, ChefkochError, ChefkochRecipeMissingError
 
 ID = "1234567890123456"
+# Klein, damit jede Antwort in mehreren Stücken ankommt (Befund B4)
+CHUNK_BYTES = 7
 
 
 class FakeResponse:
@@ -21,7 +23,10 @@ class FakeResponse:
         self._body = body
 
     async def _read(self, limit: int) -> bytes:
-        return self._body[:limit]
+        """Wie aiohttp: nur das nächste Stück, höchstens `limit` Bytes."""
+        size = min(limit, CHUNK_BYTES)
+        chunk, self._body = self._body[:size], self._body[size:]
+        return chunk
 
     async def __aenter__(self) -> FakeResponse:
         return self

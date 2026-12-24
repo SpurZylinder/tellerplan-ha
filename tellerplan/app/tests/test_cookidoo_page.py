@@ -3,12 +3,11 @@
 import pytest
 
 from factories import recipe_page
-from modules.importers.cookidoo_page import (
+from modules.importers.cookidoo_page import draft_from_page, same_title
+from modules.importers.schema_recipe import (
     MAX_INGREDIENT_LINES,
     MAX_TEXT_LENGTH,
     RecipePageError,
-    draft_from_page,
-    same_title,
 )
 
 URL = "https://cookidoo.de/recipes/recipe/de-DE/r821223"

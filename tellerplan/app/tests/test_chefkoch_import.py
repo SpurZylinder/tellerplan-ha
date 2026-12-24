@@ -16,7 +16,8 @@ from modules.recipes.matching import create_base, link_name
 from modules.recipes.models import CHEFKOCH_SOURCE
 from modules.recipes.service import find_recipe_by_source, rescale_springform, summarize
 from settings import Settings
-from web.chefkoch_import import MAX_REQUESTS_PER_RUN, REQUEST_DELAY_SECONDS, import_chefkoch
+from web.chefkoch_import import chefkoch_source
+from web.recipe_import import MAX_REQUESTS_PER_RUN, REQUEST_DELAY_SECONDS, import_recipes
 
 ID_A = "1000000000000001"
 ID_B = "1000000000000002"
@@ -52,7 +53,8 @@ def _run(
 ) -> Any:
     pauses = sleeps if sleeps is not None else []
     recipes = parse_list(text)
-    return import_chefkoch(session, client, recipes, CATEGORIES, MIN_SERVINGS, sleep=pauses.append)
+    source = chefkoch_source(client, CATEGORIES)
+    return import_recipes(session, source, recipes, MIN_SERVINGS, sleep=pauses.append)
 
 
 def test_imports_new_recipes_with_steps_and_category(session: Session) -> None:
@@ -111,11 +113,11 @@ def test_missing_and_plus_recipes_are_skipped(session: Session) -> None:
 
     result = _run(session, client, f"{ID_A}\n{ID_B}\n{ID_C}")
 
-    assert [(item.chefkoch_id, item.reason) for item in result.skipped] == [
+    assert [(item.source_id, item.reason) for item in result.skipped] == [
         (ID_A, "Chefkoch-Plus-Rezepte werden nicht importiert."),
         (ID_B, "Rezept bei Chefkoch nicht gefunden (404)."),
     ]
-    assert [item.chefkoch_id for item in result.created] == [ID_C]
+    assert [item.source_id for item in result.created] == [ID_C]
     assert find_recipe_by_source(session, CHEFKOCH_SOURCE, ID_A) is None
 
 
@@ -129,7 +131,7 @@ def test_unreachable_aborts_and_keeps_the_rest_open(session: Session) -> None:
     assert result.remaining == [ID_B, ID_C]
     assert client.requests == [ID_A, ID_B]
     # Was vor dem Ausfall kam, ist importiert
-    assert [item.chefkoch_id for item in result.created] == [ID_A]
+    assert [item.source_id for item in result.created] == [ID_A]
 
 
 def test_requests_are_throttled_and_limited(session: Session) -> None:
@@ -301,7 +303,7 @@ def test_import_page_shows_scaling(
 def fake_chefkoch(monkeypatch: pytest.MonkeyPatch) -> FakeChefkoch:
     client = FakeChefkoch(**{f"r{ID_A}": _api(ID_A, "Linsen-Dal")})
     monkeypatch.setattr(imports_page, "chefkoch_client", lambda: client)
-    monkeypatch.setattr("web.chefkoch_import.time.sleep", lambda seconds: None)
+    monkeypatch.setattr("web.recipe_import.REQUEST_DELAY_SECONDS", 0)
     return client
 
 

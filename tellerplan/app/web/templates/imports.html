@@ -1,5 +1,6 @@
 {% extends "base.html" %}
 {% from "_macros.html" import error_message %}
+{% from "_import_result.html" import list_import_result with context %}
 
 {% block title %}Importieren · Tellerplan{% endblock %}
 
@@ -50,45 +51,25 @@
     </form>
   {% endif %}
 
-  {% if chefkoch_result %}
-    {% set r = chefkoch_result %}
-    <section class="card">
-      <h2>Rezepte von Chefkoch</h2>
-      <p class="success" role="status">{{ r.created|length }} neu, {{ r.existing|length }} schon vorhanden{% if r.skipped %}, {{ r.skipped|length }} übersprungen{% endif %}.</p>
-      {% if r.error %}<p class="note">{{ r.error }} Abgebrochen; die offenen Rezepte stehen unten im Feld.</p>{% endif %}
-      {% if r.created %}
-        <ul class="list">{% for item in r.created %}<li><a href="{{ url('recipe_detail', recipe_id=item.recipe_id) }}">{{ item.title }}</a> <span class="meta">neu{% if item.scaled_from %}, von {{ item.scaled_from|amount }} auf {{ min_servings }} Portionen hochgerechnet{% endif %}</span></li>{% endfor %}</ul>
-      {% endif %}
-      {% if r.existing %}
-        <details>
-          <summary class="meta">{{ r.existing|length }} schon vorhanden, nicht geändert</summary>
-          <ul class="list">{% for item in r.existing %}<li><a href="{{ url('recipe_detail', recipe_id=item.recipe_id) }}">{{ item.title }}</a></li>{% endfor %}</ul>
-        </details>
-      {% endif %}
-      {% if r.skipped %}
-        <ul class="list">{% for item in r.skipped %}<li>{{ item.chefkoch_id }} <span class="meta">– {{ item.reason }}</span></li>{% endfor %}</ul>
-      {% endif %}
-      {% if r.invalid %}
-        <p class="meta">Nicht erkannt (kein Chefkoch-Link und keine ID):</p>
-        <ul class="list">{% for line in r.invalid %}<li><span class="meta">{{ line }}</span></li>{% endfor %}</ul>
-      {% endif %}
-      {% if r.remaining and not r.error %}<p class="meta">{{ r.remaining|length }} weitere stehen unten im Feld; noch einmal „Importieren“ holt die nächsten.</p>{% endif %}
-      {% if r.imported %}<p class="meta">{{ r.imported.matched_lines }} von {{ r.imported.lines }} Zutatenzeilen sind schon zugeordnet.</p>{% endif %}
-      {% if r.created %}
-        <div class="form-actions">
-          <a class="btn" href="{{ url('matching_page') }}">Zutaten zuordnen</a>
-          <a class="btn ghost" href="{{ url('recipes_page') }}">Zu den Rezepten</a>
-        </div>
-      {% endif %}
-    </section>
-  {% endif %}
+  {% if list_source == "chefkoch" %}{{ list_import_result(list_result, "Chefkoch", "kein Chefkoch-Link und keine ID", min_servings) }}{% endif %}
 
   <form class="form card" method="post" action="{{ url('import_chefkoch_list') }}">
     <h2>Rezepte von Chefkoch</h2>
     <label class="field">Links oder IDs <span class="meta">je Zeile eines, z. B. aus deinem Kochbuch</span>
-      <textarea class="input" name="links" rows="5" placeholder="https://www.chefkoch.de/rezepte/1082671214034473/Cremige-Kaesespaetzle.html">{{ chefkoch_text }}</textarea>
+      <textarea class="input" name="links" rows="5" placeholder="https://www.chefkoch.de/rezepte/1082671214034473/Cremige-Kaesespaetzle.html">{{ list_text if list_source == "chefkoch" }}</textarea>
     </label>
     <p class="meta">Tellerplan holt Titel, Portionen, Zutatenzeilen, Kochschritte und die Springform; Nährwerte von Chefkoch dienen nur zum Vergleich. Rezepte mit weniger als {{ min_servings }} Portionen werden beim Anlegen auf {{ min_servings }} hochgerechnet, Kuchen mit Springform nicht. Schon importierte Rezepte bleiben, wie sie sind. Je Durchgang höchstens 20 Abrufe, einer pro Sekunde. Chefkoch-Plus-Rezepte werden nicht importiert.</p>
+    <div class="form-actions"><button class="btn" type="submit">Importieren</button></div>
+  </form>
+
+  {% if list_source == "einfachbacken" %}{{ list_import_result(list_result, "Einfach Backen", "kein Link auf ein Rezept von einfachbacken.de", min_servings) }}{% endif %}
+
+  <form class="form card" method="post" action="{{ url('import_einfachbacken_list') }}">
+    <h2>Rezepte von Einfach Backen</h2>
+    <label class="field">Links <span class="meta">je Zeile einer</span>
+      <textarea class="input" name="links" rows="3" placeholder="https://www.einfachbacken.de/rezepte/bananenbrot">{{ list_text if list_source == "einfachbacken" }}</textarea>
+    </label>
+    <p class="meta">Tellerplan holt Titel, Portionen, Zutatenzeilen, Kochschritte und die Springform; die Kategorie ist Dessert. „1 Kuchen“ oder „1 Brot“ kommt als 1 Portion, die Stückzahl trägst du am Rezept ein. Schon importierte Rezepte bleiben, wie sie sind. Je Durchgang höchstens 20 Abrufe, einer pro Sekunde.</p>
     <div class="form-actions"><button class="btn" type="submit">Importieren</button></div>
   </form>
 

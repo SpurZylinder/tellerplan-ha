@@ -20,6 +20,8 @@ from typing import Any
 
 from aiohttp import ClientError, ClientSession, ClientTimeout
 
+from http_body import read_limited
+
 TIMEOUT_SECONDS = 20
 API_URL = "https://api.chefkoch.de/v2/recipes/{recipe_id}"
 # Ein Rezept hat rund 10 KB; größere Antworten werden abgelehnt
@@ -74,7 +76,7 @@ class ChefkochClient:
             if response.status != HTTP_OK:
                 logger.warning("Chefkoch antwortet mit %s", response.status)
                 raise ChefkochError(f"Chefkoch antwortet mit Status {response.status}.")
-            content = await response.content.read(MAX_RESPONSE_BYTES + 1)
-        if len(content) > MAX_RESPONSE_BYTES:
+            content = await read_limited(response.content, MAX_RESPONSE_BYTES)
+        if content is None:
             raise ChefkochRecipeMissingError("Die Antwort von Chefkoch ist unerwartet groß.")
         return content

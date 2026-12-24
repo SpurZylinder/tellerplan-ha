@@ -20,6 +20,7 @@ from modules.foods.models import Food
 MANUAL_SOURCE = "manual"
 COOKIDOO_SOURCE = "cookidoo"
 CHEFKOCH_SOURCE = "chefkoch"
+EINFACHBACKEN_SOURCE = "einfachbacken"
 
 # Produkte einer Grundzutat; ein Produkt kann zu mehreren gehören (Milch und Vollmilch)
 base_ingredient_food = Table(

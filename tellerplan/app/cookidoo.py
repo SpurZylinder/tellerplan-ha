@@ -50,6 +50,7 @@ from cookidoo_api import (
 )
 
 from files import write_text_atomic
+from http_body import read_limited
 
 TIMEOUT_SECONDS = 30
 DAYS_PER_WEEK = 7
@@ -236,8 +237,8 @@ class CookidooAccount:
         ):
             if response.status != HTTP_OK:
                 raise RecipePageMissingError(f"Rezeptseite nicht gefunden ({response.status}).")
-            content = await response.content.read(MAX_PAGE_BYTES + 1)
-        if len(content) > MAX_PAGE_BYTES:
+            content = await read_limited(response.content, MAX_PAGE_BYTES)
+        if content is None:
             raise RecipePageMissingError("Die Rezeptseite ist unerwartet groß.")
         return content.decode("utf-8")
 

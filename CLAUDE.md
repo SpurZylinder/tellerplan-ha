@@ -58,6 +58,8 @@ tellerplan-ha/
         ├── supervisor.py      Aufrufe an die Supervisor-API (nur im Add-on)
         ├── cookidoo.py        Aufrufe an Cookidoo („Meine Woche“), Anmeldung über Tokens
         ├── chefkoch.py        Abruf einzelner Rezepte über die Chefkoch-API (ohne Anmeldung)
+        ├── einfachbacken.py   Abruf einzelner Rezeptseiten von Einfach Backen
+        ├── http_body.py       Antworten vollständig und mit Größengrenze lesen
         ├── serve.py           Add-on-Start: Sicherung vor Migrationen, Migration, beide Ports
         ├── modules/           foods · nutrition · recipes · importers · planner · shopping · diary · users · inventory
         ├── api/v1/            JSON-API (UI, Kurzbefehle, Skripte)
