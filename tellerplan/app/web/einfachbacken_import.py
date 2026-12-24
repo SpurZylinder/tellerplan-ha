@@ -7,11 +7,20 @@ Den Abruf übernimmt ein `EinfachBackenPages` (im Betrieb
 from collections.abc import Collection
 from typing import Any, Protocol
 
-from einfachbacken import EinfachBackenError, EinfachBackenRecipeMissingError
+from einfachbacken import (
+    EinfachBackenError,
+    EinfachBackenPageNotReadyError,
+    EinfachBackenRecipeMissingError,
+)
 from modules.importers.einfachbacken_page import draft_from_page
 from modules.importers.schema_recipe import RecipePageError
 from modules.recipes.models import EINFACHBACKEN_SOURCE
-from web.recipe_import import RecipeSkippedError, RecipeSource, SourceUnavailableError
+from web.recipe_import import (
+    RecipeNotReadyError,
+    RecipeSkippedError,
+    RecipeSource,
+    SourceUnavailableError,
+)
 
 
 class EinfachBackenPages(Protocol):
@@ -26,6 +35,8 @@ def einfachbacken_source(client: EinfachBackenPages, categories: Collection[str]
             return draft_from_page(slug, client.recipe_page(slug), categories)
         except (EinfachBackenRecipeMissingError, RecipePageError) as error:
             raise RecipeSkippedError(str(error)) from error
+        except EinfachBackenPageNotReadyError as error:
+            raise RecipeNotReadyError(str(error)) from error
         except EinfachBackenError as error:
             raise SourceUnavailableError(str(error)) from error
 

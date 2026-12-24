@@ -9,6 +9,8 @@ der Fachmodule, die kein Netzwerk kennen. Je ID in der Reihenfolge der Liste:
 - Sonst abrufen, gedrosselt auf einen Abruf je `REQUEST_DELAY_SECONDS`, höchstens
   `MAX_REQUESTS_PER_RUN` je Lauf; der Rest kommt beim nächsten Mal dran.
 - Nur dieses Rezept geht nicht (`RecipeSkippedError`) → überspringen, mit Grund, weiter.
+- Dieses Rezept kommt gerade nicht (`RecipeNotReadyError`) → überspringen, mit Grund; die
+  ID bleibt offen, damit ein neuer Versuch sie wieder abruft.
 - Quelle nicht erreichbar (`SourceUnavailableError`) → abbrechen; diese und alle
   folgenden IDs bleiben offen.
 
@@ -47,13 +49,18 @@ class RecipeSkippedError(ValueError):
     """Nur dieses Rezept lässt sich nicht importieren."""
 
 
+class RecipeNotReadyError(RecipeSkippedError):
+    """Dieses Rezept kommt gerade nicht; ein späterer Versuch kann klappen."""
+
+
 @dataclass(frozen=True)
 class RecipeSource:
     """Eine Quelle: Schlüssel in der Datenbank, Name für Texte, Abruf samt Entwurf."""
 
     key: str
     label: str
-    # ID → Entwurf; Fehler als `RecipeSkippedError` oder `SourceUnavailableError`
+    # ID → Entwurf; Fehler als `RecipeSkippedError` (auch `RecipeNotReadyError`)
+    # oder `SourceUnavailableError`
     load_draft: Callable[[str], dict[str, Any]]
 
 
@@ -80,7 +87,8 @@ class ListImportResult:
     existing: list[RecipeRef] = field(default_factory=list)
     skipped: list[Skipped] = field(default_factory=list)
     invalid: list[str] = field(default_factory=list)
-    # Nicht abgerufen (Grenze je Lauf oder Abbruch); beim nächsten Mal erneut eingeben
+    # Nicht geholt (Grenze je Lauf, Seite gerade nicht da, Abbruch);
+    # beim nächsten Mal erneut eingeben
     remaining: list[str] = field(default_factory=list)
     error: str | None = None
     imported: ImportResult | None = None
@@ -134,6 +142,8 @@ def import_recipes(
             drafts.append(source.load_draft(source_id))
         except RecipeSkippedError as error:
             result.skipped.append(Skipped(source_id, str(error)))
+            if isinstance(error, RecipeNotReadyError):
+                result.remaining.append(source_id)
         except SourceUnavailableError as error:
             result.error = str(error)
             result.remaining.extend(recipes.recipe_ids[position:])

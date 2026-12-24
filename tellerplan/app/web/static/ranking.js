@@ -9,10 +9,12 @@
   const slider = controls.querySelector("[data-weight]");
   const search = controls.querySelector("[data-search]");
   const categoryChips = [...controls.querySelectorAll("[data-category]")];
+  const sourceChips = [...controls.querySelectorAll("[data-source]")];
   const favoritesChip = controls.querySelector("[data-favorites]");
   const items = [...list.children];
 
   let category = "";
+  let source = "";
   let favoritesOnly = false;
 
   const normalize = (value, min, max) => (max > min ? (value - min) / (max - min) : 0.5);
@@ -23,6 +25,7 @@
   function isVisible(item) {
     const query = search.value.trim().toLowerCase();
     if (category && item.dataset.category !== category) return false;
+    if (source && item.dataset.source !== source) return false;
     if (!category && !query && "hidden" in item.dataset) return false;
     if (favoritesOnly && !isFavorite(item)) return false;
     return !query || item.dataset.title.includes(query);
@@ -59,6 +62,16 @@
     chip.addEventListener("click", () => {
       category = chip.dataset.category;
       categoryChips.forEach((c) => c.setAttribute("aria-pressed", String(c === chip)));
+      update();
+    }),
+  );
+  // Quelle zusätzlich zu Kategorie und Favoriten; ein zweiter Tipp hebt den Filter auf
+  sourceChips.forEach((chip) =>
+    chip.addEventListener("click", () => {
+      source = source === chip.dataset.source ? "" : chip.dataset.source;
+      sourceChips.forEach((c) =>
+        c.setAttribute("aria-pressed", String(c.dataset.source === source)),
+      );
       update();
     }),
   );

@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% from "_macros.html" import error_message %}
+
+{% block title %}Rezept aus Link · Tellerplan{% endblock %}
+
+{% block content %}
+  <header>
+    <a class="back" href="{{ url('recipes_page') }}">← Rezepte</a>
+    <h1>Rezept aus Link</h1>
+    <p class="lede">Füge die Adresse eines Rezepts von Cookidoo, Chefkoch oder Einfach Backen ein.</p>
+  </header>
+
+  <form class="form card" method="post" action="{{ url('recipe_link_import') }}">
+    {{ error_message(error) }}
+    <label class="field">Link
+      <input class="input" type="text" inputmode="url" name="link" value="{{ link }}" placeholder="https://www.chefkoch.de/rezepte/…" autocomplete="off" autocapitalize="off" spellcheck="false" required autofocus>
+    </label>
+    <p class="meta">Tellerplan holt Titel, Portionen, Zutaten und Kochschritte und öffnet das Rezept. Kochschritte von Cookidoo gibt es nur mit verbundenem Zugang. Rezepte von Chefkoch und Einfach Backen mit weniger als {{ min_servings }} Portionen werden hochgerechnet, ganze Kuchen nicht. Ist das Rezept schon da, wird es nur geöffnet.</p>
+    <div class="form-actions"><button class="btn" type="submit">Importieren</button></div>
+  </form>
+{% endblock %}

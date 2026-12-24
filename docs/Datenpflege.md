@@ -8,6 +8,7 @@ Wie Rezepte und Lebensmittel in die Datenbank kommen und wie man sie später erw
 | --- | --- | --- | --- |
 | Rezepte | Cookidoo-Sammlung (JSON aus dem Ranking-Widget) | `tools/cookidoo_fetch.py` | `cookidoo/…_entwuerfe.json` (Format `tellerplan-recipes`) |
 | Rezepte | Chefkoch-Kochbuch (Sammlung im eigenen Browser) | Skript in der Browser-Konsole, siehe [[#Rezepte aus einem Chefkoch-Kochbuch]] | Liste mit einer Rezept-ID je Zeile, z. B. `chefkoch/<kochbuch>.txt` |
+| Rezepte | Eigene: Kochbuch, Zettel, Foto, PDF | von Hand oder mit einer KI, siehe [[#Eigene Rezepte als Datei]] | z. B. `rezepte/<name>.json` (Format `tellerplan-recipes`) |
 | Markenprodukte | REWE-Favoriten und -Produktseiten aus dem Browser, Open Food Facts | `tools/rewe_har_extract.py`, `tools/rewe_fetch.py` | `Rewe/rewe_lebensmittel.json` (Format `tellerplan-foods`) |
 | Eigene Lebensmittel, z. B. Backwaren vom Bäcker | Herstellerseite, fddb, fatsecret (von Hand zusammengetragen) | – | z. B. `brothaus_foods.json` (Format `tellerplan-foods`) |
 | Grundzutaten wie Apfel, Zwiebel, Mehl | BLS 4.0 | bereits in der Datenbank (Migration 0005, seit 0.7.8 durch 0023 auf Zutaten reduziert; Gerichte, Gegartes und Fertigprodukte fehlen dort bewusst) | – |
@@ -80,6 +81,45 @@ Das Skript liest nur, was der Browser schon geladen hat. Es schickt nichts an Ch
   const blob = new Blob([ids.join('\n')], {type: 'text/plain'});
   Object.assign(document.createElement('a'), {href: URL.createObjectURL(blob), download: 'chefkoch_kochbuch.txt'}).click();
   ```
+
+## Eigene Rezepte als Datei
+
+Rezepte aus unabhängigen Quellen (Kochbuch, Zettel, Foto, PDF) kommen im selben JSON-Format wie die Cookidoo-Sammlung: `tellerplan-recipes`, Version 1. Vorlage: `docs/beispiele/eigene_rezepte.json`. Ein Test importiert diese Datei, sie passt also immer zum Import.
+
+Am Kopf der Datei stehen `format` (`"tellerplan-recipes"`), `version` (`1`), `source` und die Liste `recipes`. Mit `"source": "manual"` erscheinen die Rezepte in der Rezeptliste unter „Eigene“. Ein anderer Name, z. B. `"Omas Kochbuch"`, bekommt einen eigenen Filter-Chip.
+
+| Feld je Rezept | Pflicht | Inhalt |
+| --- | --- | --- |
+| `source_id` | ja | Eindeutige, dauerhafte Kennung als Text, z. B. `"omas-linsensuppe"`. Daran erkennt ein erneuter Import das Rezept |
+| `title` | ja | Titel |
+| `servings` | empfohlen | Portionen als Zahl, für die die Mengen gelten; fehlt sie, gilt 1 |
+| `ingredients` | empfohlen | Liste, eine Zutat je Zeile: Menge, Einheit, Name (`"250 g Tellerlinsen"`, `"2 Karotten"`, `"Salz"`) |
+| `instructions` | nein | Liste, ein Kochschritt je Zeile; `"## Teig"` beginnt einen Abschnitt |
+| `category` | nein | Eine Kategorie aus `recipe_categories`, z. B. `"Hauptgericht"` |
+| `springform_cm` | nein | Durchmesser der Springform als ganze Zahl |
+| `total_time`, `note` | nein | Text; beides landet in der Notiz. Hier auch die Herkunft nennen (Buch, Seite) |
+| `source_url` | nein | Link zur Quelle |
+| `reference` | nein | Nährwerte pro Portion laut Quelle, nur zum Vergleich: `kcal_per_serving`, `protein_g_per_serving`, `fat_g_per_serving`, `carbs_g_per_serving` |
+
+Nährwerte rechnet Tellerplan immer selbst aus den zugeordneten Lebensmitteln. Unbekannte Felder ignoriert der Import.
+
+**Ablauf:** Datei erzeugen, mit der Quelle vergleichen (vor allem Mengen und Portionen), unter Einstellungen → „Importieren“ hochladen, danach die offenen Zutaten zuordnen. Ein erneuter Import ändert Titel, Portionen, Link, Notiz und Vergleichswerte. Zutaten und vorhandene Kochschritte bleiben; Fehler darin nach dem ersten Import am Rezept beheben.
+
+**Vorlage für eine KI**, zusammen mit Foto oder Text und der Beispieldatei:
+
+```text
+Übertrage die Rezepte aus der Quelle in JSON, genau im Format der Beispieldatei
+(format "tellerplan-recipes", version 1, source "manual"). Gib nur das JSON aus.
+- source_id: kurzer Name aus Kleinbuchstaben, Ziffern und Bindestrichen, je Rezept eindeutig.
+- ingredients: eine Zutat je Zeile, Menge und Einheit wie in der Quelle, nichts umrechnen.
+- instructions: ein Schritt je Zeile, Abschnitte als "## Titel".
+- category: Frühstück, Vorspeise, Hauptgericht, Beilage, Salat, Snack, Dessert, Getränk
+  oder Grundrezept.
+- note: Herkunft (Buch, Seite). Unleserliches dort nennen.
+- Nichts erfinden: Was in der Quelle fehlt, weglassen. Keine Nährwerte schätzen.
+```
+
+**Warum JSON und nicht TOML (2026-12-24):** Der Import, die Cookidoo-Sammlung und die Lebensmitteldateien nutzen schon JSON, und Skripte wie KI-Werkzeuge erzeugen es zuverlässig. TOML wäre von Hand etwas angenehmer zu schreiben, wäre aber ein zweites Format für denselben Inhalt.
 
 ## Platzhalter aus „Meine Woche“ füllen
 

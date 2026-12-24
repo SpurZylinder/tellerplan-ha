@@ -50,6 +50,7 @@ FOR_EVERYONE = [
     "/plan",
     "/plan/shopping",
     "/recipes",
+    "/recipes/from-link",
     "/foods",
     "/settings",
     "/matching",

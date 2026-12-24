@@ -1,0 +1,39 @@
+{
+  "format": "tellerplan-recipes",
+  "version": 1,
+  "source": "manual",
+  "recipes": [
+    {
+      "source_id": "omas-linsensuppe",
+      "title": "Omas Linsensuppe",
+      "servings": 4,
+      "category": "Hauptgericht",
+      "total_time": "50 Min",
+      "note": "Handgeschriebenes Kochbuch, Seite 12",
+      "ingredients": [
+        "250 g Tellerlinsen",
+        "2 Karotten",
+        "1 Zwiebel, gewürfelt",
+        "1 EL Rapsöl",
+        "1 l Gemüsebrühe",
+        "Salz"
+      ],
+      "instructions": [
+        "## Vorbereiten",
+        "Karotten und Zwiebel würfeln.",
+        "## Kochen",
+        "Zwiebel im Öl anschwitzen, Karotten und Linsen zugeben.",
+        "Mit Brühe aufgießen, 40 Minuten köcheln lassen und mit Salz abschmecken."
+      ]
+    },
+    {
+      "source_id": "apfelkuchen-springform",
+      "title": "Apfelkuchen aus der Springform",
+      "servings": 12,
+      "category": "Dessert",
+      "springform_cm": 26,
+      "ingredients": ["200 g Mehl", "125 g Butter", "3 Eier", "4 Äpfel"],
+      "instructions": ["Teig rühren und in die Form geben.", "Mit Äpfeln belegen und 45 Minuten bei 180 °C backen."]
+    }
+  ]
+}

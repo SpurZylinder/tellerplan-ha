@@ -20,7 +20,7 @@
       <p class="meta">Nicht erkannt ({{ expected }}):</p>
       <ul class="list">{% for line in r.invalid %}<li><span class="meta">{{ line }}</span></li>{% endfor %}</ul>
     {% endif %}
-    {% if r.remaining and not r.error %}<p class="meta">{{ r.remaining|length }} weitere stehen unten im Feld; noch einmal „Importieren“ holt die nächsten.</p>{% endif %}
+    {% if r.remaining and not r.error %}<p class="meta">{{ r.remaining|length }} offen, {{ "steht" if r.remaining|length == 1 else "stehen" }} unten im Feld; noch einmal „Importieren“ versucht es damit erneut.</p>{% endif %}
     {% if r.imported %}<p class="meta">{{ r.imported.matched_lines }} von {{ r.imported.lines }} Zutatenzeilen sind schon zugeordnet.</p>{% endif %}
     {% if r.created %}
       <div class="form-actions">

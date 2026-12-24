@@ -23,8 +23,12 @@ MAX_PAGE_BYTES = 3 * 1024 * 1024
 SLUG_PATTERN = re.compile(r"(?=.{1,100}$)[a-z0-9]+(?:-+[a-z0-9]+)*")
 USER_AGENT = "Mozilla/5.0 (Tellerplan, privater Rezeptimport)"
 HTTP_OK = 200
-HTTP_MISSING = (404, 410)
+HTTP_NOT_FOUND = 404
+HTTP_GONE = 410
 HTTP_REDIRECTS = (301, 302, 307, 308)
+# Steht im Titel der echten Fehlerseite. Zeitweise antwortet der Server für jeden Link,
+# auch für vorhandene Rezepte, mit 404 und einer leeren Seite ohne diesen Text (Befund B5).
+NOT_FOUND_TEXT = "Seite wurde nicht gefunden"
 
 logger = logging.getLogger(__name__)
 
@@ -35,6 +39,10 @@ class EinfachBackenError(RuntimeError):
 
 class EinfachBackenRecipeMissingError(EinfachBackenError):
     """Nur dieses Rezept fehlt oder ist unlesbar; die übrigen können klappen."""
+
+
+class EinfachBackenPageNotReadyError(EinfachBackenError):
+    """Die Seite kommt gerade nicht, ob es das Rezept gibt, ist offen; später erneut versuchen."""
 
 
 class EinfachBackenClient:
@@ -61,7 +69,15 @@ class EinfachBackenClient:
                 PAGE_URL.format(slug=slug), headers=headers, allow_redirects=False
             ) as response,
         ):
-            if response.status in HTTP_MISSING:
+            if response.status == HTTP_NOT_FOUND:
+                body = await read_limited(response.content, MAX_PAGE_BYTES) or b""
+                if NOT_FOUND_TEXT.encode() not in body:
+                    logger.warning("Einfach Backen liefert 404 ohne Fehlerseite")
+                    raise EinfachBackenPageNotReadyError(
+                        "Einfach Backen liefert die Seite gerade nicht. Bitte später noch "
+                        "einmal versuchen."
+                    )
+            if response.status in (HTTP_NOT_FOUND, HTTP_GONE):
                 raise EinfachBackenRecipeMissingError(
                     f"Rezept bei Einfach Backen nicht gefunden ({response.status})."
                 )

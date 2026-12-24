@@ -22,6 +22,14 @@ COOKIDOO_SOURCE = "cookidoo"
 CHEFKOCH_SOURCE = "chefkoch"
 EINFACHBACKEN_SOURCE = "einfachbacken"
 
+# Anzeigenamen der Quellen, in der Reihenfolge der Filter-Chips
+SOURCE_LABELS = {
+    MANUAL_SOURCE: "Eigene",
+    COOKIDOO_SOURCE: "Cookidoo",
+    CHEFKOCH_SOURCE: "Chefkoch",
+    EINFACHBACKEN_SOURCE: "Einfach Backen",
+}
+
 # Produkte einer Grundzutat; ein Produkt kann zu mehreren gehören (Milch und Vollmilch)
 base_ingredient_food = Table(
     "base_ingredient_food",
@@ -89,6 +97,11 @@ class Recipe(Base):
 
     # Ein Rezept je Quelle und Quell-ID, damit ein zweiter Import nichts doppelt anlegt
     __table_args__ = (Index("uq_recipe_source_id", "source", "source_id", unique=True),)
+
+    @property
+    def source_label(self) -> str:
+        """Anzeigename der Quelle; eine unbekannte Quelle heißt wie im Import."""
+        return SOURCE_LABELS.get(self.source, self.source)
 
     @property
     def is_placeholder(self) -> bool:

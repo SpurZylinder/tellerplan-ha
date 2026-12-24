@@ -17,7 +17,7 @@
   <section class="card">
     <div class="page-head">
       <h2>Pro Portion</h2>
-      <span class="meta">{{ recipe.servings|amount }} Portionen{% if recipe.category %} · {{ recipe.category }}{% endif %}</span>
+      <span class="meta">{{ recipe.servings|amount }} Portionen{% if recipe.category %} · {{ recipe.category }}{% endif %} · {{ recipe.source_label }}</span>
     </div>
     {{ nutrient_pills(summary.per_serving) }}
     <span class="nums">

@@ -13,6 +13,7 @@ from web.pages import (
     login,
     matching,
     plan,
+    recipe_link,
     recipes,
     settings_page,
     shopping,
@@ -32,6 +33,8 @@ for page in (
     shopping,
     plan,
     matching,
+    # vor `recipes`: /recipes/{recipe_id} finge /recipes/from-link sonst ab
+    recipe_link,
     recipes,
     foods,
     imports,

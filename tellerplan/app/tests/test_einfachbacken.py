@@ -11,6 +11,7 @@ import einfachbacken as einfachbacken_module
 from einfachbacken import (
     EinfachBackenClient,
     EinfachBackenError,
+    EinfachBackenPageNotReadyError,
     EinfachBackenRecipeMissingError,
 )
 
@@ -42,9 +43,19 @@ def test_other_slugs_are_not_requested(web: type[FakeSession], slug: str) -> Non
 @pytest.mark.parametrize(("status", "message"), [(404, "404"), (410, "410"), (301, "neuen Link")])
 def test_only_this_recipe_is_missing(web: type[FakeSession], status: int, message: str) -> None:
     web.status = status
+    web.body = b"<title>Seite wurde nicht gefunden - 404 | Einfach Backen</title>"
 
     with pytest.raises(EinfachBackenRecipeMissingError, match=message):
         EinfachBackenClient().recipe_page("kuchen")
+
+
+def test_404_without_error_page_is_only_temporary(web: type[FakeSession]) -> None:
+    # Befund B5: leere Seite mit 404, obwohl es das Rezept gibt
+    web.status = 404
+    web.body = b"<title>Einfach backen</title>"
+
+    with pytest.raises(EinfachBackenPageNotReadyError, match="gerade nicht"):
+        EinfachBackenClient().recipe_page("mooskuchen")
 
 
 @pytest.mark.parametrize("status", [403, 429, 500])

@@ -258,10 +258,31 @@ Nach Entscheidung 13 über die API statt über die Seite. Die ursprüngliche Lis
 
 ### C3: Import per Link in der Oberfläche (0.7.10)
 
-- [ ] Auf der Rezeptliste gibt es „Rezept aus Link importieren“: Link einfügen, die Quelle wird am Host erkannt (Cookidoo, Chefkoch, Einfach Backen), sonst kommt eine verständliche Meldung. Danach geht es direkt zur Zuordnen-Seite des neuen Rezepts.
-- [ ] Ein Link, der schon importiert ist, öffnet das vorhandene Rezept (gleiche Quelle und Quell-ID) und legt nichts neu an.
-- [ ] Kategorie nach Entscheidung 9, auf der Zuordnen-Seite änderbar. Cookidoo-Links ohne Kategorie, wie bisher.
-- [ ] Tests: jede Quelle, ein unbekannter Host, ein doppelter Link, Rollen.
+- [x] Auf der Rezeptliste gibt es „Rezept aus Link importieren“: Link einfügen, die Quelle wird am Host erkannt (Cookidoo, Chefkoch, Einfach Backen), sonst kommt eine verständliche Meldung. Danach geht es direkt ~~zur Zuordnen-Seite des neuen Rezepts~~ zum neuen Rezept.
+- [x] Ein Link, der schon importiert ist, öffnet das vorhandene Rezept (gleiche Quelle und Quell-ID) und legt nichts neu an.
+- [x] Kategorie nach Entscheidung 9, ~~auf der Zuordnen-Seite~~ am Rezept unter „Bearbeiten“ änderbar. Cookidoo-Links ohne Kategorie, wie bisher.
+- [x] Tests: jede Quelle, ein unbekannter Host, ein doppelter Link, Rollen.
+
+**Umgesetzt in 0.7.10 (2026-12-24):**
+
+- Rezeptliste → „Aus Link“ öffnet die Seite `/recipes/from-link` (`web/pages/recipe_link.py`), für alle Benutzer. Der Ablauf ist derselbe wie bei den Listen (`web/recipe_import.py`).
+- Cookidoo: `modules/importers/cookidoo_link.py` erkennt Links aller Länder, abgerufen wird die Seite in der eingestellten Sprache. Kochschritte kommen nur mit verbundenem Zugang mit; ohne ihn kommt das Rezept ohne Schritte. Ein leerer Platzhalter aus „Meine Woche“ mit derselben ID wird gefüllt.
+- **Abweichung:** Nach dem Import öffnet sich das Rezept, nicht „Zuordnen“. Eine Zuordnen-Seite je Rezept gibt es nicht; am Rezept stehen Zutaten, offene Zuordnungen mit Link zu „Zuordnen“ und die Kategorie beisammen.
+
+### C4: Eigene Rezepte – Filter nach Quelle und Dateiformat (0.7.10)
+
+Wunsch von Fabian (2026-12-24).
+
+- [x] Rezeptliste: Chips „Eigene“, „Cookidoo“, „Chefkoch“, „Einfach Backen“ (nur vorkommende, ab zwei Quellen), kombinierbar mit Kategorie, Favoriten und Suche; ein zweiter Tipp hebt den Filter auf. Ausgeblendete Kategorien bleiben auch hier ausgeblendet. Die Rezeptseite nennt die Quelle. Keine Migration, `recipe.source` gibt es schon.
+- [x] Dateiformat für eigene Rezepte: das vorhandene `tellerplan-recipes` (JSON) mit `"source": "manual"`, kein zweites Format. Beschreibung, Vorlage für eine KI und Begründung in [[Datenpflege#Eigene Rezepte als Datei]], Beispiel in `docs/beispiele/eigene_rezepte.json`.
+- [x] Tests: `test_recipe_sources.py` (Chips, Quelle je Zeile, Import der Beispieldatei).
+
+### C5: Laufanzeige beim Import (0.7.10)
+
+Wunsch von Fabian (2026-12-24): Während des Abrufs wirkte die Seite hängen geblieben.
+
+- [x] Beim Absenden sperrt `static/import.js` alle Import-Knöpfe und zeigt „Import läuft, bitte warten …“ mit Laufzeit. Bewusst kein Fortschritt je Rezept: Dafür müsste der Import im Hintergrund laufen.
+- [x] Der Server lässt nur einen Import zugleich zu (`_exclusive` in `web/pages/imports.py`). Ein zweiter bekommt den Hinweis „Es läuft schon ein Import“.
 
 ### D1: Doku (0.7.x)
 
@@ -298,3 +319,4 @@ Neue Befunde nach dem Release von 0.7.0 kommen hierher (Regel 1 im [[Versionspla
 - **B2 (2026-12-22, CI):** pip-audit meldet für Pillow 13.0.0 die Lücke GHSA-rr9w-vmjp-9cg9 (CVE-2026-137940, veröffentlicht 2026-12-22): Ganzzahl-Division und Modulo in `ImageMath` können bei `INT32_MIN / -1` abstürzen. Eine korrigierte Version gibt es noch nicht. Die App nutzt `ImageMath` nicht (nur `Image` und `ImageOps` in `modules/inventory/photos.py`), die Lücke ist also nicht erreichbar. Deshalb ist sie in `ci.yml` vorerst mit `--ignore-vuln` ausgenommen. Offen: Pillow aktualisieren und die Ausnahme entfernen, sobald es eine Fix-Version gibt, spätestens vor dem Release von 0.8.0 erneut prüfen.
 - **B3 (2026-12-22, Pi-Test von 0.7.6, behoben in 0.7.7):** Nach dem Chefkoch-Import meldeten viele Zeilen „Grammzahl für ‚ml‘ fehlt“. Ursache: „ml“ rechnet nur mit einer Dichte am Lebensmittel (`food_unit` „ml“); BLS-Lebensmittel haben keine, nur REWE-Produkte pro 100 ml bekommen sie beim Import. Cookidoo gibt Flüssigkeiten fast immer in Gramm an, darum fiel es erst mit Chefkoch auf. Dazu ein echter Fehler: „l“ wurde nicht über „ml“ gerechnet, „0,5 l Milch“ blieb auch mit ml-Angabe offen. Behoben (entschieden von Fabian): `to_grams` rechnet „l“ ohne eigene Angabe als 1000 „ml“ (`DERIVED_UNITS` in `modules/nutrition/service.py`), und `standard_units` hat die neue Vorgabe **1 ml = 1 g**. Eine eigene Angabe am Lebensmittel geht vor (Öl 0,92, Honig 1,4). Bestehende Installationen behalten ihre Optionen: Auf dem Pi `ml` mit `grams: 1` einmal unter `standard_units` ergänzen. Tests in `test_nutrition.py`.
 - **B4 (2026-12-24, beim Bau von C2, behoben in 0.7.9):** Antworten von Chefkoch und die Rezeptseiten von Cookidoo konnten abgeschnitten ankommen: `content.read(n)` von aiohttp liefert nur, was gerade da ist (Probe bei Einfach Backen: 51 KB von 892 KB). Kleine Antworten kommen meist in einem Stück, darum fiel es nicht auf; möglich waren vereinzelte Meldungen „unlesbar“. Jetzt liest `read_limited` in `http_body.py` bis zum Ende, mit derselben Größengrenze. Die Attrappen in den Tests liefern jetzt ebenfalls Stücke.
+- **B5 (2026-12-24, Test von C2, behoben in 0.7.10):** `mooskuchen` und `donauwelle` meldeten „nicht gefunden (404)“, obwohl es `mooskuchen` gibt und `donauwelle` auf `klassische-donauwelle-mit-pudding` umleitet. Einfach Backen antwortete zeitweise auf jeden Link, der nicht im Cloudflare-Cache lag, mit 404 und einer leeren Seite; aus dem Cache kam dasselbe Rezept richtig. Warum, ist von außen nicht zu sehen. Der Import meldet jetzt „liefert die Seite gerade nicht“ und lässt den Link im Feld stehen. „Nicht gefunden“ gilt nur noch mit der echten Fehlerseite („Seite wurde nicht gefunden“). Kein automatischer Neuversuch: Mehrere Abrufe kurz nacheinander brachten nichts.

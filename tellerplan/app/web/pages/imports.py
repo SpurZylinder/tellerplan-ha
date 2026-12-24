@@ -9,10 +9,14 @@ direkt von der Rezeptseite, ohne Umweg über den Rechner.
 „Rezepte von Chefkoch“ nimmt Links oder IDs entgegen, je Zeile eines (z. B. ein ganzes
 Kochbuch), und holt sie über die Chefkoch-API. „Rezepte von Einfach Backen“ nimmt Links
 entgegen und liest die Rezeptseiten.
+
+Es läuft immer nur ein Import (`_exclusive`). Die Seite sperrt dazu beim Absenden ihre
+Knöpfe und zeigt, dass der Import läuft (`static/import.js`).
 """
 
 import json
 import logging
+import threading
 from collections.abc import Callable
 from typing import Annotated
 
@@ -53,6 +57,10 @@ MAX_UPLOAD_BYTES = 10 * 1024 * 1024
 MAX_LIST_CHARS = 100_000
 
 
+# Zwei gleiche Importe zugleich würden dieselben Rezepte anlegen (eindeutiger Index)
+_import_lock = threading.Lock()
+
+
 def chefkoch_client() -> ChefkochRecipes:
     """Zugang zur Chefkoch-API; in Tests ersetzt."""
     return ChefkochClient()
@@ -74,6 +82,7 @@ def _render(
     list_source: str = "",
     list_result: ListImportResult | None = None,
     list_text: str = "",
+    busy: bool = False,
 ) -> HTMLResponse:
     connected = cookidoo_account(request.app.state.settings).username() is not None
     return render(
@@ -87,9 +96,20 @@ def _render(
         list_source=list_source,
         list_result=list_result,
         list_text=list_text,
+        busy=busy,
         min_servings=request.app.state.settings.import_min_servings,
         placeholders=list_placeholders(session) if connected else [],
     )
+
+
+def _exclusive(request: Request, session: Session, run: Callable[[], HTMLResponse]) -> HTMLResponse:
+    """Führt den Import aus, wenn gerade keiner läuft; sonst kommt nur ein Hinweis."""
+    if not _import_lock.acquire(blocking=False):
+        return _render(request, session, busy=True)
+    try:
+        return run()
+    finally:
+        _import_lock.release()
 
 
 @router.get("", response_class=HTMLResponse)
@@ -102,6 +122,11 @@ def import_upload(
     request: Request, session: SessionDep, file: Annotated[UploadFile, File()]
 ) -> HTMLResponse:
     # Synchron, damit FastAPI den Import in einem Thread ausführt und die Ports frei bleiben
+    return _exclusive(request, session, lambda: _import_file(request, session, file))
+
+
+def _import_file(request: Request, session: Session, file: UploadFile) -> HTMLResponse:
+    """Datei mit Rezepten oder Lebensmitteln einlesen; das Format steht in der Datei."""
     content = file.file.read(MAX_UPLOAD_BYTES + 1)
     if len(content) > MAX_UPLOAD_BYTES:
         return _render(request, session, error="Die Datei ist zu groß (höchstens 10 MB).")
@@ -145,6 +170,10 @@ def import_upload(
 @router.post("/placeholders", response_class=HTMLResponse)
 def import_placeholders(request: Request, session: SessionDep) -> HTMLResponse:
     """Platzhalter aus „Meine Woche“ von der Rezeptseite in Cookidoo füllen."""
+    return _exclusive(request, session, lambda: _fill_placeholders(request, session))
+
+
+def _fill_placeholders(request: Request, session: Session) -> HTMLResponse:
     account = cookidoo_account(request.app.state.settings)
     fill_result = fill_placeholders(session, account, list_placeholders(session))
     session.commit()
@@ -183,7 +212,11 @@ def import_chefkoch_list(
 ) -> HTMLResponse:
     """Rezepte von Chefkoch per Link oder ID, je Zeile eines."""
     source = chefkoch_source(chefkoch_client(), request.app.state.settings.recipe_categories)
-    return _import_list(request, session, source, links, chefkoch_recipe.parse_list, str)
+    return _exclusive(
+        request,
+        session,
+        lambda: _import_list(request, session, source, links, chefkoch_recipe.parse_list, str),
+    )
 
 
 @router.post("/einfachbacken", response_class=HTMLResponse)
@@ -193,11 +226,15 @@ def import_einfachbacken_list(
     """Rezepte von Einfach Backen per Link, je Zeile einer."""
     categories = request.app.state.settings.recipe_categories
     source = einfachbacken_source(einfachbacken_client(), categories)
-    return _import_list(
+    return _exclusive(
         request,
         session,
-        source,
-        links,
-        einfachbacken_page.parse_list,
-        einfachbacken_page.recipe_url,
+        lambda: _import_list(
+            request,
+            session,
+            source,
+            links,
+            einfachbacken_page.parse_list,
+            einfachbacken_page.recipe_url,
+        ),
     )

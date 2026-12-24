@@ -83,6 +83,10 @@ docker exec -it app_<hash>_tellerplan python -m scripts.fetch_cookidoo_steps
 
 Cookidoo bietet keine offizielle Schnittstelle; Tellerplan nutzt die Bibliothek `cookidoo-api`, auf der auch die Cookidoo-Integration von Home Assistant aufbaut. Ändert Vorwerk etwas, kann der Abgleich zeitweise ausfallen; der Plan funktioniert dann weiter wie bisher.
 
+## Rezept aus Link
+
+Rezepte → „Aus Link“ (alle Benutzer): Adresse eines Rezepts von Cookidoo, Chefkoch oder Einfach Backen einfügen. Tellerplan erkennt die Quelle, importiert das Rezept und öffnet es. Ist es schon da, wird es nur geöffnet; ein leerer Platzhalter aus „Meine Woche“ wird gefüllt. Kochschritte von Cookidoo gibt es nur, wenn Cookidoo in den Einstellungen verbunden ist. Mehrere Rezepte auf einmal importieren Verwalter unter Einstellungen → Importieren, siehe die nächsten Abschnitte.
+
 ## Chefkoch
 
 Einstellungen → Importieren → „Rezepte von Chefkoch“ (Verwalter): Links oder Rezept-IDs einfügen, je Zeile eines, z. B. alle Rezepte aus deinem Kochbuch bei Chefkoch. Ob der Link den Titel enthält, spielt keine Rolle; `1082671214034473` genügt. Zeilen mit `#` davor sind Notizen. Tellerplan holt Titel, Portionen, Zutatenzeilen, Kochschritte, die Springform und eine Kategorie (Hauptspeise → Hauptgericht, Salat → Salat, Getränk oder Shake → Getränk, Kuchen oder Torte → Dessert; nur Kategorien aus `recipe_categories`). Nährwerte von Chefkoch erscheinen nur zum Vergleich. Schon importierte Rezepte werden nicht noch einmal abgerufen und bleiben, wie sie sind. Je Durchgang holt Tellerplan höchstens 20 Rezepte, eines pro Sekunde; der Rest steht danach wieder im Feld, ein weiteres „Importieren“ holt die nächsten. Chefkoch-Plus-Rezepte werden nicht importiert. Hat ein neues Rezept weniger als `import_min_servings` Portionen (Vorgabe 4), rechnet Tellerplan es beim Anlegen darauf hoch; die Notiz nennt die Portionen von Chefkoch. Kuchen mit Springform bleiben, wie Chefkoch sie angibt. Danach wie gewohnt die Zutaten zuordnen.

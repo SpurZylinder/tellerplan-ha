@@ -188,6 +188,7 @@ Alle Importer erfüllen dasselbe Interface `parse(eingabe) → RecipeDraft` und 
 | Cookidoo (Sammlung) | Sammlung als JSON aus dem Ranking-Widget (ID, Titel, Portionen, Link …) | `tools/cookidoo_fetch.py` lädt je ID die öffentliche Rezeptseite gedrosselt, nimmt aus den strukturierten Daten (JSON-LD, schema.org/Recipe) nur `recipeIngredient` und schreibt Entwürfe im Format `tellerplan-recipes` | Umgesetzt 2026-10-25: 172 Rezepte, 2.529 Zeilen |
 | Chefkoch | Rezept-URL oder ID, auch als Liste (Kochbuch) | Inoffizielle API `api.chefkoch.de/v2/recipes/<ID>` (JSON, ohne Anmeldung): `chefkoch.py` holt, `modules/importers/chefkoch_recipe.py` baut den Entwurf, `web/recipe_import.py` steuert; Einstellungen → Importieren | Seit 0.7.6 ([[Version-0.8.0]], Entscheidungen 13 und 14) |
 | Einfach Backen | Rezept-URL, auch als Liste | JSON-LD der Rezeptseite: `einfachbacken.py` holt, `modules/importers/einfachbacken_page.py` baut den Entwurf, `web/recipe_import.py` steuert (gemeinsam mit Chefkoch); Einstellungen → Importieren | Seit 0.7.9 ([[Version-0.8.0]], C2) |
+| Eigene Rezepte (Datei) | JSON im Format `tellerplan-recipes` mit `"source": "manual"` | Hochladen unter Einstellungen → Importieren, siehe [[Datenpflege#Eigene Rezepte als Datei]] | Format festgelegt 2026-12-24 ([[Version-0.8.0]], C4) |
 | Freitext | Eingefügte Zutatenliste | Zeilenweise parsen | Immer verfügbar als Fallback |
 
 **Kategorien** (festgelegt am 2026-10-28): Die Kategorie eines Rezepts wird aus `recipe_categories` gewählt (Frühstück, Hauptgericht, Beilage, Snack, Salat, Dessert, Getränk, Grundrezept, seit 0.7.4 Vorspeise). Kategorien aus `hidden_recipe_categories` (Vorgabe Vorspeise) fehlen in der Rezeptliste unter „Alle“ und „★ Favoriten“; ihr Chip und die Suche zeigen sie, die Rezeptauswahl im Plan und beim Eintragen bleibt vollständig. Migration 0013 stellt die Sammelkategorien aus Cookidoo um: „Snack/Beilage“ → Snack, „Grundrezept/Getränk“ → Grundrezept; der Importer übersetzt sie ebenso. Ein erneuter Import überschreibt eine schon gesetzte Kategorie nicht, damit von Hand Nachgeschärftes bleibt. Eine ältere Kategorie, die nicht mehr in der Liste steht, bleibt beim Bearbeiten wählbar.
@@ -204,7 +205,7 @@ Das Widget „Protein-Ranking Fürth“ wird die Rezeptauswahl der App, und sein
 
 **Was übernommen wird**
 
-- Score-Regler Eiweiß/Kalorien, Kategorie-Chips, Suche, Stern für Favoriten, Leiste unten mit Durchschnittswerten
+- Score-Regler Eiweiß/Kalorien, Kategorie-Chips, Quellen-Chips (seit 0.7.10, Schritt C4), Suche, Stern für Favoriten, Leiste unten mit Durchschnittswerten
 - Score = `w·P̂ + (1−w)·(1−K̂)`, P̂ und K̂ auf Min/Max der gezeigten Kategorie normiert; Standard w = 0,7
 - Farb-Tokens: Grün für Eiweiß, Orange für kcal, Hell- und Dunkelmodus, Schriften Bricolage Grotesque, IBM Plex Sans und Mono
 - Schmale Spalte, Sticky-Filter oben, mobil zuerst

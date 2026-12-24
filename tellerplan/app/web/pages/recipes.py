@@ -18,12 +18,13 @@ from modules.recipes.matching import (
     set_line_base,
     set_no_nutrients,
 )
-from modules.recipes.models import Recipe, RecipeIngredient
+from modules.recipes.models import SOURCE_LABELS, Recipe, RecipeIngredient
 from modules.recipes.service import (
     SPRINGFORM_MAX_CM,
     SPRINGFORM_MIN_CM,
     IngredientInput,
     RecipeInput,
+    RecipeSummary,
     SpringformRescale,
     add_ingredient,
     create_recipe,
@@ -78,6 +79,13 @@ def _ordered_categories(request: Request, used: list[str]) -> list[str]:
     """Vorkommende Kategorien in der Reihenfolge der Einstellungen, unbekannte am Ende."""
     configured = request.app.state.settings.recipe_categories
     return [c for c in configured if c in used] + [c for c in used if c not in configured]
+
+
+def _used_sources(summaries: list[RecipeSummary]) -> list[tuple[str, str]]:
+    """Vorkommende Quellen als (Schlüssel, Anzeigename): bekannte zuerst, übrige nach Name."""
+    used = {summary.recipe.source: summary.recipe.source_label for summary in summaries}
+    known = [(key, label) for key, label in SOURCE_LABELS.items() if key in used]
+    return known + sorted((key, label) for key, label in used.items() if key not in SOURCE_LABELS)
 
 
 async def _recipe_input(
@@ -185,6 +193,7 @@ def recipes_page(request: Request, session: SessionDep) -> HTMLResponse:
             if line.food is None and line.base_ingredient is None
         ),
         categories=_ordered_categories(request, list_categories(session)),
+        sources=_used_sources(summaries),
         protein_weight=request.app.state.settings.ranking_protein_weight,
         hidden_categories=request.app.state.settings.hidden_categories,
     )

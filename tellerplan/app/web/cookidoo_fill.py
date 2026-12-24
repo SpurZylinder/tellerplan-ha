@@ -106,7 +106,7 @@ def fill_placeholders(
         except CookidooError as error:
             result.skipped += [Skipped(rest.title, str(error)) for rest in placeholders[number:]]
             break
-        draft["instructions"] = steps.lines(recipe)
+        draft["instructions"] = steps.lines(recipe.source_id)
         drafts.append(draft)
     if not drafts:
         return result
@@ -134,14 +134,14 @@ class StepLoader:
         self._pages = pages
         self._available = True
 
-    def lines(self, recipe: Recipe) -> list[str]:
+    def lines(self, recipe_id: str | None) -> list[str]:
         """Zeilen für `recipe.instructions`; leer, wenn es keine Schritte gibt."""
-        if not self._available or recipe.source_id is None:
+        if not self._available or recipe_id is None:
             return []
         try:
-            return steps_from_groups(self._pages.recipe_steps(recipe.source_id).groups)
+            return steps_from_groups(self._pages.recipe_steps(recipe_id).groups)
         except RecipeStepsMissingError as error:
-            logger.info("Keine Kochschritte zu %s: %s", recipe.source_id, error)
+            logger.info("Keine Kochschritte zu %s: %s", recipe_id, error)
         except CookidooError as error:
             logger.warning("Kochschritte von Cookidoo nicht geladen: %s", error)
             self._available = False

@@ -4,12 +4,18 @@
 
 {% block title %}Importieren · Tellerplan{% endblock %}
 
+{% block head %}
+  <script src="{{ url('static', path='import.js') }}" defer></script>
+{% endblock %}
+
 {% block content %}
   <header>
     <a class="back" href="{{ url('settings_page') }}">← Einstellungen</a>
     <h1>Importieren</h1>
     <p class="lede">Rezepte (z. B. <code>cookidoo_fuerth_entwuerfe.json</code> aus <code>tools/cookidoo_fetch.py</code>) oder Lebensmittel mit Nährwerten (z. B. <code>rewe_lebensmittel.json</code> aus <code>tools/rewe_fetch.py</code>). Die Datei sagt selbst, was sie enthält.</p>
   </header>
+
+  {% if busy %}<p class="note" role="alert">Es läuft schon ein Import. Bitte warte, bis er fertig ist; neue Rezepte stehen danach in der <a href="{{ url('recipes_page') }}">Rezeptliste</a>.</p>{% endif %}
 
   {% if result %}
     <section class="card">
@@ -44,7 +50,7 @@
   {% endif %}
 
   {% if placeholders %}
-    <form class="form card" method="post" action="{{ url('import_placeholders') }}">
+    <form class="form card" data-import method="post" action="{{ url('import_placeholders') }}">
       <h2>Platzhalter aus „Meine Woche“</h2>
       <p class="meta">{{ placeholders|length }} Rezept{{ "e" if placeholders|length != 1 }} ohne Zutaten: {{ placeholders|map(attribute="title")|join(", ") }}. Tellerplan lädt Zutatenzeilen und Portionen von der Rezeptseite in Cookidoo; Nährwerte der Seite dienen nur zum Vergleich.</p>
       <div class="form-actions"><button class="btn" type="submit">Platzhalter füllen</button></div>
@@ -53,7 +59,7 @@
 
   {% if list_source == "chefkoch" %}{{ list_import_result(list_result, "Chefkoch", "kein Chefkoch-Link und keine ID", min_servings) }}{% endif %}
 
-  <form class="form card" method="post" action="{{ url('import_chefkoch_list') }}">
+  <form class="form card" data-import method="post" action="{{ url('import_chefkoch_list') }}">
     <h2>Rezepte von Chefkoch</h2>
     <label class="field">Links oder IDs <span class="meta">je Zeile eines, z. B. aus deinem Kochbuch</span>
       <textarea class="input" name="links" rows="5" placeholder="https://www.chefkoch.de/rezepte/1082671214034473/Cremige-Kaesespaetzle.html">{{ list_text if list_source == "chefkoch" }}</textarea>
@@ -64,7 +70,7 @@
 
   {% if list_source == "einfachbacken" %}{{ list_import_result(list_result, "Einfach Backen", "kein Link auf ein Rezept von einfachbacken.de", min_servings) }}{% endif %}
 
-  <form class="form card" method="post" action="{{ url('import_einfachbacken_list') }}">
+  <form class="form card" data-import method="post" action="{{ url('import_einfachbacken_list') }}">
     <h2>Rezepte von Einfach Backen</h2>
     <label class="field">Links <span class="meta">je Zeile einer</span>
       <textarea class="input" name="links" rows="3" placeholder="https://www.einfachbacken.de/rezepte/bananenbrot">{{ list_text if list_source == "einfachbacken" }}</textarea>
@@ -91,7 +97,7 @@
     </section>
   {% endif %}
 
-  <form class="form card" method="post" action="{{ url('import_upload') }}" enctype="multipart/form-data">
+  <form class="form card" data-import method="post" action="{{ url('import_upload') }}" enctype="multipart/form-data">
     {{ error_message(error) }}
     <label class="field">Datei
       <input class="input" type="file" name="file" accept=".json,application/json" required>
