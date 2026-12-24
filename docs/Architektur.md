@@ -152,17 +152,18 @@ Produkte      Laktosefreie H-Milch 1,5 % (Berchtesgadener Land) ← Standard, we
 
 ## Lebensmitteldaten aus BLS 4.0
 
-Der Bundeslebensmittelschlüssel liefert rund 7.140 Lebensmittel mit Werten pro 100 g; er wird einmal am Rechner umgewandelt und dann per Migration eingespielt.
+Der Bundeslebensmittelschlüssel liefert rund 7.140 Lebensmittel mit Werten pro 100 g; er wird einmal am Rechner umgewandelt und dann per Migration eingespielt. In der Datenbank bleiben davon nur die Zutaten (rund 2.760).
 
 | Schritt | Wo | Was |
 | --- | --- | --- |
-| Umwandeln | Rechner, `tools/bls_convert.py` | Excel-Datei des MRI → `tellerplan/app/data/bls_4_0.csv` mit BLS-Code, Name und sieben Nährwerten (kcal, Eiweiß, Fett, KH, Ballaststoffe, Zucker, Salz); „TR“/„<LOD“ → 0, „-“ → leer |
+| Umwandeln | Rechner, `tools/bls_convert.py` | Excel-Datei des MRI → `tellerplan/app/data/bls_4_0.csv` mit BLS-Code, Name, Art (`kind`: Zutat, Fertigprodukt, nur gegart, Grundrezept, Gericht; Regeln in `tools/bls_kinds.py`) und sieben Nährwerten (kcal, Eiweiß, Fett, KH, Ballaststoffe, Zucker, Salz); „TR“/„<LOD“ → 0, „-“ → leer |
 | Einspielen | Add-on-Start, Migration `0005` | Lebensmittel mit `source = bls` und BLS-Code als `source_id`; vorhandene Einträge werden über den Code aktualisiert, Rezeptverweise bleiben erhalten |
+| Reduzieren | Add-on-Start, Migration `0023` | Entfernt alles außer Zutaten (Entscheidung 2026-12-24: Gekocht wird mit Rohzutaten, Fertiges kommt als REWE-Produkt dazu). Einträge, die in Rezept, Tagebuch oder Grundzutat vorkommen oder eigene Angaben tragen, bleiben |
 | Anzeigen | Lebensmittel-Seiten | Kennzeichen „BLS“ bzw. „eigen“, Quellenangabe (CC BY 4.0); BLS-Werte schreibgeschützt, Einheiten (z. B. 1 Stück) ergänzbar |
 
-Eine neue BLS-Version heißt: CSV neu erzeugen und eine weitere Datenmigration nach dem Muster von `0005` anlegen. BLS kennt keine Portionsgrößen; Einheiten pflegt der Nutzer pro Lebensmittel.
+Eine neue BLS-Version heißt: CSV neu erzeugen und eine weitere Datenmigration nach dem Muster von `0005` anlegen, die nur Einträge mit `kind = ingredient` neu anlegt. BLS kennt keine Portionsgrößen; Einheiten pflegt der Nutzer pro Lebensmittel.
 
-**Suche:** Bei 7.000 Einträgen reicht SQL mit einem normalisierten Suchschlüssel (Kleinschreibung, Wörter zusammengeschrieben, also „haferflocken“ = „Hafer Flocken“) plus Ranking in Python: ganzes Wort vor Wortende vor Wortanfang, Treffer im ersten Wort (BLS-Namen beginnen mit dem Lebensmittel), dann „roh“, eigene Einträge und kurze Namen. Ohne Treffer folgt eine unscharfe Suche mit `rapidfuzz` („brokkoli“ → „Broccoli roh“). FTS5 ist damit vorerst nicht nötig; mehrdeutige Kurzwörter wie „ei“ löst später das Alias-Lernen.
+**Suche:** Bei knapp 3.000 Einträgen reicht SQL mit einem normalisierten Suchschlüssel (Kleinschreibung, Wörter zusammengeschrieben, also „haferflocken“ = „Hafer Flocken“) plus Ranking in Python: ganzes Wort vor Wortende vor Wortanfang, Treffer im ersten Wort (BLS-Namen beginnen mit dem Lebensmittel), dann „roh“, eigene Einträge und kurze Namen. Ohne Treffer folgt eine unscharfe Suche mit `rapidfuzz` („brokkoli“ → „Broccoli roh“). FTS5 ist damit vorerst nicht nötig; mehrdeutige Kurzwörter wie „ei“ löst später das Alias-Lernen.
 
 ## Produkte aus REWE und Open Food Facts
 

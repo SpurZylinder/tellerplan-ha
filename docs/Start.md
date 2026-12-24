@@ -34,7 +34,7 @@ Stand 0.7.0 (2026-12-19): Stufen 1–3 laufen auf dem Raspberry Pi, aus Stufe 4 
 - [x] Kochansicht mit Schritten und mitlaufenden Zutaten; Link „In Cookidoo öffnen“
 - [x] Plan: Spalten oder Liste, drei Tage zurück und zwei Wochen voraus, Rezepte verschieben
 - [x] Heute als Tages-Dashboard: Halbkreis mit Rest kcal, Makro-Balken, Eintragen pro Mahlzeit, Übernahme aus dem Plan
-- [x] BLS 4.0: 7.140 Lebensmittel, Suche mit Ranking und unscharfer Suche, Demo-Rezepte auf BLS-Basis
+- [x] BLS 4.0: rund 2.760 Zutaten (von 7.140 Einträgen), Suche mit Ranking und unscharfer Suche, Demo-Rezepte auf BLS-Basis
 - [x] Einkaufsliste: zwei Wochen Plan ab heute, ohne Vorratsartikel, über die HA-Integration an Bring
 - [x] Einstellseite in der App: kcal-Limit und Makro-Ziele, gespeichert in den Add-on-Optionen
 - [x] Erstes Release `v0.1.0`

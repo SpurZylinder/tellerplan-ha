@@ -30,7 +30,7 @@ uvicorn main:create_app --factory --reload --host 0.0.0.0 --port 8000
 
 Danach `http://localhost:8000` öffnen, am iPhone über die PC-IP im WLAN.
 
-Die BLS-Lebensmittel (rund 7.140) kommen mit `alembic upgrade head` automatisch in die Datenbank (Migration `0005`).
+Die BLS-Zutaten (rund 2.760) kommen mit `alembic upgrade head` automatisch in die Datenbank (Migration `0005`, reduziert durch `0023`).
 
 Zum Ausprobieren 8 Demo-Rezepte auf Basis der BLS-Lebensmittel laden; das Skript ergänzt dabei gängige Einheiten (z. B. 1 Stück Ei = 58 g). Mehrfach ausführbar, Rezepte tragen `source_id` mit dem Präfix `demo:`.
 

@@ -43,7 +43,7 @@ tellerplan-ha/
 ├── .obsidian/                 Obsidian-Einstellungen (Vault = Repo, sichtbar nur docs/)
 ├── docs/                      Projektdoku als Obsidian-Vault (Start.md, Architektur.md, Entwicklung.md)
 ├── dev/                       lokale options.json + DB (nicht im Git, Vorlage options.example.json)
-├── tools/                     Skripte für den Rechner: bls_convert.py, cookidoo_fetch.py, rewe_har_extract.py, rewe_fetch.py
+├── tools/                     Skripte für den Rechner: bls_convert.py, bls_kinds.py, cookidoo_fetch.py, rewe_har_extract.py, rewe_fetch.py
 └── tellerplan/                das Add-on
     ├── config.yaml            version = einzige Versionsquelle
     ├── Dockerfile · run.sh · DOCS.md
@@ -63,7 +63,7 @@ tellerplan-ha/
         ├── api/v1/            JSON-API (UI, Kurzbefehle, Skripte)
         ├── web/               templates/ · static/
         ├── data/              bls_4_0.csv (aus BLS 4.0, CC BY 4.0, Quelle nennen)
-        ├── migrations/        0005 spielt BLS ein, 0006 Einkaufsname, 0007 Portionen im Plan, 0008 Einkaufsliste gesendet, 0009 Sitzungen, 0010 Zuordnung und Vergleichswerte, 0011 Grundzutaten, 0012 Barcode und Packung, 0013 Rezeptkategorien, 0014 toleranter Namensschlüssel, 0015 Cookidoo-Abgleich, 0016 REWE-Produktnummer, 0017 sieben Nährwerte im Tagebuch, 0018 Benutzer, 0019 Tagebuch je Benutzer, 0020 Ziele je Benutzer, 0021 Kellerinventar, 0022 Springform
+        ├── migrations/        0005 spielt BLS ein, 0006 Einkaufsname, 0007 Portionen im Plan, 0008 Einkaufsliste gesendet, 0009 Sitzungen, 0010 Zuordnung und Vergleichswerte, 0011 Grundzutaten, 0012 Barcode und Packung, 0013 Rezeptkategorien, 0014 toleranter Namensschlüssel, 0015 Cookidoo-Abgleich, 0016 REWE-Produktnummer, 0017 sieben Nährwerte im Tagebuch, 0018 Benutzer, 0019 Tagebuch je Benutzer, 0020 Ziele je Benutzer, 0021 Kellerinventar, 0022 Springform, 0023 BLS nur Zutaten
         ├── scripts/           seed_demo.py · import_inventory.py (Kellerinventar einspielen) · fetch_cookidoo_steps.py (Kochschritte nachholen)
         └── tests/
 ```

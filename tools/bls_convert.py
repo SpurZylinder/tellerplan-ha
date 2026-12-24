@@ -6,7 +6,8 @@ Läuft am Rechner, nicht im Add-on:
     python tools/bls_convert.py dev/bls/BLS_4_0_2025_DE/BLS_4_0_Daten_2025_DE.xlsx \\
         tellerplan/app/data/bls_4_0.csv
 
-Übernommen werden BLS-Code, Name und sieben Nährwerte pro 100 g. Angaben wie
+Übernommen werden BLS-Code, Name und sieben Nährwerte pro 100 g, dazu die Art des
+Eintrags (`kind`, siehe `bls_kinds.py`). Angaben wie
 „TR“ (Spuren) oder „<LOD“ (unter der Nachweisgrenze) werden zu 0, „-“ (unbekannt)
 bleibt leer.
 
@@ -18,6 +19,7 @@ import csv
 import sys
 from pathlib import Path
 
+from bls_kinds import bls_kind
 from openpyxl import load_workbook
 
 # CSV-Spalte → BLS-Nährstoffcode
@@ -70,6 +72,7 @@ def convert(source: Path, target: Path) -> int:
         if not row[code_index]:
             continue
         record = {"bls_code": row[code_index], "name": row[name_index].strip()}
+        record["kind"] = bls_kind(record["bls_code"], record["name"])
         for field, code in NUTRIENT_CODES.items():
             record[field] = _number(row[columns[code]])
         records.append(record)
@@ -77,7 +80,7 @@ def convert(source: Path, target: Path) -> int:
 
     target.parent.mkdir(parents=True, exist_ok=True)
     with target.open("w", encoding="utf-8", newline="") as file:
-        writer = csv.DictWriter(file, fieldnames=["bls_code", "name", *NUTRIENT_CODES])
+        writer = csv.DictWriter(file, fieldnames=["bls_code", "name", "kind", *NUTRIENT_CODES])
         writer.writeheader()
         writer.writerows(records)
     return len(records)

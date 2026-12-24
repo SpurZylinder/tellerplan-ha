@@ -74,10 +74,47 @@ def test_bls_migration_imports_foods_once(settings: Settings) -> None:
         oats = session.scalar(select(Food).where(Food.source_id == "C133000"))
     engine.dispose()
 
-    assert count == 7140
+    assert count == 2760  # nur Zutaten, siehe Migration 0023
     assert oats is not None
     assert oats.name == "Hafer Flocken"
     assert oats.kcal == 348
+
+
+def test_migration_0023_keeps_ingredients_and_used_foods(settings: Settings) -> None:
+    command.upgrade(alembic_config(settings), "0022")
+    connection = sqlite3.connect(settings.database_path)
+
+    def food_id(code: str) -> int:
+        row = connection.execute("SELECT id FROM food WHERE source_id = ?", (code,)).fetchone()
+        return row[0]
+
+    # Reis gekocht: Grundzutat, Eier gekocht: eigene Einheit, Lasagne: Kurzname
+    connection.execute(
+        "INSERT INTO base_ingredient (name, key, default_food_id) VALUES ('Reis', 'reis', ?)",
+        (food_id("X820162"),),
+    )
+    connection.execute(
+        "INSERT INTO food_unit (food_id, name, grams) VALUES (?, 'Stück', 58)",
+        (food_id("Y740162"),),
+    )
+    connection.execute("UPDATE food SET shopping_name = 'Lasagne' WHERE source_id = 'X730033'")
+    connection.execute(
+        "INSERT INTO food (name, source, source_id, kcal, protein_g, fat_g, carbs_g) "
+        "VALUES ('Eigenes', 'custom', 'X553912', 1, 1, 1, 1)"
+    )
+    connection.commit()
+    connection.close()
+
+    upgrade_to_head(settings)
+
+    connection = sqlite3.connect(settings.database_path)
+    rows = connection.execute("SELECT source, source_id FROM food").fetchall()
+    connection.close()
+    kept = {code for source, code in rows if source == "bls"}
+    assert {"C133000", "X820162", "Y740162", "X730033"} <= kept
+    assert not {"X553912", "X320243", "D431100", "X891133"} & kept
+    assert len(kept) == 2760 + 3
+    assert ("custom", "X553912") in rows  # andere Quellen bleiben unberührt
 
 
 def test_migration_0007_fills_plan_servings_from_recipe(settings: Settings) -> None:
