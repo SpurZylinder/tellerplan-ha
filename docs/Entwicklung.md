@@ -80,7 +80,7 @@ CI führt beides bei jedem Push und Pull Request aus (`.github/workflows/ci.yml`
    python tools/bls_convert.py dev/bls/<ordner>/<Daten>.xlsx tellerplan/app/data/bls_<version>.csv
    ```
 
-3. Datenmigration nach dem Muster von `migrations/versions/…_0005_bls_4_0.py` anlegen, die die neue CSV liest; vorhandene Einträge werden über den BLS-Code aktualisiert.
+3. Datenmigration nach dem Muster von `migrations/versions/…_0005_bls_4_0.py` anlegen, die die neue CSV liest; vorhandene Einträge werden über den BLS-Code aktualisiert, neu angelegt werden nur Einträge mit `kind = ingredient` (sonst kommen die mit `0023` entfernten zurück). Die Spalte `kind` setzt `tools/bls_kinds.py`; neue oder geänderte BLS-Codes dort prüfen.
 4. `data/README.md` (Quelle, Version) anpassen.
 
 Lizenz CC BY 4.0: Das Max Rubner-Institut muss als Quelle genannt werden; die App zeigt das auf den Lebensmittel-Seiten.

@@ -10,7 +10,7 @@ Wie Rezepte und Lebensmittel in die Datenbank kommen und wie man sie später erw
 | Rezepte | Chefkoch-Kochbuch (Sammlung im eigenen Browser) | Skript in der Browser-Konsole, siehe [[#Rezepte aus einem Chefkoch-Kochbuch]] | Liste mit einer Rezept-ID je Zeile, z. B. `chefkoch/<kochbuch>.txt` |
 | Markenprodukte | REWE-Favoriten und -Produktseiten aus dem Browser, Open Food Facts | `tools/rewe_har_extract.py`, `tools/rewe_fetch.py` | `Rewe/rewe_lebensmittel.json` (Format `tellerplan-foods`) |
 | Eigene Lebensmittel, z. B. Backwaren vom Bäcker | Herstellerseite, fddb, fatsecret (von Hand zusammengetragen) | – | z. B. `brothaus_foods.json` (Format `tellerplan-foods`) |
-| Grundzutaten wie Apfel, Zwiebel, Mehl | BLS 4.0 | bereits in der Datenbank (Migration 0005) | – |
+| Grundzutaten wie Apfel, Zwiebel, Mehl | BLS 4.0 | bereits in der Datenbank (Migration 0005, seit 0.7.8 durch 0023 auf Zutaten reduziert; Gerichte, Gegartes und Fertigprodukte fehlen dort bewusst) | – |
 
 Der Ordner `dev/` ist nicht im Git. Zwischenspeicher (`cookidoo/pages/`, `Rewe/pages/`, `Rewe/off/`) bleiben liegen, damit ein erneuter Lauf nichts doppelt abruft.
 
