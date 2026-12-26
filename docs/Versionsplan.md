@@ -112,6 +112,8 @@ Neu dazu (Entscheidung 2026-12-26): eine Prüfung von Hand, bevor die Einkaufsli
 
 **Befunde:** Neue Befunde nach dem Release von 0.7.0 kommen hierher (Regel 1). Die Code-Untersuchung vom 2026-12-26 ist einsortiert (B9 bis B22). Vor 0.8.0 kommen Q1 (falsche Nährwerte, umgesetzt), Q2 (Zugriff über Ingress, umgesetzt) und Q3 (Fotos), siehe [[Version-0.8.0#Befunde]].
 
+**ToDo vor dem Abschluss:** Pi-Tests zu 0.7.14 und 0.7.15 durchführen, siehe [[Version-0.8.0#ToDo Pi-Test 0.7.15 (Q2)]] und die Punkte 13 und 14 in [[Version-0.8.0#Test auf dem Pi]].
+
 **Ziel:** Rezepte von chefkoch.de und einfachbacken.de lassen sich über ihren Link importieren, so wie Cookidoo-Rezepte: Titel, Standardportionen, Link, Quell-ID und rohe Zutatenzeilen, danach Zuordnen wie gewohnt.
 
 **Rahmen:**

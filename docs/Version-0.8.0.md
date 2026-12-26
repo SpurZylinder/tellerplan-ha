@@ -427,7 +427,33 @@ Befund B17.
     EOF
     ```
 14. Mit 0.7.14 (Q1): An einem Lebensmittel eine Einheit mit 0 g anlegen und auf „Heute“ ein Lebensmittel mit Menge 0 eintragen: Beides wird mit Hinweis abgelehnt.
-15. Mit 0.7.15 (Q2): Über Home Assistant (Seitenleiste) und in der Vollbild-App je etwas eintragen und eine Einstellung speichern. Beides klappt wie bisher. Kommt „Anfrage von einer fremden Seite abgelehnt“, steht im Protokoll des Add-ons, welcher Host erwartet wurde. Nutzt ein Kurzbefehl die API, muss er Port 8099 mit Token ansprechen.
+15. Mit 0.7.15 (Q2): Zugriff über Ingress, Ablauf unter [[#ToDo Pi-Test 0.7.15 (Q2)]].
+
+### ToDo Pi-Test 0.7.15 (Q2)
+
+Offen seit 2026-12-26, Fabian testet später. Muss vor dem Abschluss von 0.8.0 bestanden sein, zusammen mit den Punkten 13 und 14.
+
+Vorher eine HA-Sicherung anlegen und auf 0.7.15 aktualisieren. Wird Home Assistant unter einer anderen Adresse geöffnet (IP, HTTPS), diese überall einsetzen. Token und Cookie-Wert nirgends eintragen oder weitergeben.
+
+- [ ] **Normales Speichern (am wichtigsten):** Über die Seitenleiste von Home Assistant auf „Heute“ etwas eintragen und wieder löschen, dann eine Einstellung speichern. Beides in der Vollbild-App auf dem iPhone wiederholen. Erwartet: klappt wie bisher. Kommt „Anfrage von einer fremden Seite abgelehnt“, steht der erwartete Host im Protokoll des Add-ons („Schreibende Anfrage abgelehnt …“).
+- [ ] **API über Ingress gesperrt:** Tellerplan am PC über die Seitenleiste öffnen, mit F12 unter „Netzwerk“ die Adresse einer Anfrage kopieren (`http://homeassistant.local:8123/api/hassio_ingress/<token>/`) und im selben Browser mit angehängtem `api/v1/recipes` öffnen. Erwartet: „Die API gibt es nur auf Port 8099 mit Token“.
+- [ ] **API auf Port 8099 geht weiter** (Git Bash). Erwartet: zuerst 401, dann 200 mit `"status":"ok"`; ohne eingestellten `api_token` beide Male 503.
+
+    ```bash
+    curl -i http://homeassistant.local:8099/api/v1/health
+    curl -i -H "Authorization: Bearer <api_token>" http://homeassistant.local:8099/api/v1/health
+    ```
+
+- [ ] **Fremde Seite wird abgelehnt (optional):** Den Wert des Cookies `ingress_session` aus den Entwicklertools nehmen und Tellerplan im Browser offen lassen, damit die Sitzung gültig bleibt. Erwartet: zuerst 403 „Anfrage von einer fremden Seite abgelehnt“, dann 404. Die Seite gibt es absichtlich nicht, der Test ändert also nichts. Bei 401 ist das Cookie abgelaufen oder falsch kopiert.
+
+    ```bash
+    BASIS="http://homeassistant.local:8123/api/hassio_ingress/<token>"
+    SITZUNG="<Wert von ingress_session>"
+    # fremde Seite
+    curl -i -X POST -b "ingress_session=$SITZUNG" -H "Origin: https://boese.example" "$BASIS/gibt-es-nicht"
+    # eigene Seite
+    curl -i -X POST -b "ingress_session=$SITZUNG" -H "Origin: http://homeassistant.local:8123" "$BASIS/gibt-es-nicht"
+    ```
 
 ## Offene Fragen
 
