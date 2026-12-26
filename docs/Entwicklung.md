@@ -44,7 +44,7 @@ Wie im Add-on, mit Backup, Migration und beiden Ports: `python -m serve`.
 
 | Port | Zweck | Zugriff |
 | --- | --- | --- |
-| 8000 | Ingress (Seiten und API für die Oberfläche) | ohne Login, nur über Home Assistant erreichbar |
+| 8000 | Ingress (nur Seiten; die API ist im Add-on gesperrt, lokal offen) | ohne Login, nur über Home Assistant erreichbar |
 | 8099 | JSON-API für Kurzbefehle und Skripte | nur `/api/…`, nur mit `Authorization: Bearer <api_token>` |
 
 Beide Ports bedient dieselbe App in einem Prozess (`serve.py`); die Regeln stehen in `security.py`.

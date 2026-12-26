@@ -2,6 +2,8 @@
 
 - Ingress-Port: kein eigenes Login; im Add-on nur Anfragen vom Ingress-Proxy
   von Home Assistant, damit andere Add-ons im internen Netz nicht hineinkommen.
+  Die JSON-API gibt es dort nicht, sie prüft weder Benutzer noch `allowed_users`.
+  Lokal ohne Supervisor ist beides offen (auch `/api/docs` im Browser).
 - API-Port: `/api/…` nur mit `Authorization: Bearer <api_token>`; alle anderen
   Pfade sind die Vollbild-App, deren Seiten die Anmeldung über Home Assistant
   verlangen (`web.access.require_login`).
@@ -48,8 +50,10 @@ class PortAccessMiddleware:
             _drop_remote_user_headers(scope)
             rejection = self._reject_api_request(scope)
         else:
-            rejection = _reject_foreign_ingress(scope)
             _apply_ingress_root_path(scope)
+            rejection = _reject_foreign_ingress(scope) or _reject_api_over_ingress(
+                scope, self.settings.api_port
+            )
         if rejection is not None:
             await rejection(scope, receive, send)
             return
@@ -58,7 +62,7 @@ class PortAccessMiddleware:
 
     def _reject_api_request(self, scope: Scope) -> JSONResponse | None:
         """Antwort für unzulässige API-Anfragen; Seiten der Vollbild-App gehen durch."""
-        if not scope["path"].startswith(API_PREFIX):
+        if not _is_api_request(scope):
             return None
         if not self.settings.api_token:
             return JSONResponse({"detail": "API-Token ist nicht konfiguriert"}, status_code=503)
@@ -95,7 +99,7 @@ class SameOriginMiddleware:
 
 
 def _same_origin(scope: Scope) -> bool:
-    if scope["method"] not in UNSAFE_METHODS or scope["path"].startswith(API_PREFIX):
+    if scope["method"] not in UNSAFE_METHODS or _is_api_request(scope):
         return True
     headers = Headers(scope=scope)
     source = headers.get("origin") or headers.get("referer")
@@ -117,6 +121,20 @@ def _same_origin(scope: Scope) -> bool:
         ", ".join(sorted(allowed)) or "?",
     )
     return False
+
+
+def _is_api_request(scope: Scope) -> bool:
+    """True für die JSON-API, nicht für Seiten hinter `/api/hassio_ingress/…` (Befund B15)."""
+    return scope["path"].removeprefix(scope.get("root_path", "")).startswith(API_PREFIX)
+
+
+def _reject_api_over_ingress(scope: Scope, api_port: int) -> JSONResponse | None:
+    """Im Add-on gibt es die API nur auf ihrem Port mit Token; erst nach dem Ingress-Pfad prüfen."""
+    if supervisor_token() is None or not _is_api_request(scope):
+        return None
+    return JSONResponse(
+        {"detail": f"Die API gibt es nur auf Port {api_port} mit Token"}, status_code=403
+    )
 
 
 def _reject_foreign_ingress(scope: Scope) -> PlainTextResponse | None:

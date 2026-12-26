@@ -7,6 +7,12 @@ from supervisor import TOKEN_ENV_VAR
 
 # Eine harmlose schreibende Anfrage: ohne Supervisor leitet sie nur auf die Einkaufsliste
 WRITE_PATH = "/plan/shopping"
+# So schickt Home Assistant jede Anfrage über Ingress (Befund B15): eigener Pfad im Kopf,
+# dazu der Host, den der Browser aufgerufen hat
+INGRESS = {
+    "x-ingress-path": "/api/hassio_ingress/abc",
+    "x-forwarded-host": "homeassistant.local:8123",
+}
 
 
 @pytest.fixture(autouse=True)
@@ -48,6 +54,25 @@ def test_foreign_origin_is_rejected(
 
     assert response.status_code == 403
     assert "fremden Seite" in response.text
+
+
+def test_own_origin_is_allowed_behind_ingress_path(ingress_client: TestClient) -> None:
+    assert _post(ingress_client, origin="http://homeassistant.local:8123", **INGRESS) == 303
+
+
+@pytest.mark.parametrize(
+    "headers",
+    [
+        {"origin": "https://boese.example"},
+        {"referer": "https://boese.example/api/hassio_ingress/abc/"},
+        {"origin": "null"},
+    ],
+)
+def test_foreign_origin_is_rejected_behind_ingress_path(
+    ingress_client: TestClient, headers: dict[str, str]
+) -> None:
+    # Der Ingress-Pfad beginnt mit /api/, ist aber nicht die JSON-API
+    assert _post(ingress_client, **headers, **INGRESS) == 403
 
 
 def test_rejection_is_logged_with_expected_host(

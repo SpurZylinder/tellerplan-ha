@@ -110,7 +110,7 @@ Von 0.11.0 vorgezogen (Entscheidung 2026-12-19). Ausgearbeitet in [[Version-0.8.
 
 Neu dazu (Entscheidung 2026-12-26): eine Prüfung von Hand, bevor die Einkaufsliste an Bring geht. Sie zeigt die geplanten Rezepte mit ihren Portionen; Portionen lassen sich ändern und Rezepte auslassen, erst die Bestätigung sendet. Schritt E1 in [[Version-0.8.0]], geplant als 0.7.12. Dazu kommen Vorratsartikel, die in den Einstellungen dafür ausgewählt sind (z. B. Mehl oder Zucker), auf die Einkaufsliste, wenn der Wochenplan mehr als 500 g davon braucht (Entscheidung 2026-12-26, Schritt E2, geplant als 0.7.13). In Bring steht künftig nur die benötigte Menge, nicht mehr das Standardprodukt mit Packungsgröße (Entscheidung 2026-12-26, Schritt E3).
 
-**Befunde:** Neue Befunde nach dem Release von 0.7.0 kommen hierher (Regel 1). Die Code-Untersuchung vom 2026-12-26 ist einsortiert (B9 bis B22). Vor 0.8.0 kommen Q1 (falsche Nährwerte, umgesetzt), Q2 (Zugriff über Ingress) und Q3 (Fotos), siehe [[Version-0.8.0#Befunde]].
+**Befunde:** Neue Befunde nach dem Release von 0.7.0 kommen hierher (Regel 1). Die Code-Untersuchung vom 2026-12-26 ist einsortiert (B9 bis B22). Vor 0.8.0 kommen Q1 (falsche Nährwerte, umgesetzt), Q2 (Zugriff über Ingress, umgesetzt) und Q3 (Fotos), siehe [[Version-0.8.0#Befunde]].
 
 **Ziel:** Rezepte von chefkoch.de und einfachbacken.de lassen sich über ihren Link importieren, so wie Cookidoo-Rezepte: Titel, Standardportionen, Link, Quell-ID und rohe Zutatenzeilen, danach Zuordnen wie gewohnt.
 

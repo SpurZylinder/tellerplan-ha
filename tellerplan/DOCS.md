@@ -6,7 +6,7 @@ Kalorien zählen, Rezepte verwalten und die Woche planen – direkt in Home Assi
 
 - **Oberfläche in Home Assistant:** über die Seitenleiste (Ingress), ohne eigenes Login.
 - **Vollbild-App:** `http://<IP von Home Assistant>:8099/`, z. B. `http://192.168.178.20:8099/`. Die Anmeldung läuft über Home Assistant. Admins von Home Assistant sind in Tellerplan Verwalter, alle anderen Benutzer (siehe „Benutzer und Rollen“). In den Einstellungen von Tellerplan lässt sich das Gerät wieder abmelden; das entzieht den Zugang auch in Home Assistant.
-- **API:** ebenfalls Port 8099, aber unter `/api/…` und nur mit `Authorization: Bearer <api_token>`. Ohne gesetzten Token ist die API gesperrt.
+- **API:** ebenfalls Port 8099, aber unter `/api/…` und nur mit `Authorization: Bearer <api_token>`. Ohne gesetzten Token ist die API gesperrt, über Ingress immer.
 
 ### Vollbild-App auf dem iPhone
 

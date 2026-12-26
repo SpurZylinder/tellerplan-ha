@@ -359,13 +359,15 @@ Aus der Code-Untersuchung vom 2026-12-26, Befunde B9 bis B14, Entscheidung 19.
 
 **Umgesetzt in 0.7.14 (2026-12-26).** 1251 Tests grün. Schon gespeicherte Zeilen, Einheiten und Einträge ändern sich nicht: Ein erneuter Import lässt vorhandene Zutaten stehen.
 
-### Q2: Zugriff über Ingress (geplant als 0.7.15)
+### Q2: Zugriff über Ingress (0.7.15)
 
 Befunde B15 und B16, beide in `security.py`.
 
-- [ ] CSRF-Schutz: Die Ausnahme für die JSON-API darf den Ingress-Präfix `/api/hassio_ingress/…` nicht treffen. Tests in `test_same_origin.py` zusätzlich mit der Kopfzeile `X-Ingress-Path`.
-- [ ] JSON-API und `/api/docs` auf dem Ingress-Port sperren; `test_ingress_serves_api_without_token` umkehren. Vorher prüfen, ob etwas auf dem Pi die API über Ingress nutzt (die Oberfläche tut es nicht).
-- [ ] Auf dem Pi: Speichern über Ingress und in der Vollbild-App geht weiter.
+- [x] CSRF-Schutz: Die Ausnahme für die JSON-API darf den Ingress-Präfix `/api/hassio_ingress/…` nicht treffen. Tests in `test_same_origin.py` zusätzlich mit der Kopfzeile `X-Ingress-Path`.
+- [x] JSON-API und `/api/docs` auf dem Ingress-Port sperren; `test_ingress_serves_api_without_token` umkehren. Die Oberfläche nutzt die API nicht.
+- [ ] Auf dem Pi: Speichern über Ingress und in der Vollbild-App geht weiter (Test auf dem Pi, Punkt 15).
+
+**Umgesetzt in 0.7.15 (2026-12-26).** `_is_api_request` in `security.py` prüft den Pfad ohne den Ingress-Präfix. Im Add-on antwortet die API über Ingress mit 403; lokal ohne Supervisor bleibt sie auf Port 8000 offen, damit `/api/docs` im Browser geht. Im Quellcode von Home Assistant und Supervisor nachgesehen: Home Assistant setzt `X-Forwarded-Host` bei jeder Anfrage über Ingress, der Supervisor reicht ihn und `Origin` unverändert weiter. 1270 Tests grün.
 
 ### Q3: Fotos blockieren die App nicht (geplant als 0.7.16)
 
@@ -425,6 +427,7 @@ Befund B17.
     EOF
     ```
 14. Mit 0.7.14 (Q1): An einem Lebensmittel eine Einheit mit 0 g anlegen und auf „Heute“ ein Lebensmittel mit Menge 0 eintragen: Beides wird mit Hinweis abgelehnt.
+15. Mit 0.7.15 (Q2): Über Home Assistant (Seitenleiste) und in der Vollbild-App je etwas eintragen und eine Einstellung speichern. Beides klappt wie bisher. Kommt „Anfrage von einer fremden Seite abgelehnt“, steht im Protokoll des Add-ons, welcher Host erwartet wurde. Nutzt ein Kurzbefehl die API, muss er Port 8099 mit Token ansprechen.
 
 ## Offene Fragen
 
@@ -453,8 +456,8 @@ Neue Befunde nach dem Release von 0.7.0 kommen hierher (Regel 1 im [[Versionspla
 - **B12 (M-10, behoben in Q1):** Der Import von Lebensmitteln nahm negative Nährwerte an; `NaN` endete in einem Datenbankfehler.
 - **B13 (M-11, behoben in Q1):** Am Lebensmittel ließ sich eine Einheit mit 0 g anlegen, die Zutat zählte dann als vollständig mit 0 kcal. Auch die Packung „0 g“ aus einer Datei legte eine solche Einheit an.
 - **B14 (M-12, behoben in Q1):** Auf „Heute“ ließ sich ein Lebensmittel mit Menge 0 eintragen.
-- **B15 (bei der Nachprüfung gefunden, offen, Q2):** Der CSRF-Schutz (C-H) wirkt über Ingress nicht. `PortAccessMiddleware` ergänzt den Pfad um `/api/hassio_ingress/…`, und `SameOriginMiddleware` nimmt alles unter `/api/` aus. Mit `X-Ingress-Path` geht eine Anfrage mit fremdem `Origin` durch (303 statt 403). Auf Port 8099 wirkt der Schutz. Das Risiko ist vermutlich klein, weil Home Assistant sein Ingress-Cookie nach unserem Wissen nur an die eigene Seite schickt (`SameSite=Strict`, nicht nachgeprüft).
-- **B16 (H-1, offen, Q2):** Über Ingress antwortet die JSON-API ohne Token und ohne Prüfung von `allowed_users`. Lesbar sind nur die Rezeptliste und der Status, kein Tagebuch. Darum niedriger eingestuft als im Bericht.
+- **B15 (bei der Nachprüfung gefunden, behoben in Q2):** Der CSRF-Schutz (C-H) wirkte über Ingress nicht. `PortAccessMiddleware` ergänzt den Pfad um `/api/hassio_ingress/…`, und `SameOriginMiddleware` nimmt alles unter `/api/` aus. Mit `X-Ingress-Path` ging eine Anfrage mit fremdem `Origin` durch (303 statt 403). Auf Port 8099 wirkt der Schutz. Das Risiko war klein, weil Home Assistant sein Ingress-Cookie mit `SameSite=Strict` setzt (im Quellcode nachgesehen).
+- **B16 (H-1, behoben in Q2):** Über Ingress antwortete die JSON-API ohne Token und ohne Prüfung von `allowed_users`. Lesbar waren nur die Rezeptliste und der Status, kein Tagebuch. Darum niedriger eingestuft als im Bericht.
 - **B17 (M-4, offen, Q3):** Beim Hochladen eines Fotos im Keller läuft das Verkleinern im Event-Loop; so lange antwortet Tellerplan auf beiden Ports nicht.
 
 Nach 0.9.0 und 0.10.0 verschoben (Entscheidung 19): B18 bis B22, siehe [[Versionsplan]].

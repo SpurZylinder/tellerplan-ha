@@ -127,7 +127,7 @@ Vor jedem Minor-Release die Liste in `docs/Versionsplan.md#Vor jedem Minor-Relea
 
 - Niemals Tokens, `options.json`, Datenbanken oder Exporte committen
 - Port 8099: API (`/api/…`) nur mit Token (`Authorization: Bearer …`), Seiten der Vollbild-App nur mit Anmeldung über Home Assistant (OAuth, keine eigenen Passwörter)
-- Ingress-Port 8000 ohne eigenes Login; im Add-on nur Anfragen vom Ingress-Proxy `172.30.32.2`
+- Ingress-Port 8000 ohne eigenes Login; im Add-on nur Anfragen vom Ingress-Proxy `172.30.32.2` und keine API (`/api/…`)
 
 ## Ausbaustufen
 

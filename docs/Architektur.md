@@ -314,7 +314,8 @@ Seit 0.5.11 bis 0.5.13 (Plan und Entscheidungen in [[Version-0.6.0]]). Home Assi
 - **Freigabe:** `web/access.require_user` prüft jede Seite. Im Add-on muss das Konto in der Benutzerliste von Home Assistant stehen (`config/auth/list` über den Supervisor-Proxy, 60 s zwischengespeichert, bei Ausfall bis 1 h der letzte Stand), aktiv und kein Systemkonto sein. Ist `allowed_users` gesetzt, muss sein Benutzername darin stehen. Sonst erscheint „Kein Zugriff“. Lokal ohne Supervisor gilt ein lokaler Verwalter.
 - **Rollen:** Verwalter = Admin in Home Assistant (Gruppe `system-admin`), Benutzer = alle anderen. `require_admin` schützt die Verwalter-Seiten auf dem Server, die Oberfläche blendet sie zusätzlich aus. Wer was darf, steht in [[Version-0.6.0#Wer darf was (entschieden 2026-11-13)]].
 - **Je Benutzer:** Tagebuch (`diary_entry.user_id`, streng getrennt, auch für Verwalter) und Tagesziele (`goal`). Lebensmittel, Rezepte, Plan und Einkaufsliste sind gemeinsam.
-- **Schreibende Formulare** prüfen die Herkunft (`security.SameOriginMiddleware`, C-H).
+- **Schreibende Formulare** prüfen die Herkunft (`security.SameOriginMiddleware`, C-H; über Ingress erst seit 0.7.15 wirksam, Befund B15).
+- **JSON-API:** nur auf Port 8099 mit Token. Über Ingress ist sie im Add-on gesperrt (Befund B16).
 
 **Unterwegs:** Ohne Nabu Casa nur über ein VPN zum Heimnetz (Tailscale-Add-on oder Router-VPN); vorerst ausgeklammert. HTTP im Heimnetz entspricht dem bisherigen Zugang zu Home Assistant; HTTPS wird spätestens für die Barcode-Kamera (Stufe 5) nötig.
 

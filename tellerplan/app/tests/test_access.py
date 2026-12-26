@@ -3,6 +3,7 @@ from fastapi.testclient import TestClient
 
 from main import create_app
 from settings import Settings
+from supervisor import TOKEN_ENV_VAR
 
 AUTH = {"Authorization": "Bearer test-token"}
 
@@ -14,11 +15,52 @@ def test_ingress_serves_pages_without_login(ingress_client: TestClient) -> None:
     assert "Frühstück" in response.text
 
 
-def test_ingress_serves_api_without_token(ingress_client: TestClient) -> None:
-    assert ingress_client.get("/api/v1/health").json() == {"status": "ok", "database": "ok"}
-
-
 INGRESS = {"X-Ingress-Path": "/api/hassio_ingress/abc"}
+
+
+@pytest.mark.parametrize("headers", [{}, INGRESS, {**INGRESS, **AUTH}])
+@pytest.mark.parametrize(
+    "path",
+    [
+        "/api/v1/recipes",
+        "/api/v1/health",
+        "/api/docs",
+        "/api/openapi.json",
+        "/api/hassio_ingress/abc/api/v1/recipes",
+    ],
+)
+def test_ingress_does_not_serve_api_in_addon(
+    ingress_client: TestClient,
+    monkeypatch: pytest.MonkeyPatch,
+    path: str,
+    headers: dict[str, str],
+) -> None:
+    # Über Ingress prüfte die API weder Token noch `allowed_users` (Befund B16)
+    monkeypatch.setenv(TOKEN_ENV_VAR, "supervisor-token")
+
+    response = ingress_client.get(path, headers=headers)
+
+    assert response.status_code == 403
+    assert "8099" in response.json()["detail"]
+
+
+def test_ingress_pages_still_work_in_addon(
+    ingress_client: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv(TOKEN_ENV_VAR, "supervisor-token")
+
+    assert ingress_client.get("/recipes", headers=INGRESS).status_code == 200
+    assert ingress_client.get("/static/tokens.css", headers=INGRESS).status_code == 200
+
+
+def test_api_is_open_on_page_port_only_without_supervisor(
+    ingress_client: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # Lokal beim Entwickeln: auch /api/docs im Browser
+    monkeypatch.delenv(TOKEN_ENV_VAR, raising=False)
+
+    assert ingress_client.get("/api/v1/health").json() == {"status": "ok", "database": "ok"}
+    assert ingress_client.get("/api/docs").status_code == 200
 
 
 def test_ingress_path_prefixes_static_urls(ingress_client: TestClient) -> None:
@@ -38,7 +80,6 @@ def test_ingress_path_prefixes_static_urls(ingress_client: TestClient) -> None:
         "/recipes",
         "/settings",
         "/foods/search?q=skyr",
-        "/api/v1/health",
     ],
 )
 def test_ingress_serves_everything_behind_prefix(ingress_client: TestClient, path: str) -> None:
