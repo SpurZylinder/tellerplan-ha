@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% from "_macros.html" import error_message %}
+
+{% block title %}Vorrat in großen Mengen · Tellerplan{% endblock %}
+
+{% block content %}
+  <header>
+    <a class="back" href="{{ url('settings_page') }}">← Einstellungen</a>
+    <h1>Vorrat in großen Mengen</h1>
+  </header>
+
+  <form class="form card" method="post" action="{{ url('pantry_save') }}">
+    {{ error_message(error) }}
+    {% if saved %}<p class="success" role="status">Gespeichert.</p>{% endif %}
+    <p class="meta">Vorrat kommt sonst nie auf die Einkaufsliste. Angehakte Zutaten kommen mit ihrer ganzen Menge darauf, wenn die Rezepte einer Einkaufsliste zusammen mehr als die Grenze davon brauchen.</p>
+    <label class="field">Grenze <span class="meta">Gramm</span>
+      <input class="input" name="max_grams" value="{{ max_grams }}" inputmode="numeric" required>
+    </label>
+    {% if keywords %}
+      <ul class="list">
+        {% for keyword, is_chosen in keywords %}
+          <li>
+            <label class="check grow">
+              <input type="checkbox" name="chosen" value="{{ keyword }}"{% if is_chosen %} checked{% endif %}>
+              <span>{{ keyword }}</span>
+            </label>
+          </li>
+        {% endfor %}
+      </ul>
+      <p class="meta">Ein Haken gilt für alle Zutaten, die das Stichwort trifft, z. B. „mehl“ auch für Weizenmehl. Gerechnet wird je Artikel.</p>
+    {% else %}
+      <p class="meta">Die Vorratsliste ist leer. Stichwörter stehen in den <a href="{{ url('settings_page') }}">Einstellungen</a> unter „Vorrat“.</p>
+    {% endif %}
+    <div class="form-actions">
+      <button class="btn" type="submit">Speichern</button>
+    </div>
+  </form>
+{% endblock %}

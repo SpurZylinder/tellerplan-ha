@@ -1,5 +1,5 @@
 name: Tellerplan
-version: "0.7.12"
+version: "0.7.13"
 slug: tellerplan
 description: Kalorien zählen, Rezepte verwalten und die Woche planen
 url: https://github.com/SpurZylinder/tellerplan-ha
@@ -90,6 +90,8 @@ options:
     - öl
     - essig
     - wasser
+  pantry_buy_keywords: []
+  pantry_max_grams: 500
   bring_list_entity: ""
   cookidoo_locale: de-DE
   homeassistant_url: ""
@@ -123,6 +125,9 @@ schema:
   ranking_protein_weight: float(0,1)
   pantry_keywords:
     - str
+  pantry_buy_keywords:
+    - str
+  pantry_max_grams: int(1,10000)
   bring_list_entity: match(^(todo\.\w+)?$)
   cookidoo_locale: match(^[a-z]{2}-[A-Z]{2}$)
   homeassistant_url: match(^(https?://[^/\s]+)?$)

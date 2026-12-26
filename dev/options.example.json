@@ -91,6 +91,8 @@
     "essig",
     "wasser"
   ],
+  "pantry_buy_keywords": [],
+  "pantry_max_grams": 500,
   "bring_list_entity": "",
   "api_token": "lokal-geheim",
   "allowed_users": [],

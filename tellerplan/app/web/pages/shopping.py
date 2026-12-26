@@ -32,6 +32,7 @@ from db import get_session
 from modules.planner.models import PlanEntry
 from modules.planner.service import plan_horizon, set_servings
 from modules.shopping.service import (
+    BulkRule,
     ListItem,
     SendError,
     SendResult,
@@ -176,8 +177,11 @@ def _shopping_list(
     entry_ids: Collection[int] | None = None,
 ) -> ShoppingList:
     first, last = plan_horizon(clock.today())
-    keywords = app.state.settings.pantry_keywords
-    return build_shopping_list(session, first, last, keywords, include_sent, entry_ids)
+    settings = app.state.settings
+    bulk_rule = BulkRule(settings.pantry_buy_keywords, settings.pantry_max_grams)
+    return build_shopping_list(
+        session, first, last, settings.pantry_keywords, include_sent, entry_ids, bulk_rule
+    )
 
 
 def _servings_text(entry: PlanEntry) -> str:

@@ -78,6 +78,23 @@
     </form>
   {% endif %}
 
+  {% if shopping.bulk %}
+    <section class="card">
+      <h2>Vorrat in großen Mengen</h2>
+      <ul class="list">
+        {% for check in shopping.bulk %}
+          <li>
+            <div class="grow">
+              <span>{{ check.name }}</span>
+              <span class="meta">{{ check.needed }} gebraucht, Grenze {{ check.limit }}{% if check.incomplete %} · dazu Angaben ohne Grammzahl{% endif %}</span>
+            </div>
+            <span class="pill {{ 'p' if check.is_bought else 'd' }}">{{ "wird gekauft" if check.is_bought else "bleibt Vorrat" }}</span>
+          </li>
+        {% endfor %}
+      </ul>
+    </section>
+  {% endif %}
+
   {% if shopping.items %}
     <section class="card">
       <h2>{{ shopping.items|length }} Artikel</h2>
@@ -85,7 +102,7 @@
         {% for item in shopping.items %}
           <li>
             <div class="grow">
-              <span>{{ item.name }}</span>
+              <span>{{ item.name }}{% if item.from_pantry %} <span class="pill d" title="Steht auf der Vorratsliste, wird wegen der großen Menge gekauft">Vorrat</span>{% endif %}</span>
               <span class="meta">{{ item.recipes|sort|join(", ") }}</span>
             </div>
             {% if item.description %}<span class="pill d">{{ item.description }}</span>{% endif %}

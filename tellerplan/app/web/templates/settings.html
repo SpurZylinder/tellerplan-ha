@@ -56,6 +56,10 @@
                 spellcheck="false">{{ values.pantry_keywords }}</textarea>
     </label>
     <p class="meta">Ein Stichwort trifft das erste Wort eines Lebensmittels, wenn es damit endet: „salz“ trifft „Meersalz“, „zucker“ aber nicht „Zuckerschote“, „öl“ nicht „Thunfisch in Öl“.</p>
+    <div class="form-actions">
+      <a class="btn ghost small" href="{{ url('pantry_page') }}">Vorrat für große Mengen auswählen</a>
+    </div>
+    <p class="meta">Z. B. Mehl oder Zucker doch einkaufen, wenn der Plan viel davon braucht. Geänderte Stichwörter vorher speichern.</p>
 
     <p class="meta">
       {% if in_addon %}Gilt sofort und erscheint auch in Home Assistant unter Apps → Tellerplan → Konfiguration.

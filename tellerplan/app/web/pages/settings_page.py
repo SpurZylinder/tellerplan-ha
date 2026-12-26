@@ -9,6 +9,7 @@ der Datenbank, E-Mail und Passwort werden nur für die Anmeldung weitergereicht.
 
 import logging
 import re
+from collections.abc import Collection
 from dataclasses import dataclass
 from typing import Annotated, Any
 
@@ -164,14 +165,19 @@ def _current_values(settings: Settings) -> dict[str, Any]:
     return values
 
 
-def _parse_goal(field: GoalField, text: str) -> int:
-    number = required_number(text, field.label, unit=field.unit)
+def _parse_whole_number(option: str, label: str, unit: str, text: str) -> int:
+    """Ganze Zahl im Wertebereich der Option."""
+    number = required_number(text, label, unit=unit)
     if not number.is_integer():
-        raise FormError(f"{field.label} muss eine ganze Zahl sein.")
-    if not field.minimum <= number <= field.maximum:
-        bounds = f"{field.minimum:g} und {field.maximum:g} {field.unit}"
-        raise FormError(f"{field.label} muss zwischen {bounds} liegen.")
+        raise FormError(f"{label} muss eine ganze Zahl sein.")
+    minimum, maximum = option_range(option)
+    if not minimum <= number <= maximum:
+        raise FormError(f"{label} muss zwischen {minimum:g} und {maximum:g} {unit} liegen.")
     return int(number)
+
+
+def _parse_goal(field: GoalField, text: str) -> int:
+    return _parse_whole_number(field.name, field.label, field.unit, text)
 
 
 def _parse_keywords(text: str) -> list[str]:
@@ -255,6 +261,60 @@ def settings_save(
         message = f"Home Assistant hat die Werte nicht übernommen: {error}"
         return _render(request, texts, error=message)
     return redirect_to(request, "settings_page", query={"saved": "1"})
+
+
+def _render_pantry(
+    request: Request,
+    chosen: Collection[str],
+    max_grams: str,
+    error: str | None = None,
+    saved: bool = False,
+) -> HTMLResponse:
+    keywords = _pantry_choices(request.app.state.settings)
+    return render(
+        request,
+        "settings_pantry.html",
+        keywords=[(keyword, keyword in chosen) for keyword in keywords],
+        max_grams=max_grams,
+        error=error,
+        saved=saved,
+    )
+
+
+def _pantry_choices(settings: Settings) -> list[str]:
+    """Die Vorratsliste wie auf der Einstellseite geschrieben, ohne Doppelte."""
+    return _parse_keywords("\n".join(settings.pantry_keywords))
+
+
+@router.get("/pantry", response_class=HTMLResponse, dependencies=[Depends(require_admin)])
+def pantry_page(request: Request, saved: bool = False) -> HTMLResponse:
+    """Vorratsliste zum Anhaken: Was kommt in großen Mengen doch auf die Einkaufsliste?"""
+    settings = request.app.state.settings
+    chosen = {keyword.strip().casefold() for keyword in settings.pantry_buy_keywords}
+    return _render_pantry(request, chosen, str(settings.pantry_max_grams), saved=saved)
+
+
+@router.post("/pantry", response_model=None, dependencies=[Depends(require_admin)])
+def pantry_save(
+    request: Request,
+    chosen: Annotated[list[str] | None, Form()] = None,
+    max_grams: Annotated[str, Form()] = "",
+) -> Response:
+    settings = request.app.state.settings
+    keywords = [keyword for keyword in _pantry_choices(settings) if keyword in (chosen or [])]
+    try:
+        submitted = {
+            "pantry_buy_keywords": keywords,
+            "pantry_max_grams": _parse_whole_number("pantry_max_grams", "Grenze", "g", max_grams),
+        }
+        changes = _changed(settings, submitted)
+        request.app.state.settings = save_options(request.app.state.options_file, changes)
+    except (FormError, OptionsFileError) as error:
+        return _render_pantry(request, keywords, max_grams, error=str(error))
+    except SupervisorError as error:
+        message = f"Home Assistant hat die Werte nicht übernommen: {error}"
+        return _render_pantry(request, keywords, max_grams, error=message)
+    return redirect_to(request, "pantry_page", query={"saved": "1"})
 
 
 @router.post("/cookidoo", response_model=None, dependencies=[Depends(require_admin)])

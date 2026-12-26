@@ -27,6 +27,8 @@ ADMIN_ONLY = [
     ("post", "/settings/import/placeholders"),
     ("post", "/settings/import/chefkoch"),
     ("post", "/settings/import/einfachbacken"),
+    ("get", "/settings/pantry"),
+    ("post", "/settings/pantry"),
     ("get", "/settings/inventory"),
     ("get", "/settings/inventory/export"),
     ("post", "/settings/inventory"),

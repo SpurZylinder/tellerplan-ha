@@ -94,6 +94,10 @@ class Settings(BaseModel):
     ranking_protein_weight: float = Field(ge=0, le=1)
     # Einkaufsliste: Stichwörter für Vorratsartikel und Ziel-Liste in Home Assistant
     pantry_keywords: list[str]
+    # Ausgewählte Vorratsartikel kommen ab mehr als `pantry_max_grams` doch auf die Liste;
+    # Stichwörter außerhalb von pantry_keywords werden ignoriert
+    pantry_buy_keywords: list[str] = Field(default_factory=list)
+    pantry_max_grams: int = Field(default=500, ge=1, le=10000)
     bring_list_entity: str = Field(pattern=TODO_ENTITY_PATTERN)
     # Cookidoo-Kalender „Meine Woche“; die Anmeldung selbst steht nicht in den Optionen
     cookidoo_locale: str = Field(pattern=COOKIDOO_LOCALE_PATTERN)

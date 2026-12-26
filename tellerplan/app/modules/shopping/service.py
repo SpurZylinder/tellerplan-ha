@@ -4,6 +4,8 @@ Jeder Planeintrag zählt mit allen Zutaten des Rezepts, umgerechnet auf seine
 geplanten Portionen (4 statt 2 Portionen → doppelte Mengen).
 Gleiche Artikel werden je Einheit addiert („2 Stück + 1 Stück“ → „3 Stück“),
 Vorratsartikel (Salz, Mehl …) kommen in eine eigene Liste. Keine Nährwerte.
+Ausgewählte Vorratsartikel kommen auf die Liste, sobald alle Rezepte der Auswahl zusammen
+mehr als eine Grenze davon brauchen (`BulkRule`, Schritt E2).
 
 Gesendete Planeinträge werden markiert; ohne `include_sent` zählen nur neue,
 damit erneutes Senden Gekauftes nicht wieder auf die Liste setzt. Platzhalter ohne
@@ -27,7 +29,7 @@ from modules.foods.units import to_base_unit, to_display_unit
 from modules.planner.models import PlanEntry
 from modules.planner.service import entries_between, mark_shopping_sent
 from modules.recipes.models import RecipeIngredient
-from modules.recipes.service import alias_key, resolved_food
+from modules.recipes.service import alias_key, effective_grams, resolved_food
 
 logger = logging.getLogger(__name__)
 
@@ -49,6 +51,8 @@ class ShoppingItem:
     amounts: dict[str, float] = field(default_factory=dict)
     optional: bool = False
     recipes: set[str] = field(default_factory=set)
+    # Eigentlich Vorrat, wegen der großen Menge trotzdem auf der Liste
+    from_pantry: bool = False
 
     @property
     def description(self) -> str:
@@ -65,6 +69,37 @@ class ShoppingItem:
 
 
 @dataclass(frozen=True)
+class BulkRule:
+    """Vorratsartikel, die ab mehr als `max_grams` doch gekauft werden (Opt-in je Stichwort)."""
+
+    keywords: Sequence[str]
+    max_grams: float
+
+
+@dataclass(frozen=True)
+class BulkCheck:
+    """Vergleich eines ausgewählten Vorratsartikels mit der Grenze."""
+
+    name: str
+    grams: int
+    max_grams: float
+    # Einzelne Zeilen ohne bekannte Grammzahl („etwas Mehl“) fehlen in der Summe
+    incomplete: bool
+
+    @property
+    def is_bought(self) -> bool:
+        return self.grams > self.max_grams
+
+    @property
+    def needed(self) -> str:
+        return _format_amount(self.grams, "g")
+
+    @property
+    def limit(self) -> str:
+        return _format_amount(self.max_grams, "g")
+
+
+@dataclass(frozen=True)
 class ShoppingList:
     first: date
     last: date
@@ -77,6 +112,12 @@ class ShoppingList:
     # Alle Einträge zur Auswahl (`entries` sind die ausgewählten) und die ohne Zutaten
     candidates: list[PlanEntry] = field(default_factory=list)
     placeholders: list[PlanEntry] = field(default_factory=list)
+    bulk: list[BulkCheck] = field(default_factory=list)
+
+    @property
+    def bought_pantry(self) -> set[str]:
+        """Namen der Vorratsartikel, die wegen ihrer Menge auf der Liste stehen."""
+        return {check.name.casefold() for check in self.bulk if check.is_bought}
 
 
 def _format_amount(quantity: float, unit: str) -> str:
@@ -104,9 +145,15 @@ def is_pantry(names: Iterable[str], keywords: Sequence[str]) -> bool:
     „Weizenmehl“ passen zu „salz“ und „mehl“, „Zuckerschote“ aber nicht zu „zucker“.
     Nur das erste Wort zählt, damit „Thunfisch in Öl“ nicht als Öl gilt.
     """
+    return _pantry_keyword(names, keywords) is not None
+
+
+def _pantry_keyword(names: Iterable[str], keywords: Sequence[str]) -> str | None:
+    """Das längste passende Stichwort: „puderzucker“ geht für Puderzucker vor „zucker“."""
     words = {_main_word(name) for name in names} - {""}
-    clean = [keyword.strip().casefold() for keyword in keywords if keyword.strip()]
-    return any(word.endswith(keyword) for word in words for keyword in clean)
+    clean = {keyword.strip().casefold() for keyword in keywords} - {""}
+    matches = [key for key in clean if any(word.endswith(key) for word in words)]
+    return max(matches, key=len, default=None)
 
 
 def _item_name(ingredient: RecipeIngredient) -> str:
@@ -164,11 +211,13 @@ def build_shopping_list(
     pantry_keywords: Sequence[str],
     include_sent: bool = False,
     entry_ids: Collection[int] | None = None,
+    bulk_rule: BulkRule | None = None,
 ) -> ShoppingList:
     """Fasst die Planeinträge von `first` bis einschließlich `last` zusammen.
 
     Ohne `include_sent` nur Einträge, die noch nicht gesendet wurden; mit `entry_ids`
-    davon nur diese (die in der Prüfung bestätigten).
+    davon nur diese (die in der Prüfung bestätigten). `bulk_rule` gilt für die Summe
+    über genau diese Einträge.
     """
     in_range = entries_between(session, first, last)
     placeholders = [e for e in in_range if e.recipe.is_placeholder]
@@ -178,7 +227,9 @@ def build_shopping_list(
         if e not in placeholders and (include_sent or e.shopping_sent_at is None)
     ]
     entries = [e for e in candidates if entry_ids is None or e.id in entry_ids]
-    items, pantry = _collect(entries, pantry_keywords)
+    bulk = _check_bulk(entries, pantry_keywords, bulk_rule) if bulk_rule is not None else []
+    bought = {check.name.casefold() for check in bulk if check.is_bought}
+    items, pantry = _collect(entries, pantry_keywords, bought)
     return ShoppingList(
         first=first,
         last=last,
@@ -193,23 +244,73 @@ def build_shopping_list(
         pantry_keywords=tuple(pantry_keywords),
         candidates=candidates,
         placeholders=placeholders,
+        bulk=bulk,
     )
 
 
+def _factor(entry: PlanEntry) -> float:
+    """Geplante Portionen im Verhältnis zu den Standardportionen des Rezepts."""
+    return entry.servings / entry.recipe.servings if entry.recipe.servings else 1
+
+
+def _line_grams(ingredient: RecipeIngredient) -> float | None:
+    """Grammzahl einer Zeile; ohne Lebensmittel nur aus g und kg, sonst None."""
+    if resolved_food(ingredient) is not None:
+        return effective_grams(ingredient)
+    if ingredient.quantity is None:
+        return None
+    quantity, unit = to_base_unit(ingredient.quantity, ingredient.unit or "g")
+    return quantity if unit == "g" else None
+
+
+def _check_bulk(
+    entries: Sequence[PlanEntry], pantry_keywords: Sequence[str], rule: BulkRule
+) -> list[BulkCheck]:
+    """Summe je ausgewähltem Vorratsartikel über alle Einträge, verglichen mit der Grenze."""
+    chosen = {keyword.strip().casefold() for keyword in rule.keywords}
+    names: dict[str, str] = {}
+    grams: dict[str, float] = {}
+    incomplete: set[str] = set()
+    for entry in entries:
+        for ingredient in entry.recipe.ingredients:
+            if _pantry_keyword(_names_for_pantry(ingredient), pantry_keywords) not in chosen:
+                continue
+            name = _item_name(ingredient)
+            key = name.casefold()
+            names.setdefault(key, name)
+            line = _line_grams(ingredient)
+            if line is None:
+                incomplete.add(key)
+            grams[key] = grams.get(key, 0) + (line or 0) * _factor(entry)
+    # Gerundet, damit 3 × 166,67 g nicht als mehr als 500 g gilt
+    checks = [
+        BulkCheck(name, round(grams[key]), rule.max_grams, key in incomplete)
+        for key, name in names.items()
+    ]
+    return sorted(checks, key=lambda check: check.name.casefold())
+
+
 def _collect(
-    entries: Sequence[PlanEntry], pantry_keywords: Sequence[str]
+    entries: Sequence[PlanEntry],
+    pantry_keywords: Sequence[str],
+    bought_pantry: Collection[str] = (),
 ) -> tuple[list[ShoppingItem], list[ShoppingItem]]:
-    """Artikel und Vorrat aus den Zutaten der Planeinträge, je Name zusammengefasst."""
+    """Artikel und Vorrat aus den Zutaten der Planeinträge, je Name zusammengefasst.
+
+    `bought_pantry` nennt Vorratsartikel (klein geschrieben), die trotzdem gekauft werden.
+    """
     items: dict[str, ShoppingItem] = {}
     pantry: dict[str, ShoppingItem] = {}
     for entry in entries:
         recipe = entry.recipe
-        factor = entry.servings / recipe.servings if recipe.servings else 1
         for ingredient in recipe.ingredients:
             name = _item_name(ingredient)
-            target = pantry if is_pantry(_names_for_pantry(ingredient), pantry_keywords) else items
-            item = target.setdefault(name.casefold(), ShoppingItem(name=name))
-            _add(item, ingredient, recipe.title, factor)
+            key = name.casefold()
+            in_pantry = is_pantry(_names_for_pantry(ingredient), pantry_keywords)
+            target = pantry if in_pantry and key not in bought_pantry else items
+            item = target.setdefault(key, ShoppingItem(name=name))
+            item.from_pantry = item.from_pantry or (in_pantry and target is items)
+            _add(item, ingredient, recipe.title, _factor(entry))
     return sorted(items.values(), key=_sort_key), sorted(pantry.values(), key=_sort_key)
 
 
@@ -260,7 +361,12 @@ class SendResult:
 
 def planned_writes(shopping: ShoppingList) -> int:
     """So viele Artikel schreibt das Senden: je Rezept seine Artikel (für den Fortschritt)."""
-    return sum(len(_collect([entry], shopping.pantry_keywords)[0]) for entry in shopping.entries)
+    return sum(len(_entry_items(shopping, entry)) for entry in shopping.entries)
+
+
+def _entry_items(shopping: ShoppingList, entry: PlanEntry) -> list[ShoppingItem]:
+    """Artikel eines Rezepts; große Mengen Vorrat nach der Summe der ganzen Auswahl."""
+    return _collect([entry], shopping.pantry_keywords, shopping.bought_pantry)[0]
 
 
 def _parse_amounts(text: str) -> dict[str, float] | None:
@@ -346,7 +452,7 @@ def send_shopping_list(
     recipes_sent = 0
     for entry in shopping.entries:
         complete = True
-        for item in _collect([entry], shopping.pantry_keywords)[0]:
+        for item in _entry_items(shopping, entry):
             key = alias_key(item.name)
             try:
                 current = known.get(key)
