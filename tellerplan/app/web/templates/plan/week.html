@@ -18,9 +18,7 @@
          title="{{ 'Tage untereinander anzeigen' if layout == 'columns' else 'Tage nebeneinander anzeigen' }}">
         {{ "☰ Liste" if layout == "columns" else "▥ Spalten" }}
       </a>
-      <form method="post" action="{{ url('shopping_send') }}">
-        <button class="chip" type="submit" title="Zutaten der nächsten zwei Wochen an Bring senden">🛒 Einkaufsliste</button>
-      </form>
+      <a class="chip" href="{{ url('shopping_page') }}" title="Rezepte und Portionen der nächsten zwei Wochen prüfen und an Bring senden">🛒 Einkaufsliste</a>
       {% if cookidoo_connected %}
         <a class="chip" href="{{ url('cookidoo_preview') }}" title="Plan mit „Meine Woche“ in Cookidoo abgleichen">⇄ Cookidoo</a>
       {% endif %}
@@ -38,6 +36,10 @@
       {% if loaded %}<p class="meta">{{ loaded }} neue{{ "s" if loaded == 1 }} Rezept{{ "e" if loaded != 1 }} aus Cookidoo geladen. <a href="{{ url('matching_page') }}">Zutaten zuordnen</a></p>{% endif %}
       {% if not_loaded %}<p class="meta">{{ not_loaded }} Rezept{{ "e" if not_loaded != 1 }} {{ "bleibt" if not_loaded == 1 else "bleiben" }} vorerst Platzhalter. <a href="{{ url('import_page') }}">Platzhalter füllen</a> zeigt den Grund.</p>{% endif %}
     </section>
+  {% endif %}
+
+  {% if servings_error %}
+    <section class="card sync-card"><p class="error" role="alert">Portionen nicht geändert: Bitte eine Zahl größer als 0 eingeben.</p></section>
   {% endif %}
 
   <div class="plan plan-{{ layout }}" data-plan>
@@ -70,6 +72,12 @@
                       <button class="btn small" type="submit">Auf heute</button>
                     </form>
                   {% endif %}
+                  <form class="plan-move" method="post" action="{{ url('plan_servings', entry_id=entry.id) }}">
+                    <input class="input" type="number" name="servings" value="{{ '%g'|format(entry.servings) }}" min="{{ servings_step }}" step="any"
+                           inputmode="decimal" required aria-label="Portionen">
+                    <button class="btn ghost small" type="submit">Portionen ändern</button>
+                    {% if entry.shopping_sent_at %}<span class="meta">Schon an Bring gesendet, die Mengen dort ändern sich nicht mit.</span>{% endif %}
+                  </form>
                   <form class="plan-move" method="post" action="{{ url('plan_move', entry_id=entry.id) }}">
                     {# Vorbelegt mit dem eigenen Tag: Jeder andere gewählte Tag verschiebt sofort (plan.js) #}
                     <input class="input" type="date" name="day" aria-label="Verschieben auf"

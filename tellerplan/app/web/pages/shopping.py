@@ -1,11 +1,16 @@
 """Seite „Einkaufsliste“: zwei Wochen Plan ab heute, ohne Vorratsartikel, an Bring.
 
-Der Knopf im Plan startet das Senden im Hintergrund und zeigt sofort den Fortschritt;
+Vor dem Senden steht die Prüfung (Schritt E1): Die Seite zeigt die Rezepte mit ihren
+Portionen; man korrigiert Portionen, lässt Rezepte aus und bestätigt. Gesendet werden genau
+die bestätigten Planeinträge, was inzwischen dazukam, bleibt offen.
+
+Das Bestätigen startet das Senden im Hintergrund und zeigt sofort den Fortschritt;
 die Seite fragt den Stand alle zwei Sekunden ab und zeigt am Ende das Ergebnis
 (Befund K18: Vorher wartete der Klick, bis jeder Artikel bei Bring war, und der Browser
 gab bei vielen Artikeln vorher auf). Solange gesendet wird, startet ein weiterer Klick
 nichts Neues (Befund K19). Gesendet werden nur Rezepte, die noch nicht gesendet wurden;
-„Alles erneut senden“ schickt alle. Ohne Supervisor (lokal) gibt es nur die Liste zum Kopieren.
+„Alles erneut senden“ stellt alle zur Auswahl. Ohne Supervisor (lokal) gibt es nur die
+Liste zum Kopieren.
 
 „Bring-Liste prüfen“ liest nur: Funktionen der Liste und ihre offenen Einträge, als
 Grundlage dafür, vorhandene Artikel künftig zu erweitern statt neu anzulegen.
@@ -14,17 +19,18 @@ Grundlage dafür, vorhandene Artikel künftig zu erweitern statt neu anzulegen.
 import json
 import logging
 import threading
-from collections.abc import Callable
+from collections.abc import Callable, Collection, Mapping
 from dataclasses import dataclass, field
 from typing import Annotated, Any
 
-from fastapi import APIRouter, Depends, FastAPI, Form, Request
+from fastapi import APIRouter, Depends, FastAPI, Form, Query, Request
 from fastapi.responses import HTMLResponse, Response
 from sqlalchemy.orm import Session
 
 import clock
 from db import get_session
-from modules.planner.service import plan_horizon
+from modules.planner.models import PlanEntry
+from modules.planner.service import plan_horizon, set_servings
 from modules.shopping.service import (
     ListItem,
     SendError,
@@ -42,7 +48,7 @@ from supervisor import (
     supervisor_token,
 )
 from web.access import require_admin
-from web.forms import redirect_to
+from web.forms import SERVINGS_STEP, FormError, parse_servings, redirect_to
 from web.templating import render
 
 logger = logging.getLogger(__name__)
@@ -54,6 +60,9 @@ SessionDep = Annotated[Session, Depends(get_session)]
 ITEM_TIMEOUT_SECONDS = 5.0
 STATUS_NO_SUPERVISOR = "local"
 STATUS_NO_LIST = "no-list"
+STATUS_NOTHING_CHOSEN = "nothing-chosen"
+ACTION_SEND = "send"
+ACTION_RECALCULATE = "recalculate"
 # So oft fragt die Seite während des Sendens nach dem Stand
 POLL_SECONDS = 2
 # Funktionen einer To-do-Liste in Home Assistant (TodoListEntityFeature)
@@ -85,6 +94,15 @@ class SendJob:
     done: bool = False
     result: SendResult | None = None
     error: str | None = None
+
+
+@dataclass(frozen=True)
+class CheckLine:
+    """Ein Planeintrag in der Prüfung vor dem Senden."""
+
+    entry: PlanEntry
+    servings: str
+    chosen: bool
 
 
 @dataclass(frozen=True)
@@ -151,19 +169,87 @@ def _job(app: FastAPI) -> SendJob | None:
     return getattr(app.state, "shopping_job", None)
 
 
-def _shopping_list(request: Request, session: Session, include_sent: bool = False) -> ShoppingList:
-    keywords = request.app.state.settings.pantry_keywords
+def _shopping_list(
+    app: FastAPI,
+    session: Session,
+    include_sent: bool = False,
+    entry_ids: Collection[int] | None = None,
+) -> ShoppingList:
     first, last = plan_horizon(clock.today())
-    return build_shopping_list(session, first, last, keywords, include_sent)
+    keywords = app.state.settings.pantry_keywords
+    return build_shopping_list(session, first, last, keywords, include_sent, entry_ids)
 
 
-def _run_send(app: FastAPI, job: SendJob, token: str, include_sent: bool) -> None:
+def _servings_text(entry: PlanEntry) -> str:
+    return f"{entry.servings:g}"
+
+
+def _render_page(
+    request: Request,
+    session: Session,
+    *,
+    resend: bool = False,
+    skip: Collection[int] = (),
+    typed: Mapping[int, str] | None = None,
+    **context: Any,
+) -> HTMLResponse:
+    """Die Seite mit der Prüfung; `skip` sind ausgelassene Einträge, `typed` eingegebene Portionen.
+
+    Ausgelassen statt ausgewählt: Ein neu eingeplantes Rezept ist damit angehakt.
+    """
+    shopping = _shopping_list(request.app, session, resend)
+    if skip:
+        chosen = {entry.id for entry in shopping.candidates} - set(skip)
+        shopping = _shopping_list(request.app, session, resend, chosen)
+    lines = [
+        CheckLine(
+            entry=entry,
+            servings=(typed or {}).get(entry.id, _servings_text(entry)),
+            chosen=entry.id not in skip,
+        )
+        for entry in shopping.candidates
+    ]
+    defaults: dict[str, Any] = {"job": None, "outcome": None, "status": None, "check": None}
+    return render(
+        request,
+        "plan/shopping.html",
+        tab="plan",
+        shopping=shopping,
+        lines=lines,
+        resend=resend,
+        servings_step=SERVINGS_STEP,
+        list_entity=request.app.state.settings.bring_list_entity,
+        poll_seconds=POLL_SECONDS,
+        can_check=supervisor_token() is not None,
+        **(defaults | context),
+    )
+
+
+def _save_servings(candidates: list[PlanEntry], typed: Mapping[int, str], session: Session) -> None:
+    """Übernimmt geänderte Portionen; bei einem Eingabefehler wird keine gespeichert."""
+    changes: list[tuple[PlanEntry, float]] = []
+    for entry in candidates:
+        text = typed.get(entry.id)
+        if text is None or text == _servings_text(entry):
+            continue
+        try:
+            servings = parse_servings(text, required=True)
+        except FormError as error:
+            raise FormError(f"{entry.recipe.title}: {error}") from error
+        assert servings is not None
+        changes.append((entry, servings))
+    for entry, servings in changes:
+        set_servings(session, entry, servings)
+    session.commit()
+
+
+def _run_send(
+    app: FastAPI, job: SendJob, token: str, include_sent: bool, entry_ids: Collection[int]
+) -> None:
     """Sendet im Hintergrund mit eigener Datenbank-Sitzung und hält `job` aktuell."""
     try:
         with app.state.session_factory() as session:
-            first, last = plan_horizon(clock.today())
-            keywords = app.state.settings.pantry_keywords
-            shopping = build_shopping_list(session, first, last, keywords, include_sent)
+            shopping = _shopping_list(app, session, include_sent, entry_ids)
             job.total = planned_writes(shopping)
             todo = HomeAssistantTodoList(job.target, token)
 
@@ -182,24 +268,27 @@ def _run_send(app: FastAPI, job: SendJob, token: str, include_sent: bool) -> Non
 
 
 @router.get("", response_class=HTMLResponse)
-def shopping_page(request: Request, session: SessionDep, status: str | None = None) -> HTMLResponse:
+def shopping_page(
+    request: Request,
+    session: SessionDep,
+    status: str | None = None,
+    resend: bool = False,
+    skip: Annotated[list[int] | None, Query()] = None,
+) -> HTMLResponse:
     job = _job(request.app)
     outcome = None
     if job is not None and job.done:
         # Das Ergebnis erscheint einmal; danach ist der Auftrag vergessen
         outcome = job
         request.app.state.shopping_job = None
-    return render(
+    return _render_page(
         request,
-        "plan/shopping.html",
-        tab="plan",
-        shopping=_shopping_list(request, session),
-        list_entity=request.app.state.settings.bring_list_entity,
+        session,
+        resend=resend,
+        skip=skip or (),
         job=job if job is not None and not job.done else None,
         outcome=outcome,
-        poll_seconds=POLL_SECONDS,
         status=status,
-        can_check=supervisor_token() is not None,
     )
 
 
@@ -213,24 +302,60 @@ def shopping_status(request: Request) -> Response:
 
 
 @router.post("", response_model=None)
-def shopping_send(request: Request, resend: Annotated[bool, Form()] = False) -> Response:
-    token = supervisor_token()
-    entity_id = request.app.state.settings.bring_list_entity
-    if token is None:
-        return redirect_to(request, "shopping_page", query={"status": STATUS_NO_SUPERVISOR})
-    if not entity_id:
-        return redirect_to(request, "shopping_page", query={"status": STATUS_NO_LIST})
+def shopping_send(
+    request: Request,
+    session: SessionDep,
+    listed: Annotated[list[int] | None, Form()] = None,
+    servings: Annotated[list[str] | None, Form()] = None,
+    chosen: Annotated[list[int] | None, Form()] = None,
+    action: Annotated[str, Form()] = ACTION_RECALCULATE,
+    resend: Annotated[bool, Form()] = False,
+) -> Response:
+    """Prüfung absenden: Portionen speichern, dann neu rechnen oder die Auswahl senden.
 
+    `listed` und `servings` gehören paarweise zusammen; `chosen` sind die angehakten Einträge.
+    Ohne `action=send` wird nie gesendet.
+    """
     app = request.app
+    ids = listed or []
+    typed = dict(zip(ids, servings or [], strict=False))
+    confirmed = set(chosen or []) & set(ids)
+    skip = [entry_id for entry_id in ids if entry_id not in confirmed]
+    back: dict[str, str | list[str]] = {"skip": [str(entry_id) for entry_id in skip]}
+    if resend:
+        back["resend"] = "true"
+
     with _start_lock:
         running = _job(app)
-        if running is None or running.done:
-            job = SendJob(target=entity_id)
-            app.state.shopping_job = job
-            run = getattr(app.state, "run_in_background", _start_thread)
-            run(lambda: _run_send(app, job, token, resend))
-        else:
+        if running is not None and not running.done:
+            # Auch keine Portionen ändern: Das laufende Senden rechnet noch mit ihnen
             logger.info("Einkaufsliste: Senden läuft schon, kein zweiter Start")
+            return redirect_to(request, "shopping_page")
+        try:
+            candidates = _shopping_list(app, session, resend).candidates
+            _save_servings(candidates, typed, session)
+        except FormError as error:
+            return _render_page(
+                request, session, resend=resend, skip=skip, typed=typed, error=str(error)
+            )
+        if action != ACTION_SEND:
+            return redirect_to(request, "shopping_page", query=back)
+
+        token = supervisor_token()
+        entity_id = app.state.settings.bring_list_entity
+        problem = None
+        if token is None:
+            problem = STATUS_NO_SUPERVISOR
+        elif not entity_id:
+            problem = STATUS_NO_LIST
+        elif not confirmed:
+            problem = STATUS_NOTHING_CHOSEN
+        if token is None or problem is not None:
+            return redirect_to(request, "shopping_page", query=back | {"status": problem or ""})
+        job = SendJob(target=entity_id)
+        app.state.shopping_job = job
+        run = getattr(app.state, "run_in_background", _start_thread)
+        run(lambda: _run_send(app, job, token, resend, confirmed))
     return redirect_to(request, "shopping_page")
 
 
@@ -270,7 +395,7 @@ def shopping_check(request: Request, session: SessionDep) -> HTMLResponse:
     entity_id = request.app.state.settings.bring_list_entity
     if token is None or not entity_id:
         status = STATUS_NO_SUPERVISOR if token is None else STATUS_NO_LIST
-        return shopping_page(request, session, status=status)
+        return _render_page(request, session, status=status)
     check = check_bring_list(entity_id, token)
     logger.info(
         "Bring-Liste geprüft: Funktionen %s, %d offene Einträge gelesen, Fehler: %s",
@@ -278,16 +403,4 @@ def shopping_check(request: Request, session: SessionDep) -> HTMLResponse:
         len(check.open_items),
         check.error or "keiner",
     )
-    return render(
-        request,
-        "plan/shopping.html",
-        tab="plan",
-        shopping=_shopping_list(request, session),
-        list_entity=entity_id,
-        job=None,
-        poll_seconds=POLL_SECONDS,
-        status=None,
-        can_check=True,
-        check=check,
-        outcome=None,
-    )
+    return _render_page(request, session, check=check)

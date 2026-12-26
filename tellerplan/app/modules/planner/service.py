@@ -72,6 +72,15 @@ def move_entry(session: Session, entry: PlanEntry, day: date) -> PlanEntry:
     return entry
 
 
+def set_servings(session: Session, entry: PlanEntry, servings: float) -> PlanEntry:
+    """Ändert die geplanten Portionen; was schon auf der Einkaufsliste steht, bleibt dort."""
+    if servings <= 0:
+        raise ValueError(f"Portionen müssen größer als 0 sein, nicht {servings:g}")
+    entry.servings = servings
+    session.flush()
+    return entry
+
+
 def adopt_standard_servings(session: Session, recipe: Recipe, old_servings: float) -> int:
     """Einträge, die noch auf den alten Standardportionen stehen, auf die neuen setzen.
 

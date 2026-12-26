@@ -1,10 +1,12 @@
 import json
+import re
 from datetime import date, timedelta
 from pathlib import Path
 from typing import Any
 
 import pytest
 from fastapi.testclient import TestClient
+from httpx import Response
 from sqlalchemy.orm import Session
 
 import clock
@@ -438,8 +440,20 @@ def planned_today(ingress_client: TestClient, session: Session) -> None:
     session.commit()
 
 
-def test_plan_has_shopping_button(ingress_client: TestClient) -> None:
-    assert 'action="/plan/shopping"' in ingress_client.get("/plan").text
+def _confirm(client: TestClient, resend: bool = False) -> Response:
+    """Die Prüfung öffnen und unverändert bestätigen, wie im Browser."""
+    page = client.get("/plan/shopping", params={"resend": "true"} if resend else None).text
+    ids = re.findall(r'name="listed" value="(\d+)"', page)
+    servings = re.findall(r'name="servings" value="([^"]*)"', page)
+    data = {"action": "send", "listed": ids, "servings": servings, "chosen": ids}
+    return client.post("/plan/shopping", data=data | ({"resend": "true"} if resend else {}))
+
+
+def test_plan_links_to_the_check_instead_of_sending(ingress_client: TestClient) -> None:
+    text = ingress_client.get("/plan").text
+
+    assert 'href="/plan/shopping"' in text
+    assert 'action="/plan/shopping"' not in text
 
 
 @pytest.mark.usefixtures("planned_today")
@@ -457,7 +471,7 @@ def test_send_without_supervisor_only_shows_list(
 ) -> None:
     monkeypatch.delenv(TOKEN_ENV_VAR, raising=False)
 
-    response = ingress_client.post("/plan/shopping")
+    response = _confirm(ingress_client)
 
     assert "Lokal ohne Home Assistant: nichts gesendet." in response.text
     assert "Broccoli (300 g)" in response.text
@@ -467,7 +481,7 @@ def test_send_without_supervisor_only_shows_list(
 def test_send_adds_items_to_bring_list(
     home_assistant: FakeHomeAssistant, ingress_client: TestClient
 ) -> None:
-    response = ingress_client.post("/plan/shopping")
+    response = _confirm(ingress_client)
 
     assert home_assistant.items == [{"summary": "Broccoli", "uid": "u0", "description": "300 g"}]
     assert "1 Rezept an todo.einkauf gesendet: 1 Artikel neu, 0 ergänzt." in response.text
@@ -485,7 +499,7 @@ def test_send_without_list_asks_for_settings(
         headers=INGRESS_HEADERS,
     )
 
-    response = client.post("/plan/shopping")
+    response = client.post("/plan/shopping", data={"action": "send"})
 
     assert "Keine Bring-Liste festgelegt." in response.text
 
@@ -579,11 +593,11 @@ def test_failed_send_marks_nothing(session: Session) -> None:
 def test_second_press_sends_nothing_new(
     home_assistant: FakeHomeAssistant, ingress_client: TestClient
 ) -> None:
-    ingress_client.post("/plan/shopping")
-    second = ingress_client.post("/plan/shopping")
-    resent = ingress_client.post("/plan/shopping", data={"resend": "true"})
+    _confirm(ingress_client)
+    second = _confirm(ingress_client)
+    resent = _confirm(ingress_client, resend=True)
 
-    assert "Keine neuen Rezepte im Plan, nichts gesendet." in second.text
+    assert "Kein Rezept ausgewählt, nichts gesendet." in second.text
     assert "Bereits gesendet" in second.text
     assert "1 Rezept an todo.einkauf gesendet: 0 Artikel neu, 1 ergänzt." in resent.text
     assert home_assistant.items == [{"summary": "Broccoli", "uid": "u0", "description": "600 g"}]
@@ -714,8 +728,8 @@ def test_running_send_is_not_started_twice(
     started: list[object] = []
     monkeypatch.setattr(shopping_page, "_start_thread", started.append)
 
-    ingress_client.post("/plan/shopping")
-    page = ingress_client.post("/plan/shopping")
+    _confirm(ingress_client)
+    page = _confirm(ingress_client)
 
     assert len(started) == 1
     assert "Wird an todo.einkauf gesendet" in page.text
@@ -729,7 +743,7 @@ def test_status_shows_progress_and_reloads_when_done(
     # K18: Die Seite antwortet sofort und fragt den Stand ab
     started: list[Any] = []
     monkeypatch.setattr(shopping_page, "_start_thread", started.append)
-    ingress_client.post("/plan/shopping")
+    _confirm(ingress_client)
 
     running = ingress_client.get("/plan/shopping/status")
     started[0]()  # das Senden läuft durch
@@ -752,7 +766,7 @@ def test_unexpected_error_in_background_is_reported(
 
     monkeypatch.setattr(shopping_page, "call_service", broken)
 
-    page = ingress_client.post("/plan/shopping").text
+    page = _confirm(ingress_client).text
 
     assert "unerwartet abgebrochen" in page
 

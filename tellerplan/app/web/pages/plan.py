@@ -40,10 +40,11 @@ from modules.planner.service import (
     move_entry,
     plan_days,
     plan_horizon,
+    set_servings,
 )
 from modules.recipes.service import get_recipe, recipe_summaries, summarize
 from web.cookidoo_fill import fill_placeholders
-from web.forms import FormError, parse_number, redirect_to
+from web.forms import SERVINGS_STEP, FormError, parse_servings, redirect_to
 from web.pages.settings_page import cookidoo_account
 from web.templating import format_day, render
 
@@ -54,7 +55,6 @@ PAST_DAYS = 3
 LAYOUTS = ("columns", "list")
 LAYOUT_COOKIE = "plan_layout"
 LAYOUT_COOKIE_MAX_AGE = 60 * 60 * 24 * 365
-SERVINGS_STEP = 0.25
 
 
 def _layout(value: str | None) -> str:
@@ -92,6 +92,7 @@ def plan_page(
     sync_error: str | None = None,
     loaded: int = 0,
     not_loaded: int = 0,
+    servings_error: bool = False,
 ) -> HTMLResponse:
     current = _layout(layout or plan_layout)
     today = clock.today()
@@ -107,6 +108,8 @@ def plan_page(
         sync_error=sync_error,
         loaded=loaded,
         not_loaded=not_loaded,
+        servings_error=servings_error,
+        servings_step=SERVINGS_STEP,
         layout=current,
         other_layout=LAYOUTS[1] if current == LAYOUTS[0] else LAYOUTS[0],
     )
@@ -142,14 +145,6 @@ def _render_add(
     )
 
 
-def _servings(text: str) -> float | None:
-    """Geplante Portionen; leer bedeutet: Standardportionen des Rezepts."""
-    servings = parse_number(text, "Portionen")
-    if servings is not None and servings <= 0:
-        raise FormError("Portionen müssen größer als 0 sein.")
-    return servings
-
-
 @router.get("/add", response_class=HTMLResponse)
 def plan_add(
     request: Request,
@@ -174,7 +169,7 @@ def plan_create(
     try:
         if recipe is None:
             raise FormError("Bitte ein Rezept auswählen.")
-        planned = _servings(servings)
+        planned = parse_servings(servings)  # leer: Standardportionen des Rezepts
     except FormError as error:
         return _render_add(
             request, session, day, recipe_id, fixed=fixed, servings=servings, error=str(error)
@@ -192,6 +187,24 @@ def plan_move(
     day: Annotated[date, Form()],
 ) -> Response:
     move_entry(session, _entry_or_404(session, entry_id), day)
+    session.commit()
+    return _back_to_same_place(request)
+
+
+@router.post("/entries/{entry_id}/servings")
+def plan_servings(
+    request: Request,
+    session: SessionDep,
+    entry_id: int,
+    servings: Annotated[str, Form()] = "",
+) -> Response:
+    entry = _entry_or_404(session, entry_id)
+    try:
+        planned = parse_servings(servings, required=True)
+    except FormError:
+        return redirect_to(request, "plan_page", query={"servings_error": "true"})
+    assert planned is not None
+    set_servings(session, entry, planned)
     session.commit()
     return _back_to_same_place(request)
 

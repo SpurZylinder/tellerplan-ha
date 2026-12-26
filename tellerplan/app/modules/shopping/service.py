@@ -6,13 +6,14 @@ Gleiche Artikel werden je Einheit addiert („2 Stück + 1 Stück“ → „3 St
 Vorratsartikel (Salz, Mehl …) kommen in eine eigene Liste. Keine Nährwerte.
 
 Gesendete Planeinträge werden markiert; ohne `include_sent` zählen nur neue,
-damit erneutes Senden Gekauftes nicht wieder auf die Liste setzt.
+damit erneutes Senden Gekauftes nicht wieder auf die Liste setzt. Platzhalter ohne
+Zutaten zählen nie: Als gesendet markiert, fehlten ihre Zutaten später (Befund B6).
 """
 
 import logging
 import re
 import unicodedata
-from collections.abc import Callable, Iterable, Sequence
+from collections.abc import Callable, Collection, Iterable, Sequence
 from dataclasses import dataclass, field, replace
 from datetime import date
 from typing import Protocol
@@ -73,6 +74,9 @@ class ShoppingList:
     entries: list[PlanEntry]
     already_sent: list[PlanEntry]
     pantry_keywords: tuple[str, ...] = ()
+    # Alle Einträge zur Auswahl (`entries` sind die ausgewählten) und die ohne Zutaten
+    candidates: list[PlanEntry] = field(default_factory=list)
+    placeholders: list[PlanEntry] = field(default_factory=list)
 
 
 def _format_amount(quantity: float, unit: str) -> str:
@@ -159,13 +163,21 @@ def build_shopping_list(
     last: date,
     pantry_keywords: Sequence[str],
     include_sent: bool = False,
+    entry_ids: Collection[int] | None = None,
 ) -> ShoppingList:
     """Fasst die Planeinträge von `first` bis einschließlich `last` zusammen.
 
-    Ohne `include_sent` nur Einträge, die noch nicht gesendet wurden.
+    Ohne `include_sent` nur Einträge, die noch nicht gesendet wurden; mit `entry_ids`
+    davon nur diese (die in der Prüfung bestätigten).
     """
     in_range = entries_between(session, first, last)
-    entries = [e for e in in_range if include_sent or e.shopping_sent_at is None]
+    placeholders = [e for e in in_range if e.recipe.is_placeholder]
+    candidates = [
+        e
+        for e in in_range
+        if e not in placeholders and (include_sent or e.shopping_sent_at is None)
+    ]
+    entries = [e for e in candidates if entry_ids is None or e.id in entry_ids]
     items, pantry = _collect(entries, pantry_keywords)
     return ShoppingList(
         first=first,
@@ -173,8 +185,14 @@ def build_shopping_list(
         items=items,
         pantry=pantry,
         entries=entries,
-        already_sent=[e for e in in_range if e.shopping_sent_at is not None and e not in entries],
+        already_sent=[
+            e
+            for e in in_range
+            if e.shopping_sent_at is not None and e not in candidates and e not in placeholders
+        ],
         pantry_keywords=tuple(pantry_keywords),
+        candidates=candidates,
+        placeholders=placeholders,
     )
 
 

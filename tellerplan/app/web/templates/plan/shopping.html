@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% from "_macros.html" import error_message %}
+{% from "_macros.html" import error_message, placeholder_badge %}
 
 {% block title %}Einkaufsliste · Tellerplan{% endblock %}
 
@@ -12,13 +12,11 @@
     <div>
       <a class="back" href="{{ url('plan_page') }}">← Plan</a>
       <h1>Einkaufsliste</h1>
-      <p class="meta">{{ shopping.first|day }} – {{ shopping.last|day }} · Rezepte, die noch nicht gesendet wurden</p>
+      <p class="meta">{{ shopping.first|day }} – {{ shopping.last|day }} · {{ "alle Rezepte, auch schon gesendete" if resend else "Rezepte, die noch nicht gesendet wurden" }}</p>
     </div>
-    <form method="post" action="{{ url('shopping_send') }}">
-      <button class="btn small" type="submit"{% if not shopping.items or job %} disabled{% endif %}>An Bring senden</button>
-    </form>
   </header>
 
+  {{ error_message(error) }}
   {% if job %}
     {% include "plan/_shopping_job.html" %}
   {% elif outcome and outcome.error %}
@@ -29,14 +27,55 @@
       <p class="meta" role="status">Keine neuen Rezepte im Plan, nichts gesendet.</p>
     {% else %}
       <p class="{{ 'error' if r.errors else 'success' }}" role="status">
-        {{ r.recipes_sent }} Rezept{{ "e" if r.recipes_sent != 1 }} an {{ outcome.target }} gesendet: {{ r.added }} Artikel neu, {{ r.updated }} ergänzt{% if r.errors %}. {{ r.recipes_open }} Rezept{{ "e" if r.recipes_open != 1 }} noch offen; ein erneuter Klick schickt nur sie{% endif %}.
+        {{ r.recipes_sent }} Rezept{{ "e" if r.recipes_sent != 1 }} an {{ outcome.target }} gesendet: {{ r.added }} Artikel neu, {{ r.updated }} ergänzt{% if r.errors %}. {{ r.recipes_open }} Rezept{{ "e" if r.recipes_open != 1 }} noch offen; erneutes Bestätigen schickt nur sie{% endif %}.
       </p>
       {% if r.errors %}{{ error_message(r.errors[0]) }}{% endif %}
     {% endif %}
   {% elif status == "local" %}
     <p class="meta" role="status">Lokal ohne Home Assistant: nichts gesendet. Die Liste lässt sich unten kopieren.</p>
+  {% elif status == "nothing-chosen" %}
+    <p class="error" role="alert">Kein Rezept ausgewählt, nichts gesendet.</p>
   {% elif status == "no-list" %}
     <p class="error" role="alert">Keine Bring-Liste festgelegt. Bitte in den <a href="{{ url('settings_page') }}">Einstellungen</a> eintragen, z. B. todo.furth.</p>
+  {% endif %}
+
+  {% if not job and (lines or shopping.placeholders) %}
+    <form class="card form" method="post" action="{{ url('shopping_send') }}">
+      <h2>Stimmen Rezepte und Portionen?</h2>
+      <p class="meta">Gesendet wird nur, was angehakt ist. Geänderte Portionen gelten auch im Plan.{% if resend %} Schon gesendete Rezepte kommen in Bring noch einmal zu den vorhandenen Mengen dazu.{% endif %}</p>
+      {% if resend %}<input type="hidden" name="resend" value="true">{% endif %}
+      <ul class="list">
+        {% for line in lines %}
+          <li>
+            <label class="check grow">
+              <input type="checkbox" name="chosen" value="{{ line.entry.id }}"{% if line.chosen %} checked{% endif %}>
+              <span>{{ line.entry.recipe.title }} <span class="meta">{{ line.entry.day|day }}</span></span>
+            </label>
+            <input type="hidden" name="listed" value="{{ line.entry.id }}">
+            <input class="input small" type="number" name="servings" value="{{ line.servings }}" min="{{ servings_step }}" step="any"
+                   inputmode="decimal" required aria-label="Portionen {{ line.entry.recipe.title }}">
+            <span class="meta">Port.</span>
+          </li>
+        {% endfor %}
+        {% for entry in shopping.placeholders %}
+          <li>
+            <div class="grow">
+              <span>{{ entry.recipe.title }} {{ placeholder_badge(entry.recipe) }}</span>
+              <span class="meta">{{ entry.day|day }} · Zutaten fehlen noch, wird nicht gesendet</span>
+            </div>
+            {% if is_admin %}<a href="{{ url('import_page') }}">Zutaten laden</a>{% endif %}
+          </li>
+        {% endfor %}
+      </ul>
+      <div class="form-actions">
+        {# Der erste Knopf gilt für die Eingabetaste: rechnen, nicht senden #}
+        {% if lines %}
+          <button class="btn ghost" type="submit" name="action" value="recalculate">Mengen neu berechnen</button>
+          <button class="btn" type="submit" name="action" value="send">Bestätigen und an Bring senden</button>
+        {% endif %}
+        <a class="btn ghost" href="{{ url('plan_add') }}">+ Einplanen</a>
+      </div>
+    </form>
   {% endif %}
 
   {% if shopping.items %}
@@ -54,6 +93,10 @@
         {% endfor %}
       </ul>
     </section>
+  {% elif lines %}
+    <p class="empty">Keine Artikel: Kein Rezept ist angehakt, oder alle Zutaten sind Vorrat.</p>
+  {% elif shopping.placeholders %}
+    {# Die Prüfung oben nennt sie schon #}
   {% elif shopping.already_sent %}
     <p class="empty">Alle geplanten Rezepte sind schon gesendet.</p>
   {% else %}
@@ -71,11 +114,8 @@
           </li>
         {% endfor %}
       </ul>
-      <p class="meta">Ihre Zutaten kommen nicht noch einmal auf die Liste. „Alles erneut senden“ ergänzt vorhandene Einträge in Bring um die Mengen aller Rezepte; gedacht für eine geleerte Liste.</p>
-      <form method="post" action="{{ url('shopping_send') }}">
-        <input type="hidden" name="resend" value="true">
-        <button class="btn ghost small" type="submit">Alles erneut senden</button>
-      </form>
+      <p class="meta">Ihre Zutaten kommen nicht noch einmal auf die Liste. „Alles erneut senden“ zeigt alle noch einmal zur Prüfung und ergänzt dann vorhandene Einträge in Bring um die Mengen der angehakten Rezepte; gedacht für eine geleerte Liste.</p>
+      <a class="btn ghost small" href="{{ url('shopping_page') }}?resend=true">Alles erneut senden</a>
     </section>
   {% endif %}
 

@@ -114,6 +114,14 @@ def test_admin_is_not_refused(admin: TestClient, method: str, path: str) -> None
     assert getattr(admin, method)(path).status_code != 403
 
 
+def test_member_may_confirm_the_shopping_list(member: TestClient) -> None:
+    # Ohne Supervisor-Token wird nichts gesendet; hier zählt nur, dass die Prüfung offen ist
+    response = member.post("/plan/shopping", data={"action": "send"})
+
+    assert response.status_code == 303
+    assert "/plan/shopping" in response.headers["location"]
+
+
 def test_member_sees_no_admin_controls(member: TestClient) -> None:
     settings = member.get("/settings").text
 
