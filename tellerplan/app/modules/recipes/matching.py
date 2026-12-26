@@ -15,6 +15,7 @@ from sqlalchemy.orm import Session, selectinload
 from sqlalchemy.orm.strategy_options import _AbstractLoad
 
 from modules.foods.models import Food
+from modules.foods.units import canonical_unit
 from modules.nutrition.service import to_grams
 from modules.recipes.models import BaseIngredient, IngredientAlias, Recipe, RecipeIngredient
 from modules.recipes.service import alias_key, ingredient_issue, resolved_food
@@ -396,7 +397,7 @@ def unit_gaps(session: Session) -> list[UnitGap]:
     for ingredient in _all_lines(session):
         food = resolved_food(ingredient)
         if food is not None and ingredient_issue(ingredient) is not None:
-            unit = ingredient.unit or "g"
+            unit = canonical_unit(ingredient.unit or "g")
             gaps.setdefault((food.id, unit), (food, []))[1].append(ingredient)
     result = [
         UnitGap(

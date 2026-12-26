@@ -1,6 +1,7 @@
 """Einheiten: eine Schreibweise je Einheit und Umrechnung auf eine Grundeinheit.
 
-Zeilenparser und Einkaufsliste nutzen dasselbe Verzeichnis, damit „EL“ und „el“,
+Eingabe von Hand, Nährwertrechnung, Zeilenparser und Einkaufsliste nutzen dasselbe
+Verzeichnis, damit „Dose“ und „Dosen“, „EL“ und „el“,
 „Stück“ und „Stk.“ oder „g“ und „gr“ überall dieselbe Einheit sind (Befund K10).
 """
 

@@ -340,9 +340,9 @@ Fünf Stufen, jede einzeln nutzbar. Die Reihenfolge wurde am 2026-10-24 umgestel
 **Offene Punkte**
 
 - [x] Wie kommt die Einkaufsliste zu Bring? Über die Bring-Integration von Home Assistant mit `todo.add_item`, am 2026-10-25 von Hand getestet: Artikel und Spezifikation kommen in Bring an. Das Teilen-Menü ist damit nicht nötig.
-- [ ] Kontrollseite vor dem Senden an Bring? Eine Seite mit allen Zutaten zum Abhaken: Vorratsartikel sind nicht angehakt, alle anderen schon; Mengen lassen sich anpassen, erst „Bestätigen“ schickt die Liste an Bring. Vorerst nicht umsetzen, sondern im Alltag prüfen, ob die direkte Übergabe reicht.
+- [ ] Kontrollseite vor dem Senden an Bring? Eine Seite mit allen Zutaten zum Abhaken: Vorratsartikel sind nicht angehakt, alle anderen schon; Mengen lassen sich anpassen, erst „Bestätigen“ schickt die Liste an Bring. Vorerst nicht umsetzen, sondern im Alltag prüfen, ob die direkte Übergabe reicht. **Entschieden am 2026-12-26:** Mit 0.8.0 kommt eine Prüfung der Rezepte und Portionen vor dem Senden (Schritt E1 in [[Version-0.8.0]]). Das Abhaken einzelner Zutaten bleibt eine Idee ohne Version.
 - [x] Braucht die Einstellseite `hassio_api` wirklich? Nein, entfernt in 0.5.7: `/addons/self/…` ist für jedes Add-on erreichbar. Auf dem Pi zu bestätigen (Einstellseite speichern); sonst wieder setzen. Siehe [[Version-0.6.0]], A4.
-- [x] Vorratsliste: Stichwörter als Option `pantry_keywords` in `options.json` (z. B. „salz“ trifft alle Salz-Einträge aus BLS), einstellbar in HA und auf der Einstellseite. Kein Kennzeichen am Lebensmittel.
+- [x] Vorratsliste: Stichwörter als Option `pantry_keywords` in `options.json` (z. B. „salz“ trifft alle Salz-Einträge aus BLS), einstellbar in HA und auf der Einstellseite. Kein Kennzeichen am Lebensmittel. **Ergänzung entschieden am 2026-12-26:** Braucht der Wochenplan mehr als 500 g eines Vorratsartikels, der in den Einstellungen dafür ausgewählt ist, kommt er trotzdem auf die Einkaufsliste (geplant für 0.8.0, Schritt E2 in [[Version-0.8.0]]).
 - [x] Artikelnamen: neues optionales Feld „Einkaufsname“ an `food` (z. B. „Hähnchenbrust“), gepflegt in der Lebensmittel-Ansicht, Migration 0006. Ohne Eintrag wird der Name aus dem BLS-Namen abgeleitet.
 - [x] REWE-Produktnummer: optionales Feld `food.rewe_id` (Migration 0016), gepflegt in der Lebensmittel-Ansicht (Nummer oder Link der Produktseite, auch bei BLS); der Lebensmittel-Import übernimmt sie aus `rewe_id` oder dem Link `url`. Grundlage für die Idee, aus der Bring-Liste einen REWE-Warenkorb mit den Standardprodukten zu füllen (Abholung).
 
@@ -377,7 +377,7 @@ Konzept, nach Gewicht:
 - [x] **K23 Plan springt nach dem Bearbeiten zum Tag** (gefunden 2026-11-13, behoben 0.5.8: Plan bleibt an der Stelle).
 - [x] **K22 Gesperrte Knöpfe sehen aktiv aus** (gefunden 2026-11-13, behoben 0.5.6).
 - [x] **K21 Ergänzen in Bring traf den falschen gleichnamigen Eintrag** (gefunden 2026-11-13, behoben 0.5.6: `uid` wird vor dem Update nachgeschlagen).
-- [x] **K20 Produktname statt Grundzutat auf der Einkaufsliste** (gefunden 2026-11-13, behoben 0.5.4: Grundzutat als Name, Produkt in den Details).
+- [x] **K20 Produktname statt Grundzutat auf der Einkaufsliste** (gefunden 2026-11-13, behoben 0.5.4: Grundzutat als Name, Produkt in den Details). Das Produkt in den Details entfällt wieder (Entscheidung 2026-12-26, Schritt E3 in [[Version-0.8.0]]).
 - [x] **K17 Einstellungen kommen nicht in Home Assistant an** – geschlossen 2026-11-13, kein Befund (falsch beobachtet beim Pi-Test von 0.5.1; die Einstellseite schreibt in den Reiter „Konfiguration“).
 - [x] **K16 Jeder HA-Benutzer darf alles** (gefunden 2026-11-13, behoben 0.5.11): Die Vollbild-App prüft nur, ob jemand bei Home Assistant angemeldet ist, nicht wer und mit welcher Rolle. Jeder HA-Benutzer, auch ohne Admin-Rechte, kann so die Add-on-Optionen schreiben und den Cookidoo-Zugang verbinden oder trennen. Eingeplant in 0.6.0 ([[Version-0.6.0]], B2). Sofortmaßnahme in 0.5.10 (nur Admins), seit 0.5.11 Rollen: Verwalter-Seiten nur für Admins, alle anderen mit den Rechten eines Benutzers.
 

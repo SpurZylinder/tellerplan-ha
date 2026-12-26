@@ -12,6 +12,7 @@ from collections.abc import Iterable, Mapping
 from dataclasses import dataclass, fields
 
 from modules.foods.models import Food
+from modules.foods.units import canonical_unit
 
 GRAMS_PER_100 = 100.0
 # Feste Masseneinheiten; alle anderen Einheiten kommen aus food_unit.
@@ -71,7 +72,7 @@ class StandardUnit:
 def set_standard_units(units: Mapping[str, float]) -> None:
     """Standard-Einheiten aus den Einstellungen übernehmen, z. B. {"EL": 15, "TL": 5}."""
     _standard_units.clear()
-    _standard_units.update({name.casefold(): (name, grams) for name, grams in units.items()})
+    _standard_units.update({_key(name): (name, grams) for name, grams in units.items()})
 
 
 def standard_units() -> list[StandardUnit]:
@@ -79,11 +80,14 @@ def standard_units() -> list[StandardUnit]:
 
 
 def _key(unit: str | None) -> str:
-    return (unit or "g").strip().casefold()
+    """Schlüssel einer Einheit; „Dose“, „dose“ und „Dosen“ haben denselben (Befund B8)."""
+    return canonical_unit(unit or "g").casefold()
 
 
 def _own_unit_grams(food: Food, key: str) -> float | None:
-    grams_per_unit = {food_unit.name.casefold(): food_unit.grams for food_unit in food.units}
+    grams_per_unit = {_key(food_unit.name): food_unit.grams for food_unit in food.units}
+    # Hat ein Lebensmittel „Dose“ und „Dosen“, gilt die einheitliche Schreibweise
+    grams_per_unit |= {food_unit.name.casefold(): food_unit.grams for food_unit in food.units}
     if key in grams_per_unit:
         return grams_per_unit[key]
     if key in CONTAINER_UNITS and PACKAGE_UNIT in grams_per_unit:
@@ -129,9 +133,9 @@ def unit_choices(food: Food | None) -> list[StandardUnit]:
     choices = [StandardUnit("g", MASS_UNITS_IN_GRAMS["g"])]
     if food is None:
         return choices
-    own = {food_unit.name.casefold() for food_unit in food.units}
+    own = {_key(food_unit.name) for food_unit in food.units}
     choices += [StandardUnit(food_unit.name, food_unit.grams) for food_unit in food.units]
-    choices += [unit for unit in standard_units() if unit.name.casefold() not in own]
+    choices += [unit for unit in standard_units() if _key(unit.name) not in own]
     return choices
 
 

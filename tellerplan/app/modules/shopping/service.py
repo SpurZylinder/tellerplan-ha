@@ -30,7 +30,7 @@ from modules.recipes.service import alias_key, resolved_food
 
 logger = logging.getLogger(__name__)
 
-# Quellen von Markenprodukten; deren Name kommt in die Details, nicht in den Artikelnamen
+# Quellen von Markenprodukten; ohne Grundzutat heißt der Artikel wie sie, ohne Packungsgröße
 PRODUCT_SOURCES = {FoodSource.REWE, FoodSource.OFF}
 # Packungsgröße am Ende eines Produktnamens, z. B. „250g“, „1 kg“, „0,5 l“
 PACKAGE_SIZE = re.compile(r"\s+\d+(?:[.,]\d+)?\s*(?:g|kg|ml|l)\.?$", re.IGNORECASE)
@@ -48,18 +48,19 @@ class ShoppingItem:
     amounts: dict[str, float] = field(default_factory=dict)
     optional: bool = False
     recipes: set[str] = field(default_factory=set)
-    # Zugeordnete Markenprodukte, z. B. „ja! Tomatenmark“ beim Artikel „Tomatenmark“
-    products: set[str] = field(default_factory=set)
 
     @property
     def description(self) -> str:
-        """Angabe für Bring, z. B. „550 g“, „200 g · ja! Tomatenmark“ oder „1 EL · optional“."""
+        """Angabe für Bring, z. B. „550 g“ oder „1 EL · optional“.
+
+        Nur die benötigte Menge: Ein Produkt mit seiner Packungsgröße daneben verwirrt beim
+        Einkaufen (Befund B7).
+        """
         amounts = " + ".join(
             _format_amount(quantity, unit) for unit, quantity in self.amounts.items()
         )
-        products = ", ".join(sorted(self.products))
         optional = "optional" if self.optional else ""
-        return " · ".join(part for part in (amounts, products, optional) if part)
+        return " · ".join(part for part in (amounts, optional) if part)
 
 
 @dataclass(frozen=True)
@@ -108,7 +109,7 @@ def _item_name(ingredient: RecipeIngredient) -> str:
     """Grundzutat, sonst Einkaufsname des Lebensmittels, sonst Zutatenname, sonst Originaltext.
 
     Die Grundzutat zuerst: Bring erkennt „Tomatenmark“ und sortiert es ein,
-    „ja! Tomatenmark“ dagegen nicht (Befund K20). Das Produkt steht in den Details.
+    „ja! Tomatenmark“ dagegen nicht (Befund K20).
     """
     if ingredient.base_ingredient is not None:
         return ingredient.base_ingredient.name
@@ -119,14 +120,6 @@ def _item_name(ingredient: RecipeIngredient) -> str:
     if food is not None:
         return short_name(food)
     return ingredient.name or ingredient.raw_text
-
-
-def _product(ingredient: RecipeIngredient, item_name: str) -> str | None:
-    """Name des Markenprodukts (REWE, Open Food Facts), wenn er mehr sagt als der Artikel."""
-    food = resolved_food(ingredient)
-    if food is None or food.source not in PRODUCT_SOURCES:
-        return None
-    return None if food.name.casefold() == item_name.casefold() else food.name
 
 
 def _names_for_pantry(ingredient: RecipeIngredient) -> list[str]:
@@ -147,8 +140,6 @@ def _amount_key(item: ShoppingItem, unit: str) -> str:
 def _add(
     item: ShoppingItem, ingredient: RecipeIngredient, recipe_title: str, factor: float
 ) -> None:
-    if product := _product(ingredient, item.name):
-        item.products.add(product)
     # Menge auch ohne Zuordnung, wenn der Zeilenparser sie erkannt hat („350 g Brokkoliröschen“)
     if ingredient.quantity is not None and (
         resolved_food(ingredient) is not None or ingredient.name
@@ -273,8 +264,9 @@ def _parse_amounts(text: str) -> dict[str, float] | None:
 def merge_description(existing: str, item: ShoppingItem) -> str:
     """Angabe eines vorhandenen Eintrags, ergänzt um den Artikel (Befund K19).
 
-    Stammt die Angabe von Tellerplan („200 g · ja! Tomatenmark“), werden Mengen addiert und
-    Produkte zusammengeführt. Sonst (z. B. von Hand in Bring geändert) wird angehängt.
+    Stammt die Angabe von Tellerplan („200 g“), werden die Mengen addiert; ein Produkt aus
+    älteren Versionen („200 g · ja! Tomatenmark“) fällt dabei weg (Befund B7). Sonst (z. B.
+    von Hand in Bring geändert) wird angehängt.
     """
     if not existing.strip():
         return item.description
@@ -286,8 +278,6 @@ def merge_description(existing: str, item: ShoppingItem) -> str:
         name=item.name,
         amounts=amounts,
         optional=OPTIONAL in rest and item.optional,
-        products=set(item.products)
-        | {product for part in rest if part != OPTIONAL for product in part.split(", ")},
     )
     for unit, quantity in item.amounts.items():
         key = _amount_key(merged, unit)

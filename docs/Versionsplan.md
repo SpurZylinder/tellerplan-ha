@@ -10,11 +10,11 @@ Geändert am 2026-12-19 (Umpriorisierung durch Fabian): Der Import von Chefkoch 
 | --- | --- | --- |
 | 0.6.0 ✓ | Mehrere Benutzer: Tagebuch und Ziele je HA-Benutzer, dazu alle offenen Befunde (veröffentlicht 2026-11-29) | – |
 | 0.7.0 ✓ | Kellerinventar: Kisten und Gegenstände finden und am Handy pflegen (veröffentlicht 2026-12-19) | – (fachlich); Rollen aus 0.6.0 |
-| 0.8.0 | Kochschritte von Cookidoo übernehmen, Rezepte von Chefkoch und Einfach Backen importieren | – |
+| 0.8.0 | Kochschritte von Cookidoo übernehmen, Rezepte von Chefkoch und Einfach Backen importieren, Rezepte und Portionen vor dem Senden an Bring prüfen, ausgewählte Vorratsartikel über 500 g einkaufen | – |
 | 0.9.0 | 3D-Ansicht des Kellerabteils (Regale mit ihren Kisten) | 0.7.0 (Regale und Kisten) |
 | 0.10.0 | Zugriff von außerhalb des Heimnetzes | 0.6.0 (Benutzer), K28 aus 0.9.0 erledigt |
 | 0.11.0 | Verbindung zu Apple Health | 0.6.0 (je Benutzer), 0.10.0 (unterwegs) |
-| 0.12.0 | REWE-Warenkorb automatisch füllen | – (fachlich), Machbarkeit offen |
+| 0.12.0 | Einkaufstabelle je Woche mit Standardprodukten und Packungen, REWE-Warenkorb automatisch füllen | – (fachlich), Machbarkeit offen |
 | 0.13.0 | Lebensmittel per Barcode importieren (Open Food Facts), Vorrat im Regal an die Einkaufsliste anbinden | HTTPS für die Kamera (Ingress, ggf. 0.10.0) |
 | 0.14.0 | QR-Etiketten für Kisten und Regale drucken und scannen | 0.7.0 (Keller), 0.10.0 (feste Adresse auch unterwegs) |
 
@@ -101,6 +101,8 @@ Ausgearbeitet in [[Version-0.7.0]] (2026-11-29). Grundlage ist das Starterpaket 
 
 Von 0.11.0 vorgezogen (Entscheidung 2026-12-19). Ausgearbeitet in [[Version-0.8.0]] (2026-12-20). Neu dazu (Entscheidung 2026-12-20): Jeder Import bringt die Kochschritte mit, setzt sie aber nur, wenn das Rezept noch keine hat (beim Kochen überarbeitete Schritte bleiben). Die vorhandenen Cookidoo-Rezepte ohne Schritte füllt einmal ein Hilfsskript, das per Bash in der HA-Instanz läuft (kein Knopf). Regel 2 wird dafür erweitert. Dazu kommt das Umrechnen von Kuchen auf die Standard-Springform (28 cm).
 
+Neu dazu (Entscheidung 2026-12-26): eine Prüfung von Hand, bevor die Einkaufsliste an Bring geht. Sie zeigt die geplanten Rezepte mit ihren Portionen; Portionen lassen sich ändern und Rezepte auslassen, erst die Bestätigung sendet. Schritt E1 in [[Version-0.8.0]], geplant als 0.7.12. Dazu kommen Vorratsartikel, die in den Einstellungen dafür ausgewählt sind (z. B. Mehl oder Zucker), auf die Einkaufsliste, wenn der Wochenplan mehr als 500 g davon braucht (Entscheidung 2026-12-26, Schritt E2, geplant als 0.7.13). In Bring steht künftig nur die benötigte Menge, nicht mehr das Standardprodukt mit Packungsgröße (Entscheidung 2026-12-26, Schritt E3).
+
 **Befunde:** Neue Befunde nach dem Release von 0.7.0 kommen hierher (Regel 1).
 
 **Ziel:** Rezepte von chefkoch.de und einfachbacken.de lassen sich über ihren Link importieren, so wie Cookidoo-Rezepte: Titel, Standardportionen, Link, Quell-ID und rohe Zutatenzeilen, danach Zuordnen wie gewohnt.
@@ -170,6 +172,18 @@ Neu eingeplant (Entscheidung 2026-12-19), bisher unter „Nicht eingeplant“. G
 
 **Grundlage:** `food.rewe_id` (0.4.14), Standardprodukte an Grundzutaten, Einkaufsliste (`modules/shopping`), Werkzeuge `tools/rewe_fetch.py` und `tools/rewe_har_extract.py`.
 
+**Einkaufstabelle je Woche** (Wunsch von Fabian, 2026-12-26): Erster Schritt dieser Version und auch ohne REWE-Warenkorb nützlich. Für eine Woche des Plans entsteht eine Tabelle:
+
+| Zutat | Benötigt (g) | Standardprodukt | Packungsgröße | Packungen |
+| --- | --- | --- | --- | --- |
+| Tomatenmark | 300 | ja! Tomatenmark | 200 g | 2 |
+
+- Die ersten vier Spalten sind gewünscht, „Packungen“ ist das Ziel der Tabelle: benötigte Menge geteilt durch Packungsgröße, aufgerundet.
+- Vorhanden: das Standardprodukt an der Grundzutat (`base_ingredient.default_food`), die Packungsgröße als Text (`food.package`) und, wo sie sich lesen lässt, als Einheit „Packung“ mit Grammzahl am Lebensmittel; die Grammzahl je Zutat (`effective_grams`).
+- Lücken sichtbar machen statt raten: kein Standardprodukt, BLS-Lebensmittel als Standard (hat keine Packung), Packungsgröße fehlt, Grammzahl unbekannt. Von der Zeile führt ein Link zur Pflege.
+- Bring bleibt davon unberührt, dort steht nur die benötigte Menge (0.8.0, E3).
+- Offen: Welche Woche gilt (Montag bis Sonntag oder die nächsten 7 Tage)? Zählen schon gesendete Rezepte mit? Seite, Datei (CSV) oder beides? Reste aus angebrochenen Packungen und Vorrat (0.13.0) berücksichtigen?
+
 **Zuerst Machbarkeit klären** (wie Schritt 1 bei [[Cookidoo-Sync]]): REWE hat keine öffentliche Schnittstelle für den Warenkorb. **Achtung:** REWE lehnt automatisierte Abrufe ab (403), und es ist festgelegt, diese Sperre nicht zu umgehen ([[Architektur]], Abschnitt REWE-Produkte). Ein automatischer Warenkorb muss also einen erlaubten Weg finden, sonst bleibt nur der Rückfall. Zu prüfen: inoffizielle Schnittstelle der REWE-App oder -Seite (Anmeldung, Captcha, Nutzungsbedingungen), Mengen umrechnen (Gramm → Packungen), nicht verfügbare Artikel. Rückfall, falls das nicht tragfähig ist: Liste mit Links zu den Produktseiten zum schnellen Abarbeiten.
 
 ## 0.13.0 – Lebensmittel per Barcode und Vorrat im Regal
@@ -216,4 +230,4 @@ Aus [[Architektur#Ausbaustufen und offene Punkte]], ohne Version bis zur nächst
 
 - Stufe 4, Rest: Freitext-Import; Kurzbefehl „Teilen“ aus der Cookidoo-App an die API (sinnvoll ab 0.10.0)
 - Cookidoo: Anmeldung über den Browser (wartet auf eine neue Version von `cookidoo-api`), Einkaufsliste an Cookidoo statt Bring
-- Ideen und Fragen: Planeinträge als gegessen markieren bzw. Reste über Portionen (Meal-Prep, früher K6, verschoben 2026-11-29), Kontrollseite vor dem Senden an Bring, Einkaufshistorie aus REWE-Bestellungen, Konfigset für Grundzutaten, Synonyme AT/CH, Zusätze im Zeilenparser, Zuordnen-Seite nach Nutzen sortieren
+- Ideen und Fragen: Planeinträge als gegessen markieren bzw. Reste über Portionen (Meal-Prep, früher K6, verschoben 2026-11-29), einzelne Zutaten vor dem Senden an Bring abhaken (Rest der Idee „Kontrollseite“; die Prüfung von Rezepten und Portionen kommt mit 0.8.0), Einkaufshistorie aus REWE-Bestellungen, Konfigset für Grundzutaten, Synonyme AT/CH, Zusätze im Zeilenparser, Zuordnen-Seite nach Nutzen sortieren

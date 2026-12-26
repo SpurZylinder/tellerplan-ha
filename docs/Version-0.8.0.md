@@ -9,6 +9,7 @@ Plan vom 2026-12-20. Rahmen und Regel für Befunde: [[Versionsplan]]. Aufbau wie
 - **Bestand einmal nachziehen:** Ein Hilfsskript geht alle Cookidoo-Rezepte durch. Bei jedem Rezept ohne Kochschritte holt es die Schritte über den verbundenen Cookidoo-Zugang (die öffentliche Seite enthält keine, siehe K1) und übernimmt sie. Es wird per Bash in der HA-Instanz gestartet. In der Oberfläche gibt es dafür keinen Knopf.
 - **Chefkoch und Einfach Backen:** Rezepte von chefkoch.de und einfachbacken.de lassen sich über ihren Link importieren, so wie Cookidoo-Rezepte: Titel, Standardportionen, Link, Quell-ID, rohe Zutatenzeilen und Kochschritte. Danach werden die Zutaten wie gewohnt zugeordnet.
 - **Springform:** Kuchenrezepte lassen sich auf unsere Standardform (Springform 28 cm) umrechnen. Der Import erkennt die Form der Quelle, ein Knopf am Rezept rechnet Mengen und Portionen um.
+- **Prüfung vor Bring:** Bevor die Einkaufsliste an Bring geht, bestätigt man auf einer Seite, dass alle Rezepte da sind und die Portionen stimmen (neu 2026-12-26, Schritt E1). Ausgewählte Vorratsartikel wie Mehl oder Zucker kommen mit auf die Liste, wenn der Wochenplan mehr als 500 g davon braucht (Schritt E2). In Bring steht nur noch die benötigte Menge, kein Produkt (Schritt E3).
 
 Die Kochschritte kommen zuerst: Sie bauen auf der vorhandenen Cookidoo-Anbindung auf und sind schnell nutzbar. Danach folgen die Importer für Chefkoch und Einfach Backen.
 
@@ -57,6 +58,11 @@ Punkte 1 bis 4 und 8 bis 12 hat Fabian am 2026-12-20 entschieden. Eine erste Fas
 14. **Kochbuch als Liste (entschieden 2026-12-22):** Kochbücher gibt es bei Chefkoch nur angemeldet (`/v2/cookbooks` antwortet mit 401). Tellerplan meldet sich bei Chefkoch nicht an. Ein Kochbuch kommt darum als Liste: je Zeile ein Link oder eine ID, eingefügt unter Einstellungen → Importieren.
 15. **Auf 4 Portionen hochrechnen (entschieden 2026-12-22):** Ein neues Rezept von Chefkoch (später auch Einfach Backen) mit weniger als 4 Portionen wird beim Anlegen auf 4 hochgerechnet: Mengen und Standardportionen mal 4/Portionen, die Nährwerte pro Portion bleiben gleich, der Originaltext der Zeilen auch. So muss es beim Einplanen nicht jedes Mal hochgesetzt werden. Die Zahl ist die Option `import_min_servings` (Regel 6). Die Notiz sagt „Bei Chefkoch für 2 Portionen, auf 4 hochgerechnet“, weil die Kochschritte noch die alten Mengen nennen können. **Nicht** bei Kuchen mit Springform (bei Chefkoch ist 1 Portion dort oft der ganze Kuchen; Stücke von Hand eintragen, Größe über S1 umrechnen), nicht bei Cookidoo, nicht bei vorhandenen Rezepten oder erneutem Import.
 12. **Abgleich bleibt, wie er ist (entschieden 2026-12-20, nach dem Pi-Test von 0.7.1):** „⇄ Cookidoo“ holt Schritte nur für Platzhalter, nicht für schon bekannte Rezepte ohne Schritte. Den Bestand füllt einmal das Hilfsskript (K3); danach bringen neue Rezepte ihre Schritte selbst mit. Eine Erweiterung des Abgleichs wäre danach überflüssig.
+16. **Prüfung vor dem Senden an Bring (entschieden 2026-12-26):** Vor dem Senden bestätigt man von Hand, dass alle Rezepte da sind und die Portionen stimmen. Portionen lassen sich dabei ändern (gilt auch im Plan), einzelne Rezepte auslassen. Einzelne Zutaten abzuhaken gehört nicht dazu, das bleibt eine Idee ([[Versionsplan#Nicht eingeplant]]). Umsetzung in E1.
+17. **Vorrat ab großer Menge kaufen, nur für ausgewählte Zutaten (entschieden 2026-12-26):** Braucht der Wochenplan von einem ausgewählten Vorratsartikel (z. B. Mehl oder Zucker) zusammen **mehr als 500 g**, kommt er trotzdem auf die Einkaufsliste. Bis einschließlich 500 g bleibt er wie bisher beim Vorrat.
+    - **Opt-in:** Die Regel gilt nur für Einträge der Vorratsliste (`pantry_keywords`), die in den Einstellungen ausdrücklich angehakt sind. Zu Beginn ist keiner angehakt. Wasser oder Gemüsebrühe brauchen darum keine Ausnahme (eine erste Fassung vom selben Tag galt für die ganze Vorratsliste mit Ausnahmen und ist verworfen).
+    - **Vorschläge, vor E2 zu bestätigen:** Auf die Liste kommt die ganze Menge (z. B. „750 g“), nicht nur der Teil über 500 g. Gezählt werden die Rezepte, die gerade gesendet werden (die angehakten aus E1), nicht die schon gesendeten. Die Grenze ist für alle ausgewählten Zutaten dieselbe.
+18. **Kein Produkt in Bring (entschieden 2026-12-26):** In den Details eines Artikels steht nur noch, was die Rezepte brauchen, z. B. „200 g“, nicht mehr „200 g · ja! Tomatenmark 200g“. Die zweite Größenangabe hat beim Einkaufen verwirrt. Damit ist der Teil von K20 aufgehoben, der das Produkt in die Details legte; der Artikel heißt weiter nach der Grundzutat. Umsetzung in E3. Standardprodukt und Packungsgröße bekommen später eine eigene Liste ([[Versionsplan#0.12.0 – REWE-Warenkorb]]).
 
 ## Schritte
 
@@ -284,12 +290,52 @@ Wunsch von Fabian (2026-12-24): Während des Abrufs wirkte die Seite hängen geb
 - [x] Beim Absenden sperrt `static/import.js` alle Import-Knöpfe und zeigt „Import läuft, bitte warten …“ mit Laufzeit. Bewusst kein Fortschritt je Rezept: Dafür müsste der Import im Hintergrund laufen.
 - [x] Der Server lässt nur einen Import zugleich zu (`_exclusive` in `web/pages/imports.py`). Ein zweiter bekommt den Hinweis „Es läuft schon ein Import“.
 
+### E1: Prüfung vor dem Senden an Bring (0.7.12)
+
+Wunsch von Fabian (2026-12-26), Entscheidung 16. Heute sendet „🛒 Einkaufsliste“ im Plan mit einem Klick sofort alle noch nicht gesendeten Rezepte. Fehlt eines oder stimmen die Portionen nicht, stehen falsche Mengen in Bring.
+
+- [ ] „🛒 Einkaufsliste“ im Plan öffnet die Seite `/plan/shopping`, statt sofort zu senden.
+- [ ] Oben auf der Seite „Stimmen Rezepte und Portionen?“: je noch nicht gesendetem Planeintrag Tag, Titel, Portionen (Eingabefeld) und ein Haken (vorbelegt: an). Link „+ Einplanen“ für fehlende Rezepte. Darunter wie bisher die Artikel.
+- [ ] „Mengen neu berechnen“ speichert die Portionen und zeigt die Artikel der angehakten Rezepte. „Bestätigen und an Bring senden“ speichert die Portionen und sendet nur die angehakten Rezepte.
+- [ ] Ein Rezept ohne Haken bleibt im Plan und gilt weiter als nicht gesendet. Ist kein Rezept angehakt, wird nichts gesendet.
+- [ ] Gesendet werden genau die bestätigten Einträge (IDs im Formular). Was währenddessen in den Plan kommt, bleibt offen.
+- [ ] „Alles erneut senden“ läuft über dieselbe Prüfung.
+- [ ] Platzhalter ohne Zutaten sind gekennzeichnet, lassen sich nicht anhaken und werden nie als gesendet markiert (B6).
+- [ ] Portionen auch im Plan ändern (bisher nur Löschen und neu Einplanen): neue Funktion `set_servings` in `modules/planner/service.py`, nur Werte über 0 wie bei `add_entry`. Ist der Eintrag schon gesendet, sagt ein Hinweis, dass die Mengen in Bring nicht angepasst werden.
+- [ ] `build_shopping_list` in `modules/shopping/service.py` bekommt eine Auswahl von Eintrag-IDs. Fortschritt, Ergänzen vorhandener Artikel und Abhaken je Rezept bleiben, wie sie sind. Keine Migration.
+- [ ] Für alle Benutzer (wie das Senden heute), auch ohne JavaScript nutzbar.
+- [ ] Tests: Der Klick im Plan sendet nichts; geänderte Portionen ändern Plan und Mengen; ein ausgelassenes Rezept bleibt offen; ungültige Portionen ergeben eine Meldung und senden nichts; ein neuer Eintrag während der Prüfung bleibt offen; erneut senden; Platzhalter; Benutzer ohne Admin-Rechte.
+
+### E2: Ausgewählte Vorratsartikel ab großer Menge auf die Einkaufsliste (0.7.13)
+
+Wunsch von Fabian (2026-12-26), Entscheidung 17. Baut auf E1 auf.
+
+- [ ] Einstellungen, neben der Vorratsliste: Knopf „Vorrat für große Mengen auswählen“ (nur Verwalter, wie die übrigen Optionen). Er lädt die Vorratsliste, jeder Eintrag hat einen Haken, zu Beginn ist keiner gesetzt. Darüber die Grenze in Gramm.
+- [ ] Neue Optionen (Regel 6) in `settings.py`, `config.yaml`, `dev/options.example.json` und `DOCS.md`: `pantry_buy_keywords` (die angehakten Stichwörter, Vorgabe leer) und `pantry_max_grams` (Vorgabe 500). Es gelten nur Stichwörter, die auch in `pantry_keywords` stehen; wird eines dort entfernt, ist der Artikel ohnehin kein Vorrat mehr.
+- [ ] `modules/shopping/service.py`: Gramm je ausgewähltem Vorratsartikel über alle Rezepte der Auswahl summieren, umgerechnet auf die geplanten Portionen. Die Grammzahl kommt aus `effective_grams` in `modules/recipes/service.py` (rechnet auch EL, TL und ml um); ohne zugeordnetes Lebensmittel zählen nur Angaben in g und kg. Zeilen ohne bekannte Grammzahl zählen nicht mit.
+- [ ] Liegt die Summe über der Grenze, wandert der Artikel mit seiner ganzen Menge vom Vorrat auf die Liste. Welche Artikel das sind, wird einmal für die ganze Auswahl bestimmt und gilt dann auch beim Senden Rezept für Rezept: Dort liegt jedes einzelne Rezept oft unter der Grenze (300 g + 300 g Mehl).
+- [ ] Vergleich auf der Prüfseite aus E1: Für jede ausgewählte Zutat, die in den angehakten Rezepten vorkommt, stehen dort benötigte Menge, Grenze und Ergebnis („Mehl: 750 g von 500 g, wird gekauft“, „Zucker: 200 g von 500 g, bleibt Vorrat“). „Mengen neu berechnen“ berücksichtigt geänderte Portionen und ausgelassene Rezepte.
+- [ ] Tests: Ohne Haken bleibt ein Artikel bei jeder Menge Vorrat; mit Haken bleibt er bei genau 500 g Vorrat und kommt darüber auf die Liste; Summe aus zwei Rezepten; geplante Portionen; kg, EL und ml; Zeile ohne Grammzahl; Stichwort, das nicht mehr auf der Vorratsliste steht; Senden Rezept für Rezept ergibt in Bring die ganze Menge; Fortschritt zählt die Artikel mit; geänderte Grenze; Benutzer ohne Admin-Rechte kommt nicht auf die Auswahl.
+
+### E3: Nur die benötigte Menge in Bring (0.7.11)
+
+Wunsch von Fabian (2026-12-26), Entscheidung 18, Befund B7. Hängt nicht von E1 und E2 ab und kann vor ihnen kommen.
+
+- [x] `ShoppingItem.description` in `modules/shopping/service.py` enthält nur noch die Mengen und ggf. „optional“, kein Produkt mehr. Das gilt damit auch für die Seite „Einkaufsliste“ und „Als Text“.
+- [x] `ShoppingItem.products` und `_product` entfallen, soweit sie danach niemand mehr braucht.
+- [x] Alte Einträge in Bring: Ergänzt ein Rezept einen Eintrag, der noch ein Produkt nennt („200 g · ja! Tomatenmark 200g“), werden die Mengen addiert und das Produkt fällt weg („300 g“). Einträge, die kein Rezept mehr ergänzt, bleiben, wie sie sind. Von Hand geänderte Angaben werden weiter nur ergänzt, nie gekürzt.
+- [x] Ohne Grundzutat bleibt der Produktname ohne Packungsgröße der Artikelname, wie bisher.
+- [x] Tests: Artikel mit Standardprodukt zeigt nur die Menge; alter Eintrag mit Produkt wird bereinigt; Angabe von Hand bleibt; „optional“ bleibt. Die Erwartungen in `test_merge_description` und `test_base_ingredient_names_the_item_and_product_goes_to_details` anpassen.
+
+**Umgesetzt in 0.7.11 (2026-12-26):** `ShoppingItem.products` und `_product` sind entfernt, `merge_description` behält nur Mengen und „optional“. Ergänzung zum Plan: Beim Ergänzen fällt alles weg, was nach „ · “ steht (außer „optional“). Dieses Trennzeichen setzt Tellerplan selbst; ein von Hand so angehängter Text ginge dabei mit verloren. Ergänzungen ohne „ · “ bleiben. `DOCS.md` ist angepasst. 1161 Tests grün.
+
 ### D1: Doku (0.7.x)
 
 - [ ] [[Architektur]]: Regel 2, Importer, Kochschritte (nur setzen, wenn leer), Quellen in der Systemübersicht. Den offenen Punkt „Kochschritte von Cookidoo“ abhaken.
 - [ ] `DOCS.md`: Springform umrechnen und `default_springform_cm`; Import per Link; Hilfsskript mit Aufruf in der HA-Instanz (Shell im Container, Befehl, `--dry-run`, `--limit`).
 - [ ] `CLAUDE.md`: Regel 2, Struktur (neue Dateien unter `modules/importers` und `scripts/`) und den Befehl fürs Hilfsskript unter „Befehle“.
 - [ ] [[Cookidoo-Sync]] bzw. [[Cookidoo-API-Architektur]]: Die Rezeptseite liefert jetzt auch Schritte.
+- [ ] Prüfung vor dem Senden an Bring (E1), Vorrat ab großer Menge (E2) und Angaben ohne Produkt (E3): `DOCS.md` sowie in [[Architektur]] der Ablauf der Einkaufsliste und die Seitentabelle.
 
 ## Test auf dem Pi
 
@@ -304,6 +350,9 @@ Wunsch von Fabian (2026-12-24): Während des Abrufs wirkte die Seite hängen geb
 9. Schon mit 0.7.6: Unter Einstellungen → Importieren → „Rezepte von Chefkoch“ eine kleine Liste aus dem eigenen Kochbuch einfügen (Links und eine nackte ID, ein Plus-Rezept, eine Zeile Unsinn). Ergebnis: neue Rezepte verlinkt, Plus übersprungen, Unsinn als „nicht erkannt“; ein zweiter Lauf meldet alle als „schon vorhanden“. Je ein Rezept von Chefkoch (Hauptspeise, Salat als Beilage, Getränk) und von Einfach Backen per Link importieren, die Kategorien prüfen, Zutaten zuordnen und auf der Kochen-Seite ansehen. Die Schritte von Hand ändern, den Link noch einmal einfügen: Es öffnet sich das vorhandene Rezept, die geänderten Schritte bleiben.
 9a. Mit 0.7.7: `ml` mit `grams: 1` unter `standard_units` in der Add-on-Konfiguration ergänzen. Danach zeigen Chefkoch-Rezepte bei ml-Zeilen „Standard 1 ml = 1 g“ statt „Grammzahl fehlt“, und „0,5 Liter Vollmilch“ im Bananenshake wird gerechnet (500 g, mit ml-Angabe an der Milch 515 g).
 9b. ✓ **Bestanden 2026-12-24.** Mit 0.7.8 (BLS nur noch Zutaten, Migration 0023): Die Lebensmittel-Suche findet „Tomatenmark“ und „Reis“, aber kein „Nasi Goreng“ und keinen „Marmorkuchen“ aus BLS mehr. Vorhandene Rezepte und Tagebuchtage zeigen dieselben Nährwerte wie vorher.
+10. Mit 0.7.12 (E1): Im Plan „🛒 Einkaufsliste“ antippen: Es wird noch nichts gesendet. Bei einem Rezept die Portionen ändern, ein anderes auslassen, dann bestätigen. In Bring stimmen die Mengen, das ausgelassene Rezept fehlt dort und steht beim nächsten Öffnen wieder zur Auswahl. Der Plan zeigt die geänderten Portionen.
+11. Mit 0.7.13 (E2): In den Einstellungen Mehl für große Mengen anhaken, Wasser nicht. Rezepte mit zusammen mehr als 500 g Mehl einplanen: Mehl steht gekennzeichnet auf der Liste und mit der ganzen Menge in Bring. Portionen so weit senken, dass es höchstens 500 g sind: Mehl steht wieder beim Vorrat. Wasser bleibt bei jeder Menge beim Vorrat.
+12. Mit 0.7.11 (E3 und B8): Ein Rezept senden, dessen Zutat ein Standardprodukt hat (z. B. Tomatenmark): In Bring steht nur die Menge aus dem Rezept, kein Produkt und keine Packungsgröße. Im Rezept eine Zutat mit „2 dosen“ eintragen, deren Lebensmittel „Dose“ kennt: Sie wird gerechnet und als „2 Dosen“ angezeigt.
 
 ## Offene Fragen
 
@@ -320,3 +369,6 @@ Neue Befunde nach dem Release von 0.7.0 kommen hierher (Regel 1 im [[Versionspla
 - **B3 (2026-12-22, Pi-Test von 0.7.6, behoben in 0.7.7):** Nach dem Chefkoch-Import meldeten viele Zeilen „Grammzahl für ‚ml‘ fehlt“. Ursache: „ml“ rechnet nur mit einer Dichte am Lebensmittel (`food_unit` „ml“); BLS-Lebensmittel haben keine, nur REWE-Produkte pro 100 ml bekommen sie beim Import. Cookidoo gibt Flüssigkeiten fast immer in Gramm an, darum fiel es erst mit Chefkoch auf. Dazu ein echter Fehler: „l“ wurde nicht über „ml“ gerechnet, „0,5 l Milch“ blieb auch mit ml-Angabe offen. Behoben (entschieden von Fabian): `to_grams` rechnet „l“ ohne eigene Angabe als 1000 „ml“ (`DERIVED_UNITS` in `modules/nutrition/service.py`), und `standard_units` hat die neue Vorgabe **1 ml = 1 g**. Eine eigene Angabe am Lebensmittel geht vor (Öl 0,92, Honig 1,4). Bestehende Installationen behalten ihre Optionen: Auf dem Pi `ml` mit `grams: 1` einmal unter `standard_units` ergänzen. Tests in `test_nutrition.py`.
 - **B4 (2026-12-24, beim Bau von C2, behoben in 0.7.9):** Antworten von Chefkoch und die Rezeptseiten von Cookidoo konnten abgeschnitten ankommen: `content.read(n)` von aiohttp liefert nur, was gerade da ist (Probe bei Einfach Backen: 51 KB von 892 KB). Kleine Antworten kommen meist in einem Stück, darum fiel es nicht auf; möglich waren vereinzelte Meldungen „unlesbar“. Jetzt liest `read_limited` in `http_body.py` bis zum Ende, mit derselben Größengrenze. Die Attrappen in den Tests liefern jetzt ebenfalls Stücke.
 - **B5 (2026-12-24, Test von C2, behoben in 0.7.10):** `mooskuchen` und `donauwelle` meldeten „nicht gefunden (404)“, obwohl es `mooskuchen` gibt und `donauwelle` auf `klassische-donauwelle-mit-pudding` umleitet. Einfach Backen antwortete zeitweise auf jeden Link, der nicht im Cloudflare-Cache lag, mit 404 und einer leeren Seite; aus dem Cache kam dasselbe Rezept richtig. Warum, ist von außen nicht zu sehen. Der Import meldet jetzt „liefert die Seite gerade nicht“ und lässt den Link im Feld stehen. „Nicht gefunden“ gilt nur noch mit der echten Fehlerseite („Seite wurde nicht gefunden“). Kein automatischer Neuversuch: Mehrere Abrufe kurz nacheinander brachten nichts.
+- **B6 (2026-12-26, bei der Planung von E1 im Code gelesen, nicht nachgestellt, offen):** Das Senden an Bring markiert auch Platzhalter ohne Zutaten als gesendet (`send_shopping_list` in `modules/shopping/service.py`). Wird der Platzhalter später gefüllt, fehlen seine Zutaten in Bring, ohne dass etwas darauf hinweist. Betrifft nur Rezepte, die beim Abgleich nicht gleich geladen werden konnten. Wird mit E1 behoben.
+- **B7 (2026-12-26, Alltag, behoben in 0.7.11):** Die Details in Bring nennen neben der benötigten Menge auch das Standardprodukt mit seiner Packungsgröße („200 g · ja! Tomatenmark 200g“, seit 0.5.4 wegen K20). Beim Einkaufen ist unklar, welche Menge gilt. Jetzt steht dort nur noch die benötigte Menge.
+- **B8 (2026-12-26, Alltag, behoben in 0.7.11):** Von Hand eingetragen galten „Dose“ und „Dosen“ als verschiedene Einheiten: Bei „2 Dosen“ fehlte die Grammzahl, obwohl „Dose“ am Lebensmittel gepflegt war. Der Zeilenparser und die Einkaufsliste kannten beide schon (K10). Jetzt nutzen auch das Rezeptformular, die Einheiten am Lebensmittel, die Nährwertrechnung und „Zuordnen“ dasselbe Verzeichnis (`canonical_unit` in `modules/foods/units.py`). Das gilt für alle Schreibweisen darin (z. B. „Scheiben“, „Packungen“, „Esslöffel“) und auch für schon gespeicherte Zeilen. Gespeichert wird die Einzahl, angezeigt „2 Dosen“. Keine Migration. Tests in `test_units.py`.

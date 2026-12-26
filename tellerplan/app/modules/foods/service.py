@@ -11,6 +11,7 @@ from sqlalchemy.orm import Session, selectinload
 
 from db import search_key, search_words
 from modules.foods.models import Food, FoodSource, FoodUnit
+from modules.foods.units import canonical_unit
 
 SEARCH_LIMIT = 30
 SEARCH_CANDIDATES = 1000
@@ -182,10 +183,10 @@ def search_foods(
 
 
 def set_unit(session: Session, food: Food, name: str, grams: float) -> FoodUnit:
-    """Legt eine Einheit an oder ändert ihre Grammzahl."""
-    clean_name = name.strip()
+    """Legt eine Einheit an oder ändert ihre Grammzahl; „Dosen“ ist dieselbe wie „Dose“."""
+    clean_name = canonical_unit(name)
     for unit in food.units:
-        if unit.name.casefold() == clean_name.casefold():
+        if canonical_unit(unit.name).casefold() == clean_name.casefold():
             unit.grams = grams
             session.flush()
             return unit

@@ -291,41 +291,32 @@ def test_failed_recipe_stays_open_others_are_marked(session: Session) -> None:
 
 
 @pytest.mark.parametrize(
-    ("existing", "amounts", "products", "expected"),
+    ("existing", "amounts", "expected"),
     [
         # Angaben aus der aufgezeichneten Bring-Liste
-        (
-            "200 g · ja! Blattspinat 1kg",
-            {"g": 300},
-            {"ja! Blattspinat 1kg"},
-            "500 g · ja! Blattspinat 1kg",
-        ),
-        ("8 Stängel + 1 TL", {"Stängel": 2}, set(), "10 Stängel + 1 TL"),
-        ("", {"Blatt": 5}, set(), "5 Blatt"),
-        ("2,5 Prise", {"Prise": 1}, set(), "3,5 Prise"),
-        (
-            "130 g · Berchtesgadener Land Bio Milch 1,5% 1l",
-            {"g": 200},
-            set(),
-            "330 g · Berchtesgadener Land Bio Milch 1,5% 1l",
-        ),
-        ("1,5 kg", {"g": 500}, set(), "2 kg"),
-        (
-            "200 g · ja! Tomatenmark",
-            {"g": 100},
-            {"Mutti Tomatenmark"},
-            "300 g · Mutti Tomatenmark, ja! Tomatenmark",
-        ),
+        # mit Produkt aus älteren Versionen: Das Produkt fällt weg (B7)
+        ("200 g · ja! Blattspinat 1kg", {"g": 300}, "500 g"),
+        ("130 g · Berchtesgadener Land Bio Milch 1,5% 1l", {"g": 200}, "330 g"),
+        ("200 g · Mutti Tomatenmark, ja! Tomatenmark · optional", {"g": 100}, "300 g"),
+        ("8 Stängel + 1 TL", {"Stängel": 2}, "10 Stängel + 1 TL"),
+        ("", {"Blatt": 5}, "5 Blatt"),
+        ("2,5 Prise", {"Prise": 1}, "3,5 Prise"),
+        ("1,5 kg", {"g": 500}, "2 kg"),
         # Von Hand in Bring geändert: anhängen statt rechnen
-        ("für Pesto", {"g": 100}, set(), "für Pesto + 100 g"),
+        ("für Pesto", {"g": 100}, "für Pesto + 100 g"),
     ],
 )
-def test_merge_description(
-    existing: str, amounts: dict[str, float], products: set[str], expected: str
-) -> None:
-    item = ShoppingItem("Artikel", amounts=amounts, products=products)
+def test_merge_description(existing: str, amounts: dict[str, float], expected: str) -> None:
+    item = ShoppingItem("Artikel", amounts=amounts)
 
     assert merge_description(existing, item) == expected
+
+
+def test_merge_keeps_optional_only_if_both_are_optional() -> None:
+    item = ShoppingItem("Artikel", amounts={"EL": 1}, optional=True)
+
+    assert merge_description("1 EL · ja! Oliven 200g · optional", item) == "2 EL · optional"
+    assert merge_description("1 EL", item) == "2 EL"
 
 
 def test_home_assistant_list_reads_recorded_items(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -689,9 +680,10 @@ def test_unit_spellings_are_added_up(session: Session) -> None:
     assert items == {"Rapsöl": "3 EL", "Kartoffel": "1,5 kg", "Knoblauch": "3 Zehe"}
 
 
-def test_base_ingredient_names_the_item_and_product_goes_to_details(session: Session) -> None:
-    # K20: „Tomatenmark“ statt „ja! Tomatenmark“, damit Bring den Artikel einsortiert
-    product = make_food(session, "ja! Tomatenmark", source=FoodSource.REWE, source_id="rewe-1")
+def test_base_ingredient_names_the_item_without_product(session: Session) -> None:
+    # K20: „Tomatenmark“ statt „ja! Tomatenmark“, damit Bring den Artikel einsortiert;
+    # B7: kein Produkt mit Packungsgröße in den Details
+    product = make_food(session, "ja! Tomatenmark 200g", source=FoodSource.REWE, source_id="rewe-1")
     base = create_base(session, "Tomatenmark")
     set_default_product(session, base, product)
     recipe = make_recipe(session, "Soße", ingredients=[(product, 200, "g")])
@@ -702,7 +694,7 @@ def test_base_ingredient_names_the_item_and_product_goes_to_details(session: Ses
     (item,) = build_shopping_list(session, MONDAY, MONDAY, PANTRY).items
 
     assert item.name == "Tomatenmark"
-    assert item.description == "200 g · ja! Tomatenmark"
+    assert item.description == "200 g"
 
 
 def test_own_food_is_not_listed_as_product(session: Session) -> None:

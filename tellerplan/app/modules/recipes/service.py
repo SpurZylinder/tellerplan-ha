@@ -20,7 +20,7 @@ from sqlalchemy.orm.strategy_options import _AbstractLoad
 
 from modules.foods.models import Food
 from modules.foods.service import get_food, short_name
-from modules.foods.units import COUNT_UNIT
+from modules.foods.units import COUNT_UNIT, canonical_unit
 from modules.nutrition.service import (
     Nutrients,
     StandardUnit,
@@ -318,7 +318,7 @@ def describe_ingredient(quantity: float | None, unit: str | None, food_name: str
 
 def add_ingredient(session: Session, recipe: Recipe, data: IngredientInput) -> RecipeIngredient:
     food = get_food(session, data.food_id) if data.food_id is not None else None
-    unit = (data.unit or "").strip() or None
+    unit = canonical_unit(data.unit or "") or None
     grams = to_grams(food, data.quantity, unit) if food and data.quantity is not None else None
     ingredient = RecipeIngredient(
         position=len(recipe.ingredients) + 1,
@@ -495,7 +495,7 @@ def update_line(
     """Name, Menge und Einheit einer Zeile ändern; der Originaltext bleibt erhalten."""
     ingredient.name = name
     ingredient.quantity = quantity
-    ingredient.unit = unit if quantity is not None else None
+    ingredient.unit = canonical_unit(unit) if unit and quantity is not None else None
     ingredient.is_optional = is_optional
     food = resolved_food(ingredient)
     has_quantity = food is not None and quantity is not None
