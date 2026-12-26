@@ -188,6 +188,7 @@ Alle Importer erfüllen dasselbe Interface `parse(eingabe) → RecipeDraft` und 
 | Cookidoo (Sammlung) | Sammlung als JSON aus dem Ranking-Widget (ID, Titel, Portionen, Link …) | `tools/cookidoo_fetch.py` lädt je ID die öffentliche Rezeptseite gedrosselt, nimmt aus den strukturierten Daten (JSON-LD, schema.org/Recipe) nur `recipeIngredient` und schreibt Entwürfe im Format `tellerplan-recipes` | Umgesetzt 2026-10-25: 172 Rezepte, 2.529 Zeilen |
 | Chefkoch | Rezept-URL oder ID, auch als Liste (Kochbuch) | Inoffizielle API `api.chefkoch.de/v2/recipes/<ID>` (JSON, ohne Anmeldung): `chefkoch.py` holt, `modules/importers/chefkoch_recipe.py` baut den Entwurf, `web/recipe_import.py` steuert; Einstellungen → Importieren | Seit 0.7.6 ([[Version-0.8.0]], Entscheidungen 13 und 14) |
 | Einfach Backen | Rezept-URL, auch als Liste | JSON-LD der Rezeptseite: `einfachbacken.py` holt, `modules/importers/einfachbacken_page.py` baut den Entwurf, `web/recipe_import.py` steuert (gemeinsam mit Chefkoch); Einstellungen → Importieren | Seit 0.7.9 ([[Version-0.8.0]], C2) |
+| Link (alle drei Quellen) | Adresse eines Rezepts | Rezepte → „Aus Link“ (`web/pages/recipe_link.py`), für alle Benutzer: erkennt die Quelle am Host, importiert und öffnet das Rezept; Vorhandenes wird nur geöffnet, ein leerer Platzhalter gefüllt | Seit 0.7.10 ([[Version-0.8.0]], C3) |
 | Eigene Rezepte (Datei) | JSON im Format `tellerplan-recipes` mit `"source": "manual"` | Hochladen unter Einstellungen → Importieren, siehe [[Datenpflege#Eigene Rezepte als Datei]] | Format festgelegt 2026-12-24 ([[Version-0.8.0]], C4) |
 | Freitext | Eingefügte Zutatenliste | Zeilenweise parsen | Immer verfügbar als Fallback |
 
@@ -254,17 +255,18 @@ tellerplan-ha/
 ├── CLAUDE.md
 ├── repository.yaml
 ├── .github/workflows/   ci.yml · release.yml
-├── docs/                Architektur.md · Datenmodell.md
-├── tools/               cookidoo_import.py (läuft am Rechner)
+├── docs/                Projektdoku (Obsidian), Einstieg Start.md
+├── tools/               Skripte für den Rechner, z. B. cookidoo_fetch.py · bls_convert.py
 └── tellerplan/          ← Add-on
     ├── config.yaml · Dockerfile · run.sh
     └── app/
         ├── main.py · settings.py
-        ├── modules/  foods · nutrition · recipes · importers · planner · shopping · diary
+        ├── modules/  foods · nutrition · recipes · importers · planner · shopping · diary · users · inventory
+        ├── cookidoo.py · chefkoch.py · einfachbacken.py   Abruf der Rezeptquellen
         ├── api/v1/
         ├── web/      templates/ · static/tokens.css
         ├── migrations/
-        ├── scripts/  import_bls.py
+        ├── scripts/  seed_demo.py · import_inventory.py · fetch_cookidoo_steps.py
         └── tests/
 ```
 
@@ -407,7 +409,7 @@ Vor dem Tag `v0.1.0` behoben (2026-10-25): K1, K2, K3, K5, C-B, dazu C-F.
 - [x] Liefern Chefkoch und Einfach Backen strukturierte Rezeptdaten? Ja, geprüft in K1 ([[Version-0.8.0]]); Chefkoch zusätzlich über seine API.
 - [x] Welche Nährstoffe werden übernommen? Aus BLS die sieben vorhandenen Felder (kcal, Eiweiß, Fett, KH, Ballaststoffe, Zucker, Salz); weitere lassen sich aus der Excel-Datei nachziehen. Offen bleibt, welche davon die Oberfläche zeigt.
 - [ ] HTTPS für die API auf Port 8099, vor dem Cookidoo-Kurzbefehl in Stufe 4: Bisher spricht der Port direkt HTTP, ein Token von unterwegs ginge unverschlüsselt. Optionen: Zertifikate von Home Assistant einbinden (`map: ssl` in `config.yaml`, uvicorn mit `/ssl/fullchain.pem` und `/ssl/privkey.pem`) oder Zugriff über einen vorhandenen Reverse Proxy. Ingress ist nicht betroffen, dort übernimmt Home Assistant HTTPS. Lokal bleibt HTTP; Browser-Funktionen wie Kamera (Barcode, Stufe 5) oder Bildschirm wach halten brauchen auf dem iPhone eine HTTPS-Verbindung, also Ingress.
-- [x] Kochschritte von Cookidoo übernehmen? Entschieden am 2026-10-25: im ersten Schritt nicht, zum Kochen genügt „In Cookidoo öffnen“. Später ergänzen; dafür Regel 2 erweitern. **Umgesetzt in 0.7.1** (Regel 2 erweitert, neue Platzhalter bringen ihre Schritte mit; für den Bestand folgt das Hilfsskript, siehe [[Version-0.8.0]]). Die öffentliche Seite hat keine Schritte, sie kommen über die Anmeldung.
+- [x] Kochschritte von Cookidoo übernehmen? Entschieden am 2026-10-25: im ersten Schritt nicht, zum Kochen genügt „In Cookidoo öffnen“. Später ergänzen; dafür Regel 2 erweitern. **Umgesetzt in 0.7.1** (Regel 2 erweitert, neue Platzhalter bringen ihre Schritte mit; den Bestand hat das Hilfsskript am 2026-12-20 gefüllt, siehe [[Version-0.8.0]]). Die öffentliche Seite hat keine Schritte, sie kommen über die Anmeldung.
 - [ ] Wie groß ist die Sammlung „Fürth“, und soll sie komplett oder schrittweise importiert werden?
 
 **Zuordnung: weitere Ideen aus der Prüfung vom 2026-10-28**

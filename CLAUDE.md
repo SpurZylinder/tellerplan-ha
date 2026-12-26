@@ -116,6 +116,8 @@ Lokale Konfiguration und Datenbank liegen in `dev/` (in `.gitignore`); Vorlage i
 
 ## Release
 
+Vor jedem Minor-Release die Liste in `docs/Versionsplan.md#Vor jedem Minor-Release prüfen` durchgehen (z. B. offene Lücke in Pillow).
+
 1. `version` in `tellerplan/config.yaml` erhöhen
 2. Tag `vX.Y.Z` pushen (muss zur Version passen, der Workflow prüft das)
 3. GitHub Action baut `ghcr.io/<owner>/tellerplan-aarch64:X.Y.Z`, Home Assistant zeigt das Update

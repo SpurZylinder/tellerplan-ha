@@ -10,7 +10,7 @@ Einstieg in die Projektdoku. Dieser Ordner ist der sichtbare Teil des Obsidian-V
 - [[Datenpflege]] – Rezepte (Cookidoo) und Produkte (REWE, Open Food Facts) aufbereiten und importieren
 - [[Version-0.6.0]] – 0.6.0 (veröffentlicht 2026-11-29): Befunde, dann mehrere Benutzer und Rollen
 - [[Version-0.7.0]] – 0.7.0 (veröffentlicht 2026-12-19): Kellerinventar (Kisten, Regale, Suche, Pflege mit Fotos)
-- [[Version-0.8.0]] – 0.8.0 (in Planung): Kochschritte von Cookidoo, Chefkoch und Einfach Backen, Springform umrechnen
+- [[Version-0.8.0]] – 0.8.0 (Stand 0.7.13, vor dem Abschluss): Kochschritte von Cookidoo, Chefkoch und Einfach Backen, Springform umrechnen, Prüfung vor Bring
 - [[Kellerinventar]] – Anforderungen, Austauschformat, Etikett-Layout und 3D-Konzept fürs Kellerinventar
 - [[Versionsplan]] – nächste Versionen 0.8.0 bis 0.14.0 und die Regel für Befunde
 - [[Cookidoo-Sync]] – Abgleich mit dem Cookidoo-Kalender (0.5.0): Plan, Regeln, Tests, Sicherheitsprüfung
@@ -21,7 +21,7 @@ Einstieg in die Projektdoku. Dieser Ordner ist der sichtbare Teil des Obsidian-V
 
 ## Stand
 
-Stand 0.7.0 (2026-12-19): Stufen 1–3 laufen auf dem Raspberry Pi, aus Stufe 4 sind BLS, Cookidoo-Sammlung und Zuordnen fertig, dazu der Abgleich mit Cookidoo. Seit 0.6.0 nutzen mehrere Personen Tellerplan über ihren eigenen Home-Assistant-Benutzer, mit eigenem Tagebuch, eigenen Zielen und Rollen ([[Version-0.6.0]]). Seit 0.7.0 gibt es den Tab „Keller“ mit Regalen, Kisten, Suche und Pflege samt Fotos ([[Version-0.7.0]]). Offen in Stufe 4: Freitext-Import und Kurzbefehl an die API. Als Nächstes: 0.8.0 Rezepte von Chefkoch und Einfach Backen, siehe [[Versionsplan]].
+Stand 0.7.0 (2026-12-19): Stufen 1–3 laufen auf dem Raspberry Pi, aus Stufe 4 sind BLS, Cookidoo-Sammlung und Zuordnen fertig, dazu der Abgleich mit Cookidoo. Seit 0.6.0 nutzen mehrere Personen Tellerplan über ihren eigenen Home-Assistant-Benutzer, mit eigenem Tagebuch, eigenen Zielen und Rollen ([[Version-0.6.0]]). Seit 0.7.0 gibt es den Tab „Keller“ mit Regalen, Kisten, Suche und Pflege samt Fotos ([[Version-0.7.0]]). Offen in Stufe 4: Freitext-Import und Kurzbefehl an die API. Bis 0.7.13 (2026-12-26) dazugekommen: Kochschritte von Cookidoo, Import von Chefkoch und Einfach Backen, Springform umrechnen, Prüfung der Rezepte und Portionen vor dem Senden an Bring ([[Version-0.8.0]]). Als Nächstes: Abschluss von 0.8.0, siehe [[Versionsplan]].
 
 - [x] Repo-Gerüst, Home-Assistant-Add-on-Struktur
 - [x] FastAPI-App mit zentralen Einstellungen (`settings.py`)
@@ -35,7 +35,7 @@ Stand 0.7.0 (2026-12-19): Stufen 1–3 laufen auf dem Raspberry Pi, aus Stufe 4 
 - [x] Plan: Spalten oder Liste, drei Tage zurück und zwei Wochen voraus, Rezepte verschieben
 - [x] Heute als Tages-Dashboard: Halbkreis mit Rest kcal, Makro-Balken, Eintragen pro Mahlzeit, Übernahme aus dem Plan
 - [x] BLS 4.0: rund 2.760 Zutaten (von 7.140 Einträgen), Suche mit Ranking und unscharfer Suche, Demo-Rezepte auf BLS-Basis
-- [x] Einkaufsliste: zwei Wochen Plan ab heute, ohne Vorratsartikel, über die HA-Integration an Bring
+- [x] Einkaufsliste: zwei Wochen Plan ab heute, ohne Vorratsartikel (ausgewählte ab großer Menge doch), nach Prüfung über die HA-Integration an Bring
 - [x] Einstellseite in der App: kcal-Limit und Makro-Ziele, gespeichert in den Add-on-Optionen
 - [x] Erstes Release `v0.1.0`
 - [x] Live-Betrieb in Home Assistant auf dem Raspberry Pi

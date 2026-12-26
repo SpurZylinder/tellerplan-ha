@@ -30,6 +30,13 @@ Festgelegt am 2026-11-13:
 
 Befunde sind Fehler, Lücken und Risiken aus Reviews, Tests auf dem Pi und dem Alltag. Die Kennungen (`K…` Konzept, `C-…` Code) bleiben, neue Befunde zählen weiter (K16, C-J …).
 
+## Vor jedem Minor-Release prüfen
+
+Festgelegt am 2026-12-26. Diese Punkte bleiben stehen, bis sie erledigt sind, und werden vor jedem Abschluss einer Minor-Version neu geprüft (auch vor 0.8.0). Ergebnis mit Datum hier eintragen.
+
+- [ ] **Pillow (B2, GHSA-rr9w-vmjp-9cg9 / CVE-2026-137940):** Gibt es eine korrigierte Version? Dann `pillow` in `requirements.txt` und `constraints.txt` anheben, die Ausnahme `--ignore-vuln` in `.github/workflows/ci.yml` entfernen und die Fotos im Keller testen (hochladen, drehen, verkleinern). Gibt es keine: Nutzt die App `ImageMath` weiterhin nicht (`grep -rn ImageMath tellerplan/app`), und hat sich die Meldung geändert (andere betroffene Funktionen)? Dann **muss** neu entschieden werden.
+  - 2026-12-26: Keine korrigierte Version, 13.0.0 ist die neueste. `ImageMath` wird nicht genutzt. Fabian nimmt die Lücke vorerst in Kauf.
+
 ## 0.6.0 – Mehrere Benutzer
 
 **Veröffentlicht am 2026-11-29.** Ausgearbeitet in [[Version-0.6.0]] (2026-11-13): zuerst die Befunde, dann Benutzer und Rollen. Nutzung auch mit HA-Benutzern ohne Admin-Rechte.
@@ -134,6 +141,7 @@ Neu eingeplant (Entscheidung 2026-12-19), bisher unter „Nicht eingeplant“. G
 
 **Befunde:**
 
+- **B2** Pillow mit bekannter Lücke in `ImageMath` (aus 0.8.0 verschoben, Entscheidung 2026-12-26, siehe [[Version-0.8.0#Befunde]]): Eine korrigierte Version gibt es noch nicht, die App nutzt die Funktion nicht. Blockiert 0.8.0 nicht. Prüfung siehe [[#Vor jedem Minor-Release prüfen]].
 - **K28** Entzug der Admin-Rolle live auf dem Pi testen (aus 0.7.0 verschoben, Entscheidung 2026-12-19, siehe [[Version-0.7.0#Befunde]]): Wird jemandem in Home Assistant die Admin-Rolle entzogen, ist die Einstellseite spätestens nach 30 Minuten zu. Im Heimnetz geringes Risiko, darum hier; **muss erledigt sein, bevor die Arbeit an 0.10.0 (Zugriff von außen) beginnt.**
 
 ## 0.10.0 – Zugriff von außerhalb

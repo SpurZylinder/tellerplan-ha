@@ -91,6 +91,8 @@ Tellerplan importiert genau sechs Namen (`app/cookidoo.py:L37-44`): `Cookidoo`, 
 | Token-Erneuerung (indirekt) | – (kein direkter Aufruf) | `_request_json` L250 → `_ensure_token` L776-790 → `refresh` L557-606 | `_is_token_expiring` L772, `_discovery`, `_apply_tokens`, Rückruf |
 | Rückruf `on_auth_data_update` | `app/cookidoo.py:L243` → `_tokens_renewed` L211-214 | `lib/cookidoo.py:L759-770` | Ausnahmen des Rückrufs werden mit `_LOGGER.warning` samt Traceback geloggt (L767-770) |
 
+**Seit 0.7.1 zusätzlich:** `get_recipe_details(recipe_id)` in `CookidooAccount.recipe_steps` (nur lesend, mit Anmeldung) für die Kochschritte, dazu die Ausnahmen `CookidooParseException` und `CookidooRequestException`. Übernommen werden nur Titel, Gruppentitel und Schritttexte; `modules/importers/cookidoo_steps.py` behandelt sie als nicht vertrauenswürdig (Tags entfernt, Länge begrenzt). Zeilenangaben und Aufrufzahlen in dieser Notiz sind älter und nicht nachgezogen.
+
 Nicht genutzt: `save_token`/`load_token` (`lib/cookidoo.py:L608-640`; Tellerplan schreibt und liest seine Datei selbst, `app/cookidoo.py:L199-214`), `refresh` direkt, `resolve_custom_recipes` (Vorgabe `False`, Tellerplan übergibt es nicht), alle Methoden zu Einkaufsliste, Sammlungen, eigenen Rezepten, Suche, Geräten, Fernüberwachung.
 
 Tellerplan-Seite, Aufrufkette:

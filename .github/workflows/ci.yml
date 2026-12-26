@@ -44,7 +44,7 @@ jobs:
       # Bekannte Schwachstellen in genau den Versionen, die ins Image kommen.
       # Ausnahme GHSA-rr9w-vmjp-9cg9 (CVE-2026-137940, Pillow 13.0.0, ImageMath): Die App nutzt
       # ImageMath nicht, eine korrigierte Version gibt es noch nicht. Entfernen, sobald Pillow
-      # eine Fix-Version hat (Befund B2 in docs/Version-0.8.0.md).
+      # eine Fix-Version hat (Befund B2, docs/Versionsplan.md, „Vor jedem Minor-Release prüfen“).
       - name: Abhängigkeiten prüfen
         run: |
           pip install pip-audit==2.10.1

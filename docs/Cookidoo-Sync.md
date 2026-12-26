@@ -143,6 +143,8 @@ Skript `tools/cookidoo_probe.py` (Anleitung im Kopf der Datei), Zugang und Ausga
 
 ### Schritt 6b: Unbekannte Rezepte sofort laden (Wunsch vom 2026-11-03)
 
+**Ergänzt in 0.7.1:** Beim Füllen kommen auch die Kochschritte mit. Die öffentliche Rezeptseite enthält sie nicht, darum holt `recipe_steps` sie zusätzlich über die Anmeldung. Scheitert nur das, wird der Platzhalter ohne Schritte gefüllt ([[Version-0.8.0]], K2).
+
 Die Cookidoo-ID reicht, um ein Rezept zu laden; der umständliche Weg über `tools/cookidoo_fetch.py` am Rechner entfällt für Rezepte aus „Meine Woche“.
 
 **Ablauf:** Der Abgleich bleibt unverändert und legt in seiner Transaktion Platzhalter an (`SyncResult.placeholders`). Nach dem Festschreiben holt die Plan-Seite deren Rezeptseiten und füllt sie über den normalen Import; Planeinträge bekommen dabei die Standardportionen der Seite. Scheitert ein Abruf, bleibt der Platzhalter – nichts geht verloren, und der Abgleich ist schon gespeichert.
