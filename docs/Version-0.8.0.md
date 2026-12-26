@@ -63,6 +63,7 @@ Punkte 1 bis 4 und 8 bis 12 hat Fabian am 2026-12-20 entschieden. Eine erste Fas
     - **Opt-in:** Die Regel gilt nur für Einträge der Vorratsliste (`pantry_keywords`), die in den Einstellungen ausdrücklich angehakt sind. Zu Beginn ist keiner angehakt. Wasser oder Gemüsebrühe brauchen darum keine Ausnahme (eine erste Fassung vom selben Tag galt für die ganze Vorratsliste mit Ausnahmen und ist verworfen).
     - **So umgesetzt:** Auf die Liste kommt die ganze Menge (z. B. „750 g“), nicht nur der Teil über 500 g. Gezählt werden die Rezepte, die gerade gesendet werden (die angehakten aus E1), nicht die schon gesendeten. Die Grenze ist für alle ausgewählten Zutaten dieselbe.
 18. **Kein Produkt in Bring (entschieden 2026-12-26):** In den Details eines Artikels steht nur noch, was die Rezepte brauchen, z. B. „200 g“, nicht mehr „200 g · ja! Tomatenmark 200g“. Die zweite Größenangabe hat beim Einkaufen verwirrt. Damit ist der Teil von K20 aufgehoben, der das Produkt in die Details legte; der Artikel heißt weiter nach der Grundzutat. Umsetzung in E3. Standardprodukt und Packungsgröße bekommen später eine eigene Liste ([[Versionsplan#0.12.0 – REWE-Warenkorb]]).
+19. **Code-Untersuchung einsortiert (entschieden 2026-12-26):** Vor 0.8.0 werden behoben: falsche Nährwerte (Q1), Zugriff über Ingress (Q2), Fotos im Keller (Q3). Nach 0.9.0 gehen B18 bis B21, weil sie nur bei einem hängenden Home Assistant, bei falschen Optionen oder in Randfällen auffallen. Offene Sitzungsfragen (B22) gehören fachlich zu K14 in 0.10.0.
 
 ## Schritte
 
@@ -345,6 +346,33 @@ Wunsch von Fabian (2026-12-26), Entscheidung 18, Befund B7. Hängt nicht von E1 
 
 **Umgesetzt in 0.7.11 (2026-12-26):** `ShoppingItem.products` und `_product` sind entfernt, `merge_description` behält nur Mengen und „optional“. Ergänzung zum Plan: Beim Ergänzen fällt alles weg, was nach „ · “ steht (außer „optional“). Dieses Trennzeichen setzt Tellerplan selbst; ein von Hand so angehängter Text ginge dabei mit verloren. Ergänzungen ohne „ · “ bleiben. `DOCS.md` ist angepasst. 1161 Tests grün.
 
+### Q1: Falsche Nährwerte durch Eingaben und Import (0.7.14)
+
+Aus der Code-Untersuchung vom 2026-12-26, Befunde B9 bis B14, Entscheidung 19.
+
+- [x] Zeilenparser: Einheit direkt an der Zahl („200g Brokkoli“), aber nur bei einer bekannten Einheit mit Namen dahinter. „7up“ und „5er-Pack Eier“ bleiben Namen.
+- [x] Zeilenparser: gemischte Brüche mit Schrägstrich („1 1/2 TL“); ein Nenner 0 ist keine Zahl mehr und bricht den Import nicht ab.
+- [x] Import von Lebensmitteln: Negative Nährwerte werden mit Grund übersprungen, `NaN`, `Infinity` und `true` gelten als fehlend. Aus der Packung „0 g“ entsteht keine Einheit.
+- [x] Einheit am Lebensmittel und Menge im Tagebuch müssen größer als 0 sein, überall mit derselben Prüfung (`required_grams` und `required_amount` in `web/forms.py`).
+- [x] Tests in `test_line_parser.py`, `test_food_import.py` und `test_pages.py`.
+- [ ] Auf dem Pi den Bestand prüfen (Test auf dem Pi, Punkt 13).
+
+**Umgesetzt in 0.7.14 (2026-12-26).** 1251 Tests grün. Schon gespeicherte Zeilen, Einheiten und Einträge ändern sich nicht: Ein erneuter Import lässt vorhandene Zutaten stehen.
+
+### Q2: Zugriff über Ingress (geplant als 0.7.15)
+
+Befunde B15 und B16, beide in `security.py`.
+
+- [ ] CSRF-Schutz: Die Ausnahme für die JSON-API darf den Ingress-Präfix `/api/hassio_ingress/…` nicht treffen. Tests in `test_same_origin.py` zusätzlich mit der Kopfzeile `X-Ingress-Path`.
+- [ ] JSON-API und `/api/docs` auf dem Ingress-Port sperren; `test_ingress_serves_api_without_token` umkehren. Vorher prüfen, ob etwas auf dem Pi die API über Ingress nutzt (die Oberfläche tut es nicht).
+- [ ] Auf dem Pi: Speichern über Ingress und in der Vollbild-App geht weiter.
+
+### Q3: Fotos blockieren die App nicht (geplant als 0.7.16)
+
+Befund B17.
+
+- [ ] Verkleinern des Fotos in einem Thread statt im Event-Loop (`web/pages/inventory_edit.py`).
+
 ### D1: Doku (0.7.x)
 
 - [x] [[Architektur]]: Regel 2, Importer, Kochschritte (nur setzen, wenn leer), Quellen in der Systemübersicht. Den offenen Punkt „Kochschritte von Cookidoo“ abhaken.
@@ -371,6 +399,32 @@ Wunsch von Fabian (2026-12-26), Entscheidung 18, Befund B7. Hängt nicht von E1 
 10. ✓ **Bestanden 2026-12-26.** Mit 0.7.12 (E1): Im Plan „🛒 Einkaufsliste“ antippen: Es wird noch nichts gesendet. Bei einem Rezept die Portionen ändern, ein anderes auslassen, dann bestätigen. In Bring stimmen die Mengen, das ausgelassene Rezept fehlt dort und steht beim nächsten Öffnen wieder zur Auswahl. Der Plan zeigt die geänderten Portionen.
 11. ✓ **Bestanden 2026-12-26.** Mit 0.7.13 (E2): In den Einstellungen Mehl für große Mengen anhaken, Wasser nicht. Rezepte mit zusammen mehr als 500 g Mehl einplanen: Mehl steht gekennzeichnet auf der Liste und mit der ganzen Menge in Bring. Portionen so weit senken, dass es höchstens 500 g sind: Mehl steht wieder beim Vorrat. Wasser bleibt bei jeder Menge beim Vorrat.
 12. ✓ **Bestanden 2026-12-26.** Mit 0.7.11 (E3 und B8): Ein Rezept senden, dessen Zutat ein Standardprodukt hat (z. B. Tomatenmark): In Bring steht nur die Menge aus dem Rezept, kein Produkt und keine Packungsgröße. Im Rezept eine Zutat mit „2 dosen“ eintragen, deren Lebensmittel „Dose“ kennt: Sie wird gerechnet und als „2 Dosen“ angezeigt.
+13. Mit 0.7.14 (Q1): Bestand prüfen. Der Befehl liest nur und listet Zutatenzeilen, deren Menge verloren ging, Einheiten mit 0 g, negative Nährwerte und Tagebucheinträge mit Menge 0. Treffer in der App von Hand berichtigen (Zutatenzeile: Name, Menge und Einheit).
+
+    ```bash
+    docker exec -i app_<hash>_tellerplan python - <<'EOF'
+    import sqlite3
+    db = sqlite3.connect("file:/data/app.db?mode=ro", uri=True)
+    checks = {
+        "Zutat ohne Menge": """SELECT r.title, i.raw_text FROM recipe_ingredient i
+            JOIN recipe r ON r.id = i.recipe_id
+            WHERE (i.quantity IS NULL AND i.raw_text GLOB '[0-9]*')
+               OR i.name GLOB '[0-9]*/[0-9]*'""",
+        "Einheit mit 0 g": """SELECT f.name, u.name FROM food_unit u
+            JOIN food f ON f.id = u.food_id WHERE u.grams <= 0""",
+        "Negative Nährwerte": """SELECT name, kcal FROM food
+            WHERE min(kcal, protein_g, fat_g, carbs_g, ifnull(fiber_g, 0),
+                      ifnull(sugar_g, 0), ifnull(salt_g, 0)) < 0""",
+        "Tagebuch mit Menge 0": "SELECT day, label FROM diary_entry WHERE quantity = 0",
+    }
+    for title, sql in checks.items():
+        rows = db.execute(sql).fetchall()
+        print(f"{title}: {len(rows)}")
+        for row in rows:
+            print("  ", *row, sep=" | ")
+    EOF
+    ```
+14. Mit 0.7.14 (Q1): An einem Lebensmittel eine Einheit mit 0 g anlegen und auf „Heute“ ein Lebensmittel mit Menge 0 eintragen: Beides wird mit Hinweis abgelehnt.
 
 ## Offene Fragen
 
@@ -390,3 +444,26 @@ Neue Befunde nach dem Release von 0.7.0 kommen hierher (Regel 1 im [[Versionspla
 - **B6 (2026-12-26, bei der Planung von E1 im Code gelesen, behoben in 0.7.12):** Das Senden an Bring markiert auch Platzhalter ohne Zutaten als gesendet (`send_shopping_list` in `modules/shopping/service.py`). Wird der Platzhalter später gefüllt, fehlen seine Zutaten in Bring, ohne dass etwas darauf hinweist. Betrifft nur Rezepte, die beim Abgleich nicht gleich geladen werden konnten. Jetzt zeigt die Prüfung Platzhalter an und sendet sie nie; ein Test stellt den Fall nach.
 - **B7 (2026-12-26, Alltag, behoben in 0.7.11):** Die Details in Bring nennen neben der benötigten Menge auch das Standardprodukt mit seiner Packungsgröße („200 g · ja! Tomatenmark 200g“, seit 0.5.4 wegen K20). Beim Einkaufen ist unklar, welche Menge gilt. Jetzt steht dort nur noch die benötigte Menge.
 - **B8 (2026-12-26, Alltag, behoben in 0.7.11):** Von Hand eingetragen galten „Dose“ und „Dosen“ als verschiedene Einheiten: Bei „2 Dosen“ fehlte die Grammzahl, obwohl „Dose“ am Lebensmittel gepflegt war. Der Zeilenparser und die Einkaufsliste kannten beide schon (K10). Jetzt nutzen auch das Rezeptformular, die Einheiten am Lebensmittel, die Nährwertrechnung und „Zuordnen“ dasselbe Verzeichnis (`canonical_unit` in `modules/foods/units.py`). Das gilt für alle Schreibweisen darin (z. B. „Scheiben“, „Packungen“, „Esslöffel“) und auch für schon gespeicherte Zeilen. Gespeichert wird die Einzahl, angezeigt „2 Dosen“. Keine Migration. Tests in `test_units.py`.
+
+**Code-Untersuchung (2026-12-26):** Ein KI-Agent hat den Stand 0.7.12 untersucht, die Leitbefunde sind danach am Code von 0.7.13 nachgeprüft. In Klammern steht die Kennung aus dem Bericht.
+
+- **B9 (M-9, behoben in Q1):** „200g Brokkoli“ verlor die Menge. Die Zutat galt als „nach Bedarf“ und fehlte ohne Hinweis in den Nährwerten.
+- **B10 (bei der Nachprüfung gefunden, behoben in Q1):** „1 1/2 TL Salz“ wurde zu 1 Stück „1/2 TL Salz“.
+- **B11 (M-8, behoben in Q1):** Eine Zeile mit „0/0“ brach den ganzen Import mit einem Fehler ab.
+- **B12 (M-10, behoben in Q1):** Der Import von Lebensmitteln nahm negative Nährwerte an; `NaN` endete in einem Datenbankfehler.
+- **B13 (M-11, behoben in Q1):** Am Lebensmittel ließ sich eine Einheit mit 0 g anlegen, die Zutat zählte dann als vollständig mit 0 kcal. Auch die Packung „0 g“ aus einer Datei legte eine solche Einheit an.
+- **B14 (M-12, behoben in Q1):** Auf „Heute“ ließ sich ein Lebensmittel mit Menge 0 eintragen.
+- **B15 (bei der Nachprüfung gefunden, offen, Q2):** Der CSRF-Schutz (C-H) wirkt über Ingress nicht. `PortAccessMiddleware` ergänzt den Pfad um `/api/hassio_ingress/…`, und `SameOriginMiddleware` nimmt alles unter `/api/` aus. Mit `X-Ingress-Path` geht eine Anfrage mit fremdem `Origin` durch (303 statt 403). Auf Port 8099 wirkt der Schutz. Das Risiko ist vermutlich klein, weil Home Assistant sein Ingress-Cookie nach unserem Wissen nur an die eigene Seite schickt (`SameSite=Strict`, nicht nachgeprüft).
+- **B16 (H-1, offen, Q2):** Über Ingress antwortet die JSON-API ohne Token und ohne Prüfung von `allowed_users`. Lesbar sind nur die Rezeptliste und der Status, kein Tagebuch. Darum niedriger eingestuft als im Bericht.
+- **B17 (M-4, offen, Q3):** Beim Hochladen eines Fotos im Keller läuft das Verkleinern im Event-Loop; so lange antwortet Tellerplan auf beiden Ports nicht.
+
+Nach 0.9.0 und 0.10.0 verschoben (Entscheidung 19): B18 bis B22, siehe [[Versionsplan]].
+
+Mit der Doku erledigt (2026-12-26): Regel 5 meint die Seite „Heute“, Nachtragen ist gewollt (H-2). Regel 7 nennt jetzt auch direkte Importe weiter links stehender Module (M-15). `DOCS.md` beschreibt das Wiederherstellen (M-3); der Abbruch bei fehlgeschlagener Sicherung ist gewollt.
+
+Geschlossen ohne Änderung (2026-12-26):
+
+- **M-6** (eindeutiger Index in Migration 0010): Die laufende Installation ist über 0010 hinaus, bei einer neuen ist die Tabelle leer.
+- **M-7** (indirekte Pakete direkt importiert): Alle Versionen sind in `constraints.txt` festgeschrieben, ein Bruch fiele beim Anheben in der CI auf.
+- **M-14** (Plan-Eintrag eines anderen Tages): „Eingetragen“ zählt nur Einträge desselben Tages, ein falscher Tag wird nicht markiert.
+- **LOW-5** (ZIP-Bombe): `zipfile` liest je Datei höchstens die angegebene Größe.

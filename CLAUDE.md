@@ -15,10 +15,11 @@ Die vollständige Architektur steht in `docs/Architektur.md`. Lies sie vor jeder
 2. **Importer liefern nie Nährwerte.** Ein Import erzeugt nur Titel, Standardportionen, Quell-Link, Quell-ID, rohe Zutatenzeilen und Kochschritte. Nährwertangaben der Quelle (Cookidoo, Chefkoch …) fließen nie in die Rechnung; sie dürfen nur als Vergleichswert (`recipe_reference`) mitkommen. Kochschritte setzt ein Import nur in ein Rezept, das noch keine hat; beim Kochen überarbeitete Schritte überschreibt er nie.
 3. **Nur `modules/nutrition` rechnet Nährwerte.** Alle anderen Module fragen es.
 4. **`diary_entry` speichert einen Nährwert-Snapshot.** Spätere Rezeptänderungen dürfen vergangene Tage nicht verändern.
-5. **Portionen:** Rezept = Standardportionen; `plan_entry` = Rezept an einem Tag mit geplanten Portionen (Vorgabe: Standardportionen; keine Mahlzeit); `diary_entry` = gegessene Portionen. Nur das Tagebuch zählt für die Tageswerte, eingetragen wird nur auf „Heute“.
+5. **Portionen:** Rezept = Standardportionen; `plan_entry` = Rezept an einem Tag mit geplanten Portionen (Vorgabe: Standardportionen; keine Mahlzeit); `diary_entry` = gegessene Portionen. Nur das Tagebuch zählt für die Tageswerte, eingetragen wird nur auf der Seite „Heute“ (auch für andere Tage, z. B. zum Nachtragen), nie im Plan.
 6. **Zentrale Parameter:** Alle konfigurierbaren Werte (Vorgabeziele für kcal und Makros, Mahlzeitnamen, API-Token, DB-Pfad) kommen ausschließlich über `app/settings.py` aus `options.json`. Einzige Ausnahme: die eigenen Tagesziele je Benutzer stehen in der Datenbank (`goal`, `modules/users/goals.py`); ohne eigene gelten die Vorgabeziele. Keine verstreuten Konstanten oder Magic Numbers im Code.
 7. **Ein Repo, eine App, eine Datenbank.** Modulgrenzen einhalten, keine Querimporte an der Abhängigkeitsrichtung vorbei:
    `foods` ← `nutrition` ← `recipes` ← `importers`, `recipes` ← `planner`, (`recipes`, `planner`) ← `shopping`, (`nutrition`, `recipes`, `planner`, `users`) ← `diary`; `inventory` (Kellerinventar) steht für sich
+   Direkte Importe weiter links stehender Module sind erlaubt (z. B. `importers` → `foods`, `planner` → `nutrition`), nie umgekehrt.
 
 ## Stil
 

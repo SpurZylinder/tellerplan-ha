@@ -58,7 +58,9 @@ Tageslimit, Makro-Ziele, Bring-Liste und Vorrat lassen sich auch in Tellerplan �
 
 **Springform umrechnen:** Unter „Bearbeiten“ lässt sich an einem Rezept die Springform eintragen, für die seine Mengen gelten (z. B. 26 cm). Die Rezeptseite zeigt dann „Springform 26 cm“ und „Umrechnen“ mit deiner Form aus `default_springform_cm` als Ziel; das Ziel lässt sich vorher ändern. Eine Vorschau nennt den Faktor (über die Fläche, 26 → 28 cm ≈ 1,16) und die neuen Portionen, erst „Umrechnen“ ändert das Rezept. Alle Mengen und die Standardportionen wachsen dauerhaft mit, Zeilen ohne Menge („Salz“) bleiben. Ein Stück bleibt also gleich groß, die Nährwerte pro Portion bleiben gleich; Plan und Tagebuch ändern sich nicht. Die Kochschritte nennen womöglich noch die alte Form, darum steht auf der Kochen-Seite „Umgerechnet auf 28 cm (Quelle: 26 cm), Backzeit prüfen“.
 
-Steht beim Start eine Migration an, sichert das Add-on die Datenbank vorher als `app.db.<Zeitstempel>.bak`; die letzten drei Sicherungen bleiben erhalten.
+Steht beim Start eine Migration an, sichert das Add-on die Datenbank vorher als `app.db.<Zeitstempel>.bak`; die letzten drei Sicherungen bleiben erhalten. Schlägt die Sicherung fehl (z. B. Speicher voll), startet das Add-on nicht und lässt die Datenbank unverändert; der Grund steht im Protokoll.
+
+**Wiederherstellen:** Startet Tellerplan nach einem Update nicht mehr, unter Einstellungen → System → Backups die letzte Sicherung vor dem Update wählen und daraus nur Tellerplan wiederherstellen. Das bringt Datenbank, Fotos und Optionen zurück; was danach eingetragen wurde, fehlt. Lege darum vor jedem Update eine Sicherung an. Die `.bak`-Dateien liegen im Datenordner des Add-ons und sind nur die Reserve, falls es keine solche Sicherung gibt.
 
 Für eine Sicherung in Home Assistant hält das Add-on kurz an (`backup: cold`), damit die Datenbank vollständig und stimmig gesichert wird. Tellerplan ist dann für ein paar Sekunden nicht erreichbar.
 

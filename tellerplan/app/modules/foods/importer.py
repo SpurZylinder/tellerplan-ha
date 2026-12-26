@@ -14,6 +14,7 @@ Produkt die Einheiten „ml“ (1 ml = 1 g) und „l“, damit „200 ml Milch�
 Werten der Packung rechnet. Aus der Packungsgröße entsteht die Einheit „Packung“.
 """
 
+import math
 import re
 from dataclasses import dataclass
 from typing import Any
@@ -52,8 +53,11 @@ def is_food_document(document: object) -> bool:
 
 
 def _number(entry: dict[str, Any], key: str) -> float | None:
+    """Zahl aus der Datei; None, wenn sie fehlt oder keine ist (Text, true, NaN)."""
     value = entry.get(key)
-    return float(value) if isinstance(value, int | float) else None
+    if isinstance(value, bool) or not isinstance(value, int | float):
+        return None
+    return float(value) if math.isfinite(value) else None
 
 
 def _existing(session: Session, source: FoodSource, entry: dict[str, Any]) -> Food | None:
@@ -68,12 +72,12 @@ def _existing(session: Session, source: FoodSource, entry: dict[str, Any]) -> Fo
 
 
 def package_grams(package: str | None) -> float | None:
-    """„1l“ → 1000, „200 g“ → 200, „0,5 kg“ → 500; None, wenn nicht lesbar („2 Stück“)."""
+    """„1l“ → 1000, „200 g“ → 200, „0,5 kg“ → 500; None, wenn nicht lesbar („2 Stück“, „0 g“)."""
     match = PACKAGE_PATTERN.match(package or "")
     if not match:
         return None
     amount = float(match.group(1).replace(",", "."))
-    return amount * PACKAGE_UNITS[match.group(2).lower()]
+    return amount * PACKAGE_UNITS[match.group(2).lower()] or None
 
 
 def _ensure_unit(food: Food, name: str, grams: float) -> None:
@@ -138,6 +142,9 @@ def _problem(entry: object) -> str | None:
     missing = [key for key in REQUIRED if _number(entry, key) is None]
     if missing:
         return f"{entry['name']}: Nährwerte fehlen ({', '.join(missing)})"
+    negative = [key for key in (*REQUIRED, *OPTIONAL) if (_number(entry, key) or 0) < 0]
+    if negative:
+        return f"{entry['name']}: Nährwerte negativ ({', '.join(negative)})"
     return None
 
 

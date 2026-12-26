@@ -10,7 +10,7 @@ Einstieg in die Projektdoku. Dieser Ordner ist der sichtbare Teil des Obsidian-V
 - [[Datenpflege]] – Rezepte (Cookidoo) und Produkte (REWE, Open Food Facts) aufbereiten und importieren
 - [[Version-0.6.0]] – 0.6.0 (veröffentlicht 2026-11-29): Befunde, dann mehrere Benutzer und Rollen
 - [[Version-0.7.0]] – 0.7.0 (veröffentlicht 2026-12-19): Kellerinventar (Kisten, Regale, Suche, Pflege mit Fotos)
-- [[Version-0.8.0]] – 0.8.0 (Stand 0.7.13, vor dem Abschluss): Kochschritte von Cookidoo, Chefkoch und Einfach Backen, Springform umrechnen, Prüfung vor Bring
+- [[Version-0.8.0]] – 0.8.0 (Stand 0.7.14, Befunde aus der Code-Untersuchung in Arbeit): Kochschritte von Cookidoo, Chefkoch und Einfach Backen, Springform umrechnen, Prüfung vor Bring
 - [[Kellerinventar]] – Anforderungen, Austauschformat, Etikett-Layout und 3D-Konzept fürs Kellerinventar
 - [[Versionsplan]] – nächste Versionen 0.8.0 bis 0.14.0 und die Regel für Befunde
 - [[Cookidoo-Sync]] – Abgleich mit dem Cookidoo-Kalender (0.5.0): Plan, Regeln, Tests, Sicherheitsprüfung

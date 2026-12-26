@@ -142,7 +142,7 @@ Produkte      Laktosefreie H-Milch 1,5 % (Berchtesgadener Land) ← Standard, we
 
 **Loggen**
 
-1. Eingetragen wird nur auf „Heute“. Ganz oben zeigt ein Halbkreis den Stand gegen das Tageslimit: gefüllt ist das Gegessene, in der Mitte steht der Rest (oder die Überschreitung). Darunter Balken für Eiweiß, Fett und KH gegen die Ziele.
+1. Eingetragen wird nur auf der Seite „Heute“; mit ← und → lassen sich dort auch andere Tage nachtragen. Ganz oben zeigt ein Halbkreis den Stand gegen das Tageslimit: gefüllt ist das Gegessene, in der Mitte steht der Rest (oder die Überschreitung). Darunter Balken für Eiweiß, Fett und KH gegen die Ziele.
 2. Darunter stehen die für den Tag geplanten Rezepte; „Eintragen“ übernimmt eines mit Mahlzeit und gegessenen Portionen (Vorgabe 1, Schritte 0,25) und markiert es als eingetragen.
 3. Dann die vier Bereiche Frühstück, Mittag, Abendessen, Snacks, je mit „+“ zum Hinzufügen:
    - **Rezept:** Auswahl aus der Rezeptliste, Portionen wählen. Die Liste ist nach der Mahlzeit vorgefiltert (`meal_categories`, z. B. Snacks → Snack), ein Chip „Alle Rezepte“ hebt den Filter auf. Bei den Mahlzeiten aus `suggest_yesterday_meals` (Mittag, Snacks) steht das Rezept, das am Vortag in **derselben Mahlzeit** eingetragen wurde, oben mit dem Hinweis „gestern“, ist vorausgewählt und bringt seine Portionen mit. Ein Rezept aus dem Plan bleibt immer auswählbar, auch wenn der Filter es sonst ausblenden würde.

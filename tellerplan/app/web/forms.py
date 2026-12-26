@@ -54,6 +54,22 @@ def required_number(value: str | None, label: str, unit: str | None = None) -> f
     return number
 
 
+def required_grams(value: str | None) -> float:
+    """Gramm je Einheit; 0 wäre keine Angabe, sondern eine Zutat ohne Nährwerte."""
+    grams = required_number(value, "Gramm", unit="g")
+    if grams <= 0:
+        raise FormError("Gramm müssen größer als 0 sein.")
+    return grams
+
+
+def required_amount(value: str | None) -> float:
+    """Gegessene Menge eines Lebensmittels, größer als 0."""
+    amount = required_number(value, "Menge")
+    if amount <= 0:
+        raise FormError("Die Menge muss größer als 0 sein.")
+    return amount
+
+
 def parse_servings(value: str | None, required: bool = False) -> float | None:
     """Geplante Portionen, größer als 0; leer ergibt None (oder einen Fehler, wenn Pflicht)."""
     servings = parse_number(value, "Portionen", required=required)

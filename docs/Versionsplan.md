@@ -110,7 +110,7 @@ Von 0.11.0 vorgezogen (Entscheidung 2026-12-19). Ausgearbeitet in [[Version-0.8.
 
 Neu dazu (Entscheidung 2026-12-26): eine Prüfung von Hand, bevor die Einkaufsliste an Bring geht. Sie zeigt die geplanten Rezepte mit ihren Portionen; Portionen lassen sich ändern und Rezepte auslassen, erst die Bestätigung sendet. Schritt E1 in [[Version-0.8.0]], geplant als 0.7.12. Dazu kommen Vorratsartikel, die in den Einstellungen dafür ausgewählt sind (z. B. Mehl oder Zucker), auf die Einkaufsliste, wenn der Wochenplan mehr als 500 g davon braucht (Entscheidung 2026-12-26, Schritt E2, geplant als 0.7.13). In Bring steht künftig nur die benötigte Menge, nicht mehr das Standardprodukt mit Packungsgröße (Entscheidung 2026-12-26, Schritt E3).
 
-**Befunde:** Neue Befunde nach dem Release von 0.7.0 kommen hierher (Regel 1).
+**Befunde:** Neue Befunde nach dem Release von 0.7.0 kommen hierher (Regel 1). Die Code-Untersuchung vom 2026-12-26 ist einsortiert (B9 bis B22). Vor 0.8.0 kommen Q1 (falsche Nährwerte, umgesetzt), Q2 (Zugriff über Ingress) und Q3 (Fotos), siehe [[Version-0.8.0#Befunde]].
 
 **Ziel:** Rezepte von chefkoch.de und einfachbacken.de lassen sich über ihren Link importieren, so wie Cookidoo-Rezepte: Titel, Standardportionen, Link, Quell-ID und rohe Zutatenzeilen, danach Zuordnen wie gewohnt.
 
@@ -143,6 +143,11 @@ Neu eingeplant (Entscheidung 2026-12-19), bisher unter „Nicht eingeplant“. G
 
 - **B2** Pillow mit bekannter Lücke in `ImageMath` (aus 0.8.0 verschoben, Entscheidung 2026-12-26, siehe [[Version-0.8.0#Befunde]]): Eine korrigierte Version gibt es noch nicht, die App nutzt die Funktion nicht. Blockiert 0.8.0 nicht. Prüfung siehe [[#Vor jedem Minor-Release prüfen]].
 - **K28** Entzug der Admin-Rolle live auf dem Pi testen (aus 0.7.0 verschoben, Entscheidung 2026-12-19, siehe [[Version-0.7.0#Befunde]]): Wird jemandem in Home Assistant die Admin-Rolle entzogen, ist die Einstellseite spätestens nach 30 Minuten zu. Im Heimnetz geringes Risiko, darum hier; **muss erledigt sein, bevor die Arbeit an 0.10.0 (Zugriff von außen) beginnt.**
+- Aus der Code-Untersuchung, aus 0.8.0 verschoben (Entscheidung 2026-12-26, siehe [[Version-0.8.0#Entscheidungen]], Punkt 19):
+  - **B18** (M-1) Hängt Home Assistant, wartet jede Anfrage bis zu 10 s, bei der Benutzerliste nacheinander, weil der Lock während der Abfrage gehalten wird. Nach einem Fehler kurz warten, bevor neu gefragt wird.
+  - **B19** (M-5) Home Assistant nimmt Optionen an, mit denen Tellerplan nicht startet (z. B. leere `meal_names`). Eine verständliche Meldung im Protokoll oder ein Start mit Vorgaben fehlt.
+  - **B20** (M-13) Die Lebensmittelsuche sortiert nur die ersten 1000 Treffer. Bei den BLS-Zutaten betrifft das nur Suchen mit ein oder zwei Buchstaben.
+  - **B21** Niedrige Punkte aus dem Bericht (z. B. Zutat mit Menge 0 im Rezept, OAuth-Code im Zugriffsprotokoll, defekte Cookidoo-Token-Datei, Einträge außerhalb des Planzeitraums). Nur in Stichproben nachgeprüft: vor dem Beheben einzeln prüfen.
 
 ## 0.10.0 – Zugriff von außerhalb
 
@@ -156,7 +161,7 @@ Neu eingeplant (Entscheidung 2026-12-19), bisher unter „Nicht eingeplant“. G
 | VPN (Tailscale-Add-on oder Router) | Nichts offen im Internet; alles wie zu Hause | App auf jedem Gerät, VPN muss laufen (auch für Kurzbefehle) |
 | Reverse Proxy mit eigener Domain und Zertifikat | Direkt erreichbar, auch für Kurzbefehle | Offen im Internet: Härtung nötig (Anmeldung, Begrenzung von Versuchen, Updates) |
 
-**Befunde:** K14 (HTTPS für Port 8099).
+**Befunde:** K14 (HTTPS für Port 8099). **B22** (M-2, aus 0.8.0 zugeordnet, Entscheidung 2026-12-26): Verwaiste Sitzungen werden nie aufgeräumt, und der Refresh-Token von Home Assistant steht im Klartext in der Datenbank. Ein in Home Assistant entzogener Zugang endet schon heute nach spätestens 30 Minuten, sofern Home Assistant erreichbar ist.
 
 **Voraussetzung:** K28 (Entzug der Admin-Rolle, aus 0.9.0) ist auf dem Pi getestet, bevor die Arbeit an 0.10.0 beginnt (Entscheidung 2026-12-19).
 

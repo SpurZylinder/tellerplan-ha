@@ -5,8 +5,11 @@ from datetime import date, timedelta
 
 import pytest
 from fastapi.testclient import TestClient
+from sqlalchemy import func, select
+from sqlalchemy.orm import Session
 
-from modules.foods.models import FoodSource
+from modules.diary.models import DiaryEntry
+from modules.foods.models import FoodSource, FoodUnit
 from modules.foods.service import FoodInput, create_food
 from modules.recipes.models import Recipe
 from web.templating import external_url
@@ -241,6 +244,38 @@ def test_log_food_updates_gauge(ingress_client: TestClient) -> None:
     assert "Skyr" in page.text
     assert "1.850" in page.text  # 2.000 − 150 kcal
     assert 'stroke-dasharray="7.5 100"' in page.text
+
+
+def test_log_food_rejects_zero_amount(ingress_client: TestClient, session: Session) -> None:
+    food_id = _last_id(_create_food(ingress_client, name="Skyr"))
+
+    response = ingress_client.post(
+        "/diary/food",
+        data={
+            "day": date.today().isoformat(),
+            "meal": "Frühstück",
+            "food_id": food_id,
+            "quantity": "0",
+            "unit": "g",
+        },
+    )
+
+    assert "Die Menge muss größer als 0 sein." in response.text
+    assert session.scalar(select(func.count()).select_from(DiaryEntry)) == 0
+
+
+@pytest.mark.parametrize("grams", ["0", "0 g", "0,0"])
+def test_food_unit_rejects_zero_grams(
+    ingress_client: TestClient, session: Session, grams: str
+) -> None:
+    food_id = _last_id(_create_food(ingress_client, name="Banane"))
+
+    response = ingress_client.post(
+        f"/foods/{food_id}/units", data={"name": "Stück", "grams": grams}
+    )
+
+    assert "Gramm müssen größer als 0 sein." in response.text
+    assert session.scalar(select(func.count()).select_from(FoodUnit)) == 0
 
 
 def test_log_food_reports_unknown_unit(ingress_client: TestClient) -> None:

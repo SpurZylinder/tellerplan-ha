@@ -1,7 +1,8 @@
 """Zeilenparser: „350 g Brokkoliröschen“ → Menge 350, Einheit g, Name Brokkoliröschen.
 
-Erkennt Brüche (½, 1 ½, 1/2), Bereiche („550 - 600 g“ → Mittelwert),
-Zusätze wie „geh.“ und Angaben in Klammern oder nach einem Komma als Notiz.
+Erkennt Brüche (½, 1 ½, 1/2, 1 1/2), Einheiten direkt an der Zahl („200g“),
+Bereiche („550 - 600 g“ → Mittelwert), Zusätze wie „geh.“ und Angaben
+in Klammern oder nach einem Komma als Notiz.
 Einheiten werden vereinheitlicht („Prisen“ → „Prise“, „Pck.“ → „Packung“), damit
 sie zu den Einheiten am Lebensmittel passen. Eine Menge ohne Einheit („2 Zwiebeln“)
 bekommt „Stück“ – nie Gramm. Zeilen ohne Menge („Salz“, „Öl zum Braten“) bleiben
@@ -42,8 +43,17 @@ AS_NEEDED_PREFIXES = ("n. B.", "n.B.", "nach Belieben", "nach Bedarf", "etwas", 
 FRACTIONS = {"½": 0.5, "¼": 0.25, "¾": 0.75, "⅓": 1 / 3, "⅔": 2 / 3, "⅛": 0.125}
 
 _FRACTION_CHARS = "".join(FRACTIONS)
-_NUMBER = rf"\d+(?:[.,]\d+)?(?:\s*[{_FRACTION_CHARS}])?|\d+/\d+|[{_FRACTION_CHARS}]"
-_QUANTITY = re.compile(rf"^\s*(?P<low>{_NUMBER})(?:\s*[-–]\s*(?P<high>{_NUMBER}))?\s+")
+# Bruch mit Schrägstrich, auch gemischt („1 1/2“); der Nenner ist nie 0
+_SLASH_FRACTION = r"(?:\d+\s+)?\d+/0*[1-9]\d*"
+_NUMBER = rf"{_SLASH_FRACTION}|\d+(?:[.,]\d+)?(?:\s*[{_FRACTION_CHARS}])?|[{_FRACTION_CHARS}]"
+# Ohne Leerzeichen nach der Zahl nur vor einer bekannten Einheit mit Namen dahinter:
+# „200g Brokkoli“, aber nicht „7up“ oder „5er-Pack Eier“
+_UNIT_WORDS = "|".join(re.escape(unit) for unit in sorted(UNIT_SPELLINGS, key=len, reverse=True))
+_QUANTITY = re.compile(
+    rf"^\s*(?P<low>{_NUMBER})(?:\s*[-–]\s*(?P<high>{_NUMBER}))?"
+    rf"(?:\s+|(?=(?:{_UNIT_WORDS}),?\s+\S))",
+    re.IGNORECASE,
+)
 _PARENTHESES = re.compile(r"\s*\(([^)]*)\)")
 # casefold macht aus „ß“ ein „ss“; darum auch die Liste so vergleichen
 _SIZE_KEYS = {word.casefold() for word in SIZE_WORDS}
@@ -69,8 +79,9 @@ class ParsedLine:
 def _number(text: str) -> float:
     text = text.strip()
     if "/" in text:
-        numerator, denominator = text.split("/")
-        return int(numerator) / int(denominator)
+        *whole_part, fraction_part = text.split()
+        numerator, denominator = fraction_part.split("/")
+        return sum(map(int, whole_part)) + int(numerator) / int(denominator)
     fraction = FRACTIONS.get(text[-1], 0.0)
     whole = text[:-1].strip() if fraction else text
     return (float(whole.replace(",", ".")) if whole else 0.0) + fraction

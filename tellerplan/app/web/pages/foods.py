@@ -25,7 +25,14 @@ from modules.foods.service import (
 from modules.nutrition.service import standard_units, uses_standard_unit
 from modules.recipes.matching import food_usage
 from web.access import require_admin
-from web.forms import FormError, clean_text, parse_number, redirect_to, required_number
+from web.forms import (
+    FormError,
+    clean_text,
+    parse_number,
+    redirect_to,
+    required_grams,
+    required_number,
+)
 from web.templating import render
 
 router = APIRouter(prefix="/foods")
@@ -228,7 +235,7 @@ def unit_add(
         unit_name = clean_text(name)
         if unit_name is None:
             raise FormError("Name der Einheit fehlt.")
-        set_unit(session, food, unit_name, required_number(grams, "Gramm", unit="g"))
+        set_unit(session, food, unit_name, required_grams(grams))
     except FormError as error:
         return _render_detail(request, food, unit_error=str(error))
     session.commit()

@@ -34,7 +34,7 @@ from modules.recipes.service import RecipeSummary, get_recipe, recipe_summaries,
 from modules.users.goals import Goals
 from settings import Settings
 from web.access import current_user
-from web.forms import FormError, clean_text, redirect_to, required_number
+from web.forms import FormError, clean_text, redirect_to, required_amount, required_number
 from web.goals import user_goals
 from web.templating import format_amount, render
 
@@ -342,7 +342,7 @@ def diary_log_food(
         meal = _meal_or_error(meal, request.app.state.settings)
         if food is None:
             raise FormError("Bitte ein Lebensmittel auswählen.")
-        amount = required_number(quantity, "Menge")
+        amount = required_amount(quantity)
         log_food(session, current_user(request).id, day, meal, food, amount, clean_text(unit))
     except (FormError, UnknownUnitError) as error:
         return _render_add(request, session, day=day, mode="food", meal=meal, error=str(error))
@@ -432,9 +432,7 @@ def diary_change(
                 raise FormError("Portionen müssen größer als 0 sein.")
             change_servings(session, entry, amount)
         else:
-            amount = required_number(quantity, "Menge")
-            if amount <= 0:
-                raise FormError("Die Menge muss größer als 0 sein.")
+            amount = required_amount(quantity)
             food = get_food(session, entry.food_id) if entry.food_id is not None else None
             change_amount(session, entry, food, amount, clean_text(unit))
     except (FormError, UnknownUnitError) as error:

@@ -103,6 +103,26 @@ def test_incomplete_entries_are_skipped_with_reason(session: Session) -> None:
     ]
 
 
+@pytest.mark.parametrize("key", ["kcal", "fat_g", "salt_g"])
+def test_negative_nutrients_are_skipped_with_reason(session: Session, key: str) -> None:
+    result = import_foods(session, _document({**MILK, key: -5}))
+
+    assert (result.created, result.updated) == (0, 0)
+    assert result.skipped == [f"Frankenland Frischmilch 1l 1,5%: Nährwerte negativ ({key})"]
+
+
+@pytest.mark.parametrize("value", [float("nan"), float("inf"), True])
+def test_values_that_are_no_number_count_as_missing(session: Session, value: float) -> None:
+    # json.loads liest auch NaN und Infinity
+    result = import_foods(session, _document({**MILK, "kcal": value}))
+
+    assert result.skipped == ["Frankenland Frischmilch 1l 1,5%: Nährwerte fehlen (kcal)"]
+
+
+def test_zero_nutrients_are_valid(session: Session) -> None:
+    assert import_foods(session, _document({**MILK, "kcal": 0, "fat_g": 0})).created == 1
+
+
 ROLL = {
     "source": "custom",
     "source_id": "brothaus:handgedrehte",
@@ -147,6 +167,7 @@ def test_reimport_keeps_hand_maintained_custom_units(session: Session) -> None:
         ("0,5 kg", 500),
         ("250 ml", 250),
         ("2 Stück", None),
+        ("0 g", None),
         (None, None),
     ],
 )

@@ -36,7 +36,7 @@ from modules.recipes.matching import (
 )
 from modules.recipes.models import BaseIngredient
 from web.access import require_admin
-from web.forms import FormError, clean_text, redirect_to, required_number
+from web.forms import FormError, clean_text, redirect_to, required_grams
 from web.templating import render
 
 router = APIRouter()
@@ -169,9 +169,7 @@ def matching_unit(
 ) -> Response:
     food = _food_or_404(session, food_id)
     try:
-        amount = required_number(grams, "Gramm", unit="g")
-        if amount <= 0:
-            raise FormError("Gramm müssen größer als 0 sein.")
+        amount = required_grams(grams)
     except FormError as error:
         return _back(request, "units", str(error), position)
     set_unit(session, food, unit, amount)

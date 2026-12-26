@@ -1,6 +1,8 @@
 """Fachmodule. Abhängigkeitsrichtung:
 
-foods ← nutrition ← recipes ← importers, recipes ← planner, (nutrition, planner, users) ← diary
+foods ← nutrition ← recipes ← importers, recipes ← planner, (recipes, planner) ← shopping,
+(nutrition, recipes, planner, users) ← diary
+Module dürfen auch weiter links stehende Module direkt nutzen, nie umgekehrt.
 users: bekannte Benutzer aus Home Assistant, hängt von keinem Fachmodul ab
 inventory: Kellerinventar (Regale, Kisten, Gegenstände), hängt von keinem Fachmodul ab
 

@@ -57,6 +57,17 @@ from modules.importers.line_parser import ParsedLine, parse_line
             ParsedLine(None, None, "Petersilie", "etwas, fein gehackte"),
         ),
         ("0,5 Liter Vollmilch", ParsedLine(0.5, "l", "Vollmilch", None)),
+        # Einheit direkt an der Zahl (B9, 0.7.14)
+        ("200g Brokkoli", ParsedLine(200, "g", "Brokkoli", None)),
+        ("0,5l Milch", ParsedLine(0.5, "l", "Milch", None)),
+        ("1/2TL Pfeffer", ParsedLine(0.5, "TL", "Pfeffer", None)),
+        ("1½TL Salz", ParsedLine(1.5, "TL", "Salz", None)),
+        ("550-600g Hähnchenbrust", ParsedLine(575, "g", "Hähnchenbrust", None)),
+        ("2Pck. Vanillezucker", ParsedLine(2, "Packung", "Vanillezucker", None)),
+        # Gemischte Brüche mit Schrägstrich (B10, 0.7.14)
+        ("1 1/2 TL Salz", ParsedLine(1.5, "TL", "Salz", None)),
+        ("1 - 1 1/2 TL Salz", ParsedLine(1.25, "TL", "Salz", None)),
+        ("2 1/2 Zwiebeln", ParsedLine(2.5, "Stück", "Zwiebeln", None)),
     ],
 )
 def test_real_lines(text: str, expected: ParsedLine) -> None:
@@ -66,6 +77,22 @@ def test_real_lines(text: str, expected: ParsedLine) -> None:
 def test_unit_word_alone_is_a_name() -> None:
     # „1 Würfel“ ohne weiteren Namen: Würfel ist dann die Zutat, nicht die Einheit
     assert parse_line("1 Würfel") == ParsedLine(1, "Stück", "Würfel", None)
+
+
+@pytest.mark.parametrize(
+    "text", ["7up", "200g", "5er-Pack Eier", "0/0 Tasse Milch", "1/0 TL Salz", "1 1/0 TL Salz"]
+)
+def test_unclear_numbers_do_not_fail(text: str) -> None:
+    # Kein Absturz bei Nenner 0 (B11); ohne bekannte Einheit und Namen dahinter wird nicht getrennt
+    parsed = parse_line(text)
+
+    assert parsed.name
+    assert parsed.unit in (None, "Stück")
+
+
+def test_number_stuck_to_a_word_is_no_quantity() -> None:
+    assert parse_line("7up") == ParsedLine(None, None, "7up", None)
+    assert parse_line("5er-Pack Eier").quantity is None
 
 
 def test_key_ignores_case_and_spacing() -> None:
