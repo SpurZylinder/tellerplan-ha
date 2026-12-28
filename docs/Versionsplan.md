@@ -169,6 +169,17 @@ Neu eingeplant (Entscheidung 2026-12-19), bisher unter „Nicht eingeplant“. G
 
 **Offene Fragen:** Welcher Weg? Reicht die Anmeldung über Home Assistant für die Vollbild-App von außen? Wie lange gelten Sitzungen unterwegs? Welche feste Adresse bekommen die QR-Etiketten aus 0.14.0?
 
+**HTTPS als Grundlage (Gespräch 2026-12-28, siehe [[Sicherheit-Ingress]]):**
+
+- Verschlüsselung: Von außen laufen Anmeldung, Sitzungs-Cookie, API-Token und Tagebuch über fremde Netze. Ohne VPN ist HTTPS Pflicht.
+- Sichere Cookies: Tellerplan setzt `Secure` nur, wenn es selbst HTTPS sieht (`request.url.scheme`). Hinter einem Reverse Proxy prüfen, ob `X-Forwarded-Proto` ankommt und ausgewertet wird, sonst fehlt `Secure`.
+- Restlücke aus B25: Über HTTPS schickt der Browser `Sec-Fetch-Site`, die zuerst zählt. Ein anderer Dienst auf demselben Pi (anderer Port) kommt dann als `same-site` und wird abgelehnt; die Ausnahme für `Origin: null` greift nicht mehr. Ein eigenes CSRF-Token wäre dann unnötig.
+- iPhone: Manche Browserfunktionen gibt es nur auf sicheren Seiten (z. B. Kamera für 0.13.0, Web-App wie eine echte App).
+- HTTPS ist keine Härtung: Bei einer Portfreigabe bleiben Anmeldung für alles, Begrenzung von Anmeldeversuchen, aufgeräumte Sitzungen (B22) und Updates nötig.
+- VPN (Tailscale): Der Tunnel verschlüsselt schon, auch bei HTTP. Der Browser sieht aber weiter HTTP, also ohne `Secure`, `Sec-Fetch-Site` und Funktionen sicherer Seiten. Prüfen, ob Tailscale eigene HTTPS-Zertifikate für seine Namen anbietet, dann gäbe es beides.
+- Erster Schritt, auch ohne Zugriff von außen: HTTPS im Heimnetz über DuckDNS-Add-on und Let's Encrypt (Name zeigt auf die lokale Adresse, keine Portfreigabe). In der Fritzbox braucht der Name eine Ausnahme beim DNS-Rebind-Schutz. Ob das Zertifikat ohne Portfreigabe geht (Prüfung über DNS), vorher in der Anleitung des Add-ons nachlesen.
+- Nabu Casa liefert HTTPS nur für Ingress, nicht für Port 8099 (Vollbild-App, API für Kurzbefehle).
+
 ## 0.11.0 – Apple Health
 
 **Ziel:** Gewicht aus Apple Health in Tellerplan, gegessene Nährwerte aus Tellerplan in Apple Health.
