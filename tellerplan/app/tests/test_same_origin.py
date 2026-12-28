@@ -75,6 +75,41 @@ def test_foreign_origin_is_rejected_behind_ingress_path(
     assert _post(ingress_client, **headers, **INGRESS) == 403
 
 
+@pytest.mark.parametrize("fetch_site", ["same-origin", "none"])
+def test_own_fetch_site_is_allowed_behind_ingress_path(
+    ingress_client: TestClient, fetch_site: str
+) -> None:
+    # So schickt der Browser ein Formular über Ingress: Home Assistant setzt
+    # `Referrer-Policy: no-referrer`, darum `Origin: null` und kein `Referer` (Befund B23)
+    headers = {"origin": "null", "sec-fetch-site": fetch_site, **INGRESS}
+
+    assert _post(ingress_client, **headers) == 303
+
+
+@pytest.mark.parametrize("fetch_site", ["cross-site", "same-site"])
+def test_foreign_fetch_site_is_rejected(
+    ingress_client: TestClient, fetch_site: str, caplog: pytest.LogCaptureFixture
+) -> None:
+    # Auch mit passendem `Origin`: `Sec-Fetch-Site` setzt nur der Browser
+    headers = {"origin": "http://homeassistant.local:8123", "sec-fetch-site": fetch_site}
+
+    with caplog.at_level("WARNING"):
+        status = _post(ingress_client, **headers, **INGRESS)
+
+    assert status == 403
+    assert f"von Sec-Fetch-Site {fetch_site}, erwartet same-origin" in caplog.text
+
+
+def test_null_origin_without_fetch_site_is_rejected_and_logged(
+    ingress_client: TestClient, caplog: pytest.LogCaptureFixture
+) -> None:
+    with caplog.at_level("WARNING"):
+        status = _post(ingress_client, origin="null", **INGRESS)
+
+    assert status == 403
+    assert "von null, erwartet homeassistant.local:8123" in caplog.text
+
+
 def test_rejection_is_logged_with_expected_host(
     ingress_client: TestClient, caplog: pytest.LogCaptureFixture
 ) -> None:

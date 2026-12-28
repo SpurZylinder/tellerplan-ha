@@ -30,6 +30,11 @@ INGRESS_PATH_HEADER = "x-ingress-path"
 FORWARDED_HOST_HEADER = "x-forwarded-host"
 # Methoden, die etwas ändern; nur sie brauchen den Schutz vor fremden Seiten
 UNSAFE_METHODS = {"POST", "PUT", "PATCH", "DELETE"}
+# Vom Browser gesetzt und nicht fälschbar; anders als `Origin` auch bei
+# `Referrer-Policy: no-referrer`, die Home Assistant jeder Seite mitgibt (Befund B23)
+FETCH_SITE_HEADER = "sec-fetch-site"
+# Eigene Seite („same-origin“) oder vom Benutzer selbst aufgerufen („none“)
+OWN_FETCH_SITES = {"same-origin", "none"}
 # Kopfzeilen, mit denen Home Assistant über Ingress den Benutzer nennt
 REMOTE_USER_PREFIX = b"x-remote-user-"
 # Absender aller Ingress-Anfragen im internen Netz von Home Assistant
@@ -80,11 +85,14 @@ class SameOriginMiddleware:
 
     Ohne diese Prüfung könnte eine fremde Webseite ein Formular an Tellerplan schicken,
     und der Browser hängte die Anmeldung (Sitzungs-Cookie, HA-Sitzung über Ingress) an.
-    Browser senden bei solchen Anfragen `Origin` (sonst `Referer`); passt dessen Host
-    nicht zum eigenen, wird abgelehnt. Über Ingress zählt der Host, den der Browser bei
-    Home Assistant aufgerufen hat (`X-Forwarded-Host`). Die JSON-API ist ausgenommen:
-    Sie nutzt einen Token im Kopf, keine Cookies. Ohne `Origin` und `Referer` (kein
-    Browser, z. B. ein Skript) gibt es nichts zu prüfen.
+    Zuerst zählt `Sec-Fetch-Site`: Nur die eigene Seite ist erlaubt. Über Ingress ist das
+    der einzige Weg, denn Home Assistant setzt `Referrer-Policy: no-referrer`, und der
+    Browser schickt bei Formularen dann `Origin: null` (Befund B23). Ältere Browser ohne
+    `Sec-Fetch-Site` senden `Origin` (sonst `Referer`); passt dessen Host nicht zum
+    eigenen, wird abgelehnt. Über Ingress zählt der Host, den der Browser bei Home
+    Assistant aufgerufen hat (`X-Forwarded-Host`). Die JSON-API ist ausgenommen: Sie
+    nutzt einen Token im Kopf, keine Cookies. Ohne alle drei Kopfzeilen (kein Browser,
+    z. B. ein Skript) gibt es nichts zu prüfen.
     """
 
     def __init__(self, app: ASGIApp) -> None:
@@ -102,10 +110,16 @@ def _same_origin(scope: Scope) -> bool:
     if scope["method"] not in UNSAFE_METHODS or _is_api_request(scope):
         return True
     headers = Headers(scope=scope)
+    fetch_site = headers.get(FETCH_SITE_HEADER)
+    if fetch_site:
+        if fetch_site.casefold() in OWN_FETCH_SITES:
+            return True
+        _log_rejection(scope, f"Sec-Fetch-Site {fetch_site}", "same-origin")
+        return False
     source = headers.get("origin") or headers.get("referer")
-    if not source or source == "null":
-        return source != "null"
-    source_host = urlsplit(source).netloc.casefold()
+    if not source:
+        return True
+    source_host = "null" if source == "null" else urlsplit(source).netloc.casefold()
     allowed = {
         host.casefold()
         for host in (headers.get("host"), headers.get(FORWARDED_HOST_HEADER))
@@ -113,14 +127,18 @@ def _same_origin(scope: Scope) -> bool:
     }
     if source_host in allowed:
         return True
+    _log_rejection(scope, source_host or "?", ", ".join(sorted(allowed)) or "?")
+    return False
+
+
+def _log_rejection(scope: Scope, source: str, expected: str) -> None:
     logger.warning(
         "Schreibende Anfrage abgelehnt: %s %s von %s, erwartet %s",
         scope["method"],
         scope["path"],
-        source_host or "?",
-        ", ".join(sorted(allowed)) or "?",
+        source,
+        expected,
     )
-    return False
 
 
 def _is_api_request(scope: Scope) -> bool:
