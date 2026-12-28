@@ -388,7 +388,7 @@ Befund B25, in `security.py`. Gefunden beim zweiten Lauf des Pi-Tests von 0.7.15
 - [x] Auf Port 8099 und von jeder anderen Adresse bleibt `Origin: null` abgelehnt, auch mit selbst gesetzter `X-Ingress-Path`.
 - [x] `Sec-Fetch-Site` zählt weiter zuerst (bei HTTPS), eine fremde Seite mit echtem `Origin` wird weiter abgelehnt.
 - [x] Tests in `test_same_origin.py`: `Origin: null` vom Ingress-Proxy erlaubt, von einer anderen Adresse und auf Port 8099 abgelehnt.
-- [ ] Auf dem Pi: Pi-Test 0.7.15 mit 0.7.17 wiederholen, siehe [[#ToDo Pi-Test 0.7.15 (Q2)]].
+- [x] Auf dem Pi (2026-12-28, 0.7.17): Löschen auf „Heute“ über die Seitenleiste geht. Die übrigen Punkte unter [[#ToDo Pi-Test 0.7.15 (Q2)]] stehen noch aus.
 
 **Umgesetzt in 0.7.17 (2026-12-28).** Entscheidung 2026-12-28: Über Ingress schützt das Ingress-Cookie von Home Assistant (`SameSite=Strict`), eine fremde Seite schickt es nicht mit. Offen bleibt ein anderer Dienst unter derselben Adresse (gleiche Site, anderer Port): Er könnte ein Formular mit `Origin: null` schicken. Ein eigenes CSRF-Token in jedem Formular würde das schließen, ist aber deutlich mehr Umbau; vorerst nicht geplant.
 
@@ -400,7 +400,7 @@ Befund B24 (Wunsch 2026-12-28, nach dem Einspielen von R03 und R04).
 - [x] `keller.js` merkt sich auch diese Karten für den Tab, damit „Zurück“ den Stand wiederherstellt.
 - [x] Die Regalansicht (`/keller/regal/<id>`) zeigt die Liste weiter offen, so wie eine einzeln gewählte Kiste.
 - [x] Test in `test_inventory_views.py`.
-- [ ] Auf dem Pi: Übersicht öffnen, R03 und R04 sind eingeklappt, Aufklappen und „Zurück“ behalten den Stand.
+- [x] Auf dem Pi (2026-12-28, 0.7.17): R03 und R04 sind in der Übersicht eingeklappt, der Tab ist deutlich aufgeräumter.
 
 **Umgesetzt in 0.7.17 (2026-12-28).** Die ganze Regalgruppe samt Kisten bleibt eine Überschrift: Sonst müsste man zwei Ebenen aufklappen, um eine Kiste zu sehen.
 
@@ -473,6 +473,8 @@ Vorher eine HA-Sicherung anlegen und auf 0.7.15 aktualisieren. Wird Home Assista
 **Erster Lauf 2026-12-28 mit 0.7.15: nicht bestanden.** Über die Seitenleiste lehnte jedes Formular mit „Anfrage von einer fremden Seite abgelehnt“ ab (Kellerinventar einspielen, „Heute“), ohne Zeile im Protokoll. Auf Port 8099 klappte das Einspielen. Ursache und Behebung: B23, Schritt Q4 (0.7.16). Die Punkte unten mit 0.7.16 wiederholen.
 
 **Zweiter Lauf 2026-12-28 mit 0.7.16: nicht bestanden.** Löschen auf „Heute“ über die Seitenleiste wieder abgelehnt, diesmal mit Zeile im Protokoll („von null, erwartet 192.168.178.71:8123“). `Sec-Fetch-Site` schickt der Browser nur an HTTPS-Adressen. Ursache und Behebung: B25, Schritt Q5 (0.7.17). Die Punkte unten mit 0.7.17 wiederholen.
+
+**Dritter Lauf 2026-12-28 mit 0.7.17: Speichern über die Seitenleiste geht** (Löschen auf „Heute“). Die übrigen Punkte unten noch durchgehen.
 
 - [ ] **Normales Speichern (am wichtigsten):** Über die Seitenleiste von Home Assistant auf „Heute“ etwas eintragen und wieder löschen, dann eine Einstellung speichern. Beides in der Vollbild-App auf dem iPhone wiederholen. Erwartet: klappt wie bisher. Kommt „Anfrage von einer fremden Seite abgelehnt“, steht der erwartete Host im Protokoll des Add-ons („Schreibende Anfrage abgelehnt …“).
 - [ ] **API über Ingress gesperrt:** Tellerplan am PC über die Seitenleiste öffnen, mit F12 unter „Netzwerk“ die Adresse einer Anfrage kopieren (`http://homeassistant.local:8123/api/hassio_ingress/<token>/`) und im selben Browser mit angehängtem `api/v1/recipes` öffnen. Erwartet: „Die API gibt es nur auf Port 8099 mit Token“.
