@@ -18,6 +18,7 @@ Einstieg in die Projektdoku. Dieser Ordner ist der sichtbare Teil des Obsidian-V
 - [[DetailedDesign/README|Detailed Design]] – eine Seite je Quelldatei: Zweck, Funktionen, Aufrufketten
 - [[Obsidian]] – wie dieser Vault eingerichtet ist
 - [[Sichtbarkeit]] – warum Repo und Image öffentlich sind und wie es privat ginge
+- [[Sicherheit-Ingress]] – Speichern über Ingress (B23, B25): Ursache, Entscheidung, Restrisiko, Cookies, Rechte des Add-ons
 
 ## Stand
 
