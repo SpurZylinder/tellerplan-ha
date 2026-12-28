@@ -1,4 +1,4 @@
-{% from "inventory/_macros.html" import item_row, tree, box_card with context %}
+{% from "inventory/_macros.html" import item_row, tree, box_card, shelf_items_card with context %}
 {% if empty %}
   <p class="empty">Noch nichts im Keller. Ein Verwalter spielt den Bestand unter Einstellungen → „Kellerinventar sichern“ ein.</p>
 {% elif searching %}
@@ -31,12 +31,7 @@
         {% if group.shelf %}<a href="{{ url('shelf_page', shelf_id=group.shelf.id) }}">Regal <span class="box-code">{{ group.shelf.code }}</span> {{ group.shelf.name }}</a>{% else %}Ohne Regal{% endif %}
       </h2>
     {% endif %}
-    {% if group.items %}
-      <section class="card">
-        <h3>Direkt im Regal</h3>
-        {{ tree(group.items, back="regal:" ~ group.shelf.id, stock=True) }}
-      </section>
-    {% endif %}
+    {% if group.items %}{{ shelf_items_card(group) }}{% endif %}
     {% for summary in group.boxes %}{{ box_card(summary, back="kiste:" ~ summary.box.id) }}{% endfor %}
   {% endfor %}
 {% endif %}

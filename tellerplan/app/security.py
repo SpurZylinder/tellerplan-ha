@@ -30,8 +30,8 @@ INGRESS_PATH_HEADER = "x-ingress-path"
 FORWARDED_HOST_HEADER = "x-forwarded-host"
 # Methoden, die etwas ändern; nur sie brauchen den Schutz vor fremden Seiten
 UNSAFE_METHODS = {"POST", "PUT", "PATCH", "DELETE"}
-# Vom Browser gesetzt und nicht fälschbar; anders als `Origin` auch bei
-# `Referrer-Policy: no-referrer`, die Home Assistant jeder Seite mitgibt (Befund B23)
+# Vom Browser gesetzt und nicht fälschbar, aber nur an sichere Adressen (HTTPS, localhost);
+# Home Assistant über `http://<IP>:8123` bekommt sie nicht (Befund B25)
 FETCH_SITE_HEADER = "sec-fetch-site"
 # Eigene Seite („same-origin“) oder vom Benutzer selbst aufgerufen („none“)
 OWN_FETCH_SITES = {"same-origin", "none"}
@@ -39,6 +39,10 @@ OWN_FETCH_SITES = {"same-origin", "none"}
 REMOTE_USER_PREFIX = b"x-remote-user-"
 # Absender aller Ingress-Anfragen im internen Netz von Home Assistant
 INGRESS_PROXY_IP = "172.30.32.2"
+# Im Scope gesetzt, wenn die Anfrage nachweislich vom Ingress-Proxy kommt (Befund B25)
+VIA_INGRESS_KEY = "tellerplan.via_ingress"
+# Herkunft, die der Browser bei `Referrer-Policy: no-referrer` für Formulare schickt
+NULL_ORIGIN = "null"
 
 
 class PortAccessMiddleware:
@@ -56,6 +60,7 @@ class PortAccessMiddleware:
             rejection = self._reject_api_request(scope)
         else:
             _apply_ingress_root_path(scope)
+            scope[VIA_INGRESS_KEY] = _from_ingress_proxy(scope)
             rejection = _reject_foreign_ingress(scope) or _reject_api_over_ingress(
                 scope, self.settings.api_port
             )
@@ -85,14 +90,18 @@ class SameOriginMiddleware:
 
     Ohne diese Prüfung könnte eine fremde Webseite ein Formular an Tellerplan schicken,
     und der Browser hängte die Anmeldung (Sitzungs-Cookie, HA-Sitzung über Ingress) an.
-    Zuerst zählt `Sec-Fetch-Site`: Nur die eigene Seite ist erlaubt. Über Ingress ist das
-    der einzige Weg, denn Home Assistant setzt `Referrer-Policy: no-referrer`, und der
-    Browser schickt bei Formularen dann `Origin: null` (Befund B23). Ältere Browser ohne
-    `Sec-Fetch-Site` senden `Origin` (sonst `Referer`); passt dessen Host nicht zum
-    eigenen, wird abgelehnt. Über Ingress zählt der Host, den der Browser bei Home
-    Assistant aufgerufen hat (`X-Forwarded-Host`). Die JSON-API ist ausgenommen: Sie
-    nutzt einen Token im Kopf, keine Cookies. Ohne alle drei Kopfzeilen (kein Browser,
-    z. B. ein Skript) gibt es nichts zu prüfen.
+    Zuerst zählt `Sec-Fetch-Site`: Nur die eigene Seite ist erlaubt (B23). Der Browser
+    schickt sie nur an HTTPS-Adressen. Sonst zählt `Origin` (sonst `Referer`); passt
+    dessen Host nicht zum eigenen, wird abgelehnt. Über Ingress zählt der Host, den der
+    Browser bei Home Assistant aufgerufen hat (`X-Forwarded-Host`).
+
+    Home Assistant setzt `Referrer-Policy: no-referrer`, darum schickt der Browser bei
+    Formularen über Ingress `Origin: null`. Das ist nur erlaubt, wenn die Anfrage vom
+    Ingress-Proxy kommt (Befund B25): Ihn erreicht eine fremde Seite nicht mit der
+    Anmeldung, denn Home Assistant setzt sein Ingress-Cookie mit `SameSite=Strict`.
+
+    Die JSON-API ist ausgenommen: Sie nutzt einen Token im Kopf, keine Cookies. Ohne
+    alle drei Kopfzeilen (kein Browser, z. B. ein Skript) gibt es nichts zu prüfen.
     """
 
     def __init__(self, app: ASGIApp) -> None:
@@ -119,7 +128,9 @@ def _same_origin(scope: Scope) -> bool:
     source = headers.get("origin") or headers.get("referer")
     if not source:
         return True
-    source_host = "null" if source == "null" else urlsplit(source).netloc.casefold()
+    if source == NULL_ORIGIN and scope.get(VIA_INGRESS_KEY):
+        return True
+    source_host = NULL_ORIGIN if source == NULL_ORIGIN else urlsplit(source).netloc.casefold()
     allowed = {
         host.casefold()
         for host in (headers.get("host"), headers.get(FORWARDED_HOST_HEADER))
@@ -153,6 +164,13 @@ def _reject_api_over_ingress(scope: Scope, api_port: int) -> JSONResponse | None
     return JSONResponse(
         {"detail": f"Die API gibt es nur auf Port {api_port} mit Token"}, status_code=403
     )
+
+
+def _from_ingress_proxy(scope: Scope) -> bool:
+    """Über Ingress: Pfad von Home Assistant im Kopf und Absender ist der Ingress-Proxy."""
+    client = scope.get("client")
+    from_proxy = client is not None and client[0] == INGRESS_PROXY_IP
+    return from_proxy and bool(Headers(scope=scope).get(INGRESS_PATH_HEADER))
 
 
 def _reject_foreign_ingress(scope: Scope) -> PlainTextResponse | None:

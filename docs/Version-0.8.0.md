@@ -376,11 +376,35 @@ Befund B23, in `security.py`. Gefunden beim Pi-Test von 0.7.15 (Punkt 15, „Nor
 - [x] Herkunft zuerst über `Sec-Fetch-Site` prüfen: `same-origin` und `none` erlaubt, alles andere abgelehnt. Ohne diese Kopfzeile (ältere Browser) gilt die bisherige Prüfung über `Origin` und `Referer`.
 - [x] Jede Ablehnung steht im Protokoll, auch die wegen `Origin: null`.
 - [x] Tests in `test_same_origin.py` mit der Anfrage, wie der Browser sie über Ingress schickt (`Origin: null`, `Sec-Fetch-Site: same-origin`, `X-Ingress-Path`).
-- [ ] Auf dem Pi: Pi-Test 0.7.15 mit 0.7.16 wiederholen, siehe [[#ToDo Pi-Test 0.7.15 (Q2)]].
+- [x] Auf dem Pi: Pi-Test 0.7.15 mit 0.7.16 wiederholt (2026-12-28): nicht bestanden, Befund B25, weiter in Q5.
 
 **Umgesetzt in 0.7.16 (2026-12-28).** Die JSON-API bleibt über Ingress gesperrt (B16), und eine fremde Seite wird über Ingress weiter abgelehnt (B15): Der Browser schickt dann `Sec-Fetch-Site: cross-site`.
 
-### Q3: Fotos blockieren die App nicht (geplant als 0.7.17)
+### Q5: Speichern über Ingress ohne HTTPS (0.7.17)
+
+Befund B25, in `security.py`. Gefunden beim zweiten Lauf des Pi-Tests von 0.7.15 mit 0.7.16 (Löschen auf „Heute“). Im Protokoll stand „von null, erwartet 192.168.178.71:8123“: Der Browser hatte kein `Sec-Fetch-Site` geschickt.
+
+- [x] `Origin: null` ist erlaubt, wenn die Anfrage nachweislich über Ingress kommt: Ingress-Port, Absender `172.30.32.2` und `X-Ingress-Path`. `PortAccessMiddleware` setzt dafür eine Markierung im Scope, `SameOriginMiddleware` liest nur sie.
+- [x] Auf Port 8099 und von jeder anderen Adresse bleibt `Origin: null` abgelehnt, auch mit selbst gesetzter `X-Ingress-Path`.
+- [x] `Sec-Fetch-Site` zählt weiter zuerst (bei HTTPS), eine fremde Seite mit echtem `Origin` wird weiter abgelehnt.
+- [x] Tests in `test_same_origin.py`: `Origin: null` vom Ingress-Proxy erlaubt, von einer anderen Adresse und auf Port 8099 abgelehnt.
+- [ ] Auf dem Pi: Pi-Test 0.7.15 mit 0.7.17 wiederholen, siehe [[#ToDo Pi-Test 0.7.15 (Q2)]].
+
+**Umgesetzt in 0.7.17 (2026-12-28).** Entscheidung 2026-12-28: Über Ingress schützt das Ingress-Cookie von Home Assistant (`SameSite=Strict`), eine fremde Seite schickt es nicht mit. Offen bleibt ein anderer Dienst unter derselben Adresse (gleiche Site, anderer Port): Er könnte ein Formular mit `Origin: null` schicken. Ein eigenes CSRF-Token in jedem Formular würde das schließen, ist aber deutlich mehr Umbau; vorerst nicht geplant.
+
+### I1: „Direkt im Regal“ in der Übersicht eingeklappt (0.7.17)
+
+Befund B24 (Wunsch 2026-12-28, nach dem Einspielen von R03 und R04).
+
+- [x] In der Keller-Übersicht ist „Direkt im Regal“ eine aufklappbare Karte wie die Kisten (K31), standardmäßig eingeklappt. Im Kopf steht, wie viele Objekte und Stück es sind, Unterboxen mitgezählt.
+- [x] `keller.js` merkt sich auch diese Karten für den Tab, damit „Zurück“ den Stand wiederherstellt.
+- [x] Die Regalansicht (`/keller/regal/<id>`) zeigt die Liste weiter offen, so wie eine einzeln gewählte Kiste.
+- [x] Test in `test_inventory_views.py`.
+- [ ] Auf dem Pi: Übersicht öffnen, R03 und R04 sind eingeklappt, Aufklappen und „Zurück“ behalten den Stand.
+
+**Umgesetzt in 0.7.17 (2026-12-28).** Die ganze Regalgruppe samt Kisten bleibt eine Überschrift: Sonst müsste man zwei Ebenen aufklappen, um eine Kiste zu sehen.
+
+### Q3: Fotos blockieren die App nicht (geplant als 0.7.18)
 
 Befund B17.
 
@@ -448,6 +472,8 @@ Vorher eine HA-Sicherung anlegen und auf 0.7.15 aktualisieren. Wird Home Assista
 
 **Erster Lauf 2026-12-28 mit 0.7.15: nicht bestanden.** Über die Seitenleiste lehnte jedes Formular mit „Anfrage von einer fremden Seite abgelehnt“ ab (Kellerinventar einspielen, „Heute“), ohne Zeile im Protokoll. Auf Port 8099 klappte das Einspielen. Ursache und Behebung: B23, Schritt Q4 (0.7.16). Die Punkte unten mit 0.7.16 wiederholen.
 
+**Zweiter Lauf 2026-12-28 mit 0.7.16: nicht bestanden.** Löschen auf „Heute“ über die Seitenleiste wieder abgelehnt, diesmal mit Zeile im Protokoll („von null, erwartet 192.168.178.71:8123“). `Sec-Fetch-Site` schickt der Browser nur an HTTPS-Adressen. Ursache und Behebung: B25, Schritt Q5 (0.7.17). Die Punkte unten mit 0.7.17 wiederholen.
+
 - [ ] **Normales Speichern (am wichtigsten):** Über die Seitenleiste von Home Assistant auf „Heute“ etwas eintragen und wieder löschen, dann eine Einstellung speichern. Beides in der Vollbild-App auf dem iPhone wiederholen. Erwartet: klappt wie bisher. Kommt „Anfrage von einer fremden Seite abgelehnt“, steht der erwartete Host im Protokoll des Add-ons („Schreibende Anfrage abgelehnt …“).
 - [ ] **API über Ingress gesperrt:** Tellerplan am PC über die Seitenleiste öffnen, mit F12 unter „Netzwerk“ die Adresse einer Anfrage kopieren (`http://homeassistant.local:8123/api/hassio_ingress/<token>/`) und im selben Browser mit angehängtem `api/v1/recipes` öffnen. Erwartet: „Die API gibt es nur auf Port 8099 mit Token“.
 - [ ] **API auf Port 8099 geht weiter** (Git Bash). Erwartet: zuerst 401, dann 200 mit `"status":"ok"`; ohne eingestellten `api_token` beide Male 503.
@@ -498,6 +524,8 @@ Neue Befunde nach dem Release von 0.7.0 kommen hierher (Regel 1 im [[Versionspla
 - **B15 (bei der Nachprüfung gefunden, behoben in Q2):** Der CSRF-Schutz (C-H) wirkte über Ingress nicht. `PortAccessMiddleware` ergänzt den Pfad um `/api/hassio_ingress/…`, und `SameOriginMiddleware` nimmt alles unter `/api/` aus. Mit `X-Ingress-Path` ging eine Anfrage mit fremdem `Origin` durch (303 statt 403). Auf Port 8099 wirkt der Schutz. Das Risiko war klein, weil Home Assistant sein Ingress-Cookie mit `SameSite=Strict` setzt (im Quellcode nachgesehen).
 - **B16 (H-1, behoben in Q2):** Über Ingress antwortete die JSON-API ohne Token und ohne Prüfung von `allowed_users`. Lesbar waren nur die Rezeptliste und der Status, kein Tagebuch. Darum niedriger eingestuft als im Bericht.
 - **B23 (2026-12-28, Pi-Test von 0.7.15, behoben in 0.7.16, Q4):** Seit 0.7.15 lehnte Tellerplan über Ingress jedes normale Formular ab („Anfrage von einer fremden Seite abgelehnt“), z. B. auf „Heute“ und beim Einspielen des Kellerinventars. Speichern über HTMX und die Vollbild-App auf Port 8099 gingen weiter. Ursache: Home Assistant gibt jeder Antwort `Referrer-Policy: no-referrer` mit (`homeassistant/components/http/headers.py`), auch den Seiten über Ingress. Bei einem Formular schickt der Browser dann `Origin: null` und keinen `Referer`. Die Prüfung aus B15 lehnte `null` ab, und zwar ohne Zeile im Protokoll. Bei der Umsetzung von Q2 war nur `X-Forwarded-Host` nachgesehen worden, und die Tests setzten `Origin` von Hand. Jetzt zählt zuerst `Sec-Fetch-Site`.
+- **B25 (2026-12-28, Pi-Test von 0.7.15 mit 0.7.16, behoben in 0.7.17, Q5):** Auch mit 0.7.16 lehnte Tellerplan über Ingress jedes normale Formular ab. Die Behebung von B23 setzte auf `Sec-Fetch-Site`, die der Browser aber nur an sichere Adressen (HTTPS, `localhost`) schickt; Home Assistant läuft hier über `http://192.168.178.71:8123`. Die Tests setzten die Kopfzeile von Hand. Jetzt ist `Origin: null` erlaubt, wenn die Anfrage nachweislich vom Ingress-Proxy kommt.
+- **B24 (2026-12-28, Alltag, behoben in 0.7.17, I1):** In der Keller-Übersicht ließ sich nur eine Kiste einklappen, nicht das, was direkt im Regal steht. Regale kamen mit 0.7.0, nach dem Einklappen der Kisten (K31, 0.6.3), und waren nur als Überschrift geplant. Seit R03 und R04 mit gut 45 Flaschen und Kartons ohne Kiste eingespielt sind, war die Übersicht lang und die Kisten standen weit unten.
 - **B17 (M-4, offen, Q3):** Beim Hochladen eines Fotos im Keller läuft das Verkleinern im Event-Loop; so lange antwortet Tellerplan auf beiden Ports nicht.
 
 Nach 0.9.0 und 0.10.0 verschoben (Entscheidung 19): B18 bis B22, siehe [[Versionsplan]].

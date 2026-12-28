@@ -55,8 +55,24 @@
   </ul>
 {% endmacro %}
 
+{% macro counts(item_count, quantity) -%}
+  {{ item_count }} Objekt{{ "e" if item_count != 1 }} · {{ quantity }} Stück
+{%- endmacro %}
+
 {% macro box_stats(summary) %}
-  <span class="meta">{{ summary.item_count }} Objekt{{ "e" if summary.item_count != 1 }} · {{ summary.quantity }} Stück{% if summary.box.location %} · {{ summary.box.location }}{% endif %}</span>
+  <span class="meta">{{ counts(summary.item_count, summary.quantity) }}{% if summary.box.location %} · {{ summary.box.location }}{% endif %}</span>
+{% endmacro %}
+
+{# Was direkt in einem Regal steht, in der Übersicht eingeklappt wie die Kisten (Befund B24);
+   keller.js merkt sich auch diese Karten. Die Regalansicht zeigt die Liste offen. #}
+{% macro shelf_items_card(group) %}
+  <details class="card box-card" id="regal-{{ group.shelf.id }}" data-box-card>
+    <summary class="box-head">
+      <h3>Direkt im Regal</h3>
+      <span class="meta">{{ counts(group.item_count, group.quantity) }}</span>
+    </summary>
+    {{ tree(group.items, back="regal:" ~ group.shelf.id, stock=True) }}
+  </details>
 {% endmacro %}
 
 {# Eine Kiste als aufklappbare Karte; der Name führt zur Kistenansicht.

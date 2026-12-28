@@ -1,4 +1,4 @@
-// Keller: Sprung von alten Etiketten, Fotos im Overlay, aufgeklappte Kisten merken.
+// Keller: Sprung von alten Etiketten, Fotos im Overlay, aufgeklappte Kisten und Regale merken.
 (() => {
   // Alte QR-Etiketten zeigen auf „…#k01“: Die Übersicht springt dann zur Kistenansicht.
   const target = decodeURIComponent(location.hash.slice(1));
@@ -26,7 +26,7 @@
     });
   }
 
-  // Aufgeklappte Kisten für diesen Tab merken, damit „Zurück“ den Stand wiederherstellt.
+  // Aufgeklappte Kisten und „Direkt im Regal“ für diesen Tab merken, damit „Zurück“ den Stand wiederherstellt.
   const storageKey = "keller-open-boxes";
   const readOpen = () => {
     try {

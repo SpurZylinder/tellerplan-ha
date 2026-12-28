@@ -53,6 +53,9 @@ class ShelfGroup:
     shelf: StorageShelf | None
     boxes: list[BoxSummary]
     items: list[Node]
+    # Alles direkt im Regal, Unterboxen mitgezählt (wie bei `BoxSummary`)
+    item_count: int = 0
+    quantity: int = 0
 
 
 @dataclass(frozen=True)
@@ -80,6 +83,9 @@ class Inventory:
 
     def boxes_on_shelf(self, shelf_id: str | None) -> list[StorageBox]:
         return [box for box in self.boxes.values() if box.shelf_id == shelf_id]
+
+    def items_on_shelf(self, shelf_id: str) -> list[StorageItem]:
+        return [item for item in self.items.values() if item.shelf_id == shelf_id]
 
     def summary(self, box: StorageBox) -> BoxSummary:
         contents = [item for item in self.items.values() if item.box_id == box.id]
@@ -137,12 +143,7 @@ def load_inventory(session: Session) -> Inventory:
 def overview(inventory: Inventory) -> list[ShelfGroup]:
     """Alle Regale nach Kürzel mit ihren Kisten, am Ende die Kisten ohne Regal."""
     groups = [
-        ShelfGroup(
-            shelf=shelf,
-            boxes=[inventory.summary(box) for box in _by_code(inventory.boxes_on_shelf(shelf.id))],
-            items=inventory.roots_on_shelf(shelf.id),
-        )
-        for shelf in _by_code(list(inventory.shelves.values()))
+        _shelf_group(inventory, shelf) for shelf in _by_code(list(inventory.shelves.values()))
     ]
     loose = _by_code(inventory.boxes_on_shelf(None))
     if loose:
@@ -150,6 +151,17 @@ def overview(inventory: Inventory) -> list[ShelfGroup]:
             ShelfGroup(shelf=None, boxes=[inventory.summary(box) for box in loose], items=[])
         )
     return groups
+
+
+def _shelf_group(inventory: Inventory, shelf: StorageShelf) -> ShelfGroup:
+    contents = inventory.items_on_shelf(shelf.id)
+    return ShelfGroup(
+        shelf=shelf,
+        boxes=[inventory.summary(box) for box in _by_code(inventory.boxes_on_shelf(shelf.id))],
+        items=inventory.roots_on_shelf(shelf.id),
+        item_count=len(contents),
+        quantity=sum(item.quantity for item in contents),
+    )
 
 
 def find(

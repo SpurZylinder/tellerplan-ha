@@ -110,7 +110,7 @@ Von 0.11.0 vorgezogen (Entscheidung 2026-12-19). Ausgearbeitet in [[Version-0.8.
 
 Neu dazu (Entscheidung 2026-12-26): eine Prüfung von Hand, bevor die Einkaufsliste an Bring geht. Sie zeigt die geplanten Rezepte mit ihren Portionen; Portionen lassen sich ändern und Rezepte auslassen, erst die Bestätigung sendet. Schritt E1 in [[Version-0.8.0]], geplant als 0.7.12. Dazu kommen Vorratsartikel, die in den Einstellungen dafür ausgewählt sind (z. B. Mehl oder Zucker), auf die Einkaufsliste, wenn der Wochenplan mehr als 500 g davon braucht (Entscheidung 2026-12-26, Schritt E2, geplant als 0.7.13). In Bring steht künftig nur die benötigte Menge, nicht mehr das Standardprodukt mit Packungsgröße (Entscheidung 2026-12-26, Schritt E3).
 
-**Befunde:** Neue Befunde nach dem Release von 0.7.0 kommen hierher (Regel 1). Die Code-Untersuchung vom 2026-12-26 ist einsortiert (B9 bis B22). Vor 0.8.0 kommen Q1 (falsche Nährwerte, umgesetzt), Q2 (Zugriff über Ingress, umgesetzt), Q4 (Speichern über Ingress, B23, umgesetzt) und Q3 (Fotos), siehe [[Version-0.8.0#Befunde]].
+**Befunde:** Neue Befunde nach dem Release von 0.7.0 kommen hierher (Regel 1). Die Code-Untersuchung vom 2026-12-26 ist einsortiert (B9 bis B22). Vor 0.8.0 kommen Q1 (falsche Nährwerte, umgesetzt), Q2 (Zugriff über Ingress, umgesetzt), Q4 (Speichern über Ingress, B23, umgesetzt), Q5 (Speichern über Ingress ohne HTTPS, B25, umgesetzt), I1 (Regale in der Übersicht einklappen, B24, umgesetzt) und Q3 (Fotos), siehe [[Version-0.8.0#Befunde]].
 
 **ToDo vor dem Abschluss:** Pi-Tests zu 0.7.14 und 0.7.15 durchführen, siehe [[Version-0.8.0#ToDo Pi-Test 0.7.15 (Q2)]] und die Punkte 13 und 14 in [[Version-0.8.0#Test auf dem Pi]].
 

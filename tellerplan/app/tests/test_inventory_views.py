@@ -179,6 +179,18 @@ def test_boxes_are_collapsed_in_the_overview(client: TestClient) -> None:
     assert '<details class="card box-card" id="k04" data-box-card open>' in one_box
 
 
+def test_shelf_items_are_collapsed_in_the_overview(client: TestClient) -> None:
+    # Befund B24: viele Flaschen direkt im Regal drängten die Kisten nach unten
+    overview_page = client.get("/keller").text
+    assert '<details class="card box-card" id="regal-r01" data-box-card>' in overview_page
+    assert "<h3>Direkt im Regal</h3>" in overview_page
+    assert '<span class="meta">1 Objekt · 3 Stück</span>' in overview_page
+
+    # Die Regalansicht zeigt die Liste offen
+    shelf_page = client.get("/keller/regal/r01").text
+    assert 'id="regal-r01"' not in shelf_page and "Mehl Type 405" in shelf_page
+
+
 def test_photo_opens_in_an_overlay(client: TestClient) -> None:
     # Befund vom Pi-Test 0.6.2: ein Foto als eigene Seite ließ sich in der App nicht schließen
     with create_session_factory(client.app.state.engine)() as session:
